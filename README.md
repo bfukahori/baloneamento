@@ -1,0 +1,106 @@
+<p align="center">
+  <img src="docs/img/logo.png" width="140" alt="Logo do Baloneamento">
+</p>
+
+<h1 align="center">Baloneamento</h1>
+
+<p align="center">
+  <b>Numere as cotas de desenhos técnicos com balões em poucos cliques.</b><br>
+  Abre PDF, DWG, DXF e imagem · monta a lista de características · exporta o desenho baloneado.<br>
+  Grátis, em português e de código aberto.
+</p>
+
+<p align="center">
+  <a href="../../releases/latest"><b>⬇ Baixar para Windows</b></a> ·
+  <a href="#como-usar">Como usar</a> ·
+  <a href="#contribua">Contribua</a>
+</p>
+
+<p align="center">
+  <img src="docs/img/balonear-escuro.png" alt="Baloneamento: balões numerados apontando as cotas de um desenho" width="900">
+</p>
+
+---
+
+## O que é baloneamento?
+
+Na inspeção de qualidade (relatório dimensional, PPAP, FAI, primeira peça), cada característica do desenho — cota, tolerância, nota, rugosidade — recebe um **balão numerado**. O número liga o desenho à lista de medições: "balão 5 = Ø20 H7, medido 20,01, OK".
+
+Fazer isso à mão no PDF ou no CAD é lento e fácil de errar. **O Baloneamento faz isso em dois cliques por cota.**
+
+## O que o programa faz
+
+- **Abre o desenho do cliente**: PDF (várias folhas), DWG, DXF e imagens (PNG, JPG, TIFF, BMP, WebP).
+- **1º clique põe o balão, 2º clique fixa a seta** — a ponta fica exatamente na ponta do mouse e o número seguinte já fica pronto.
+- **Lê a cota sozinho**: quando o PDF tem o texto da cota, ela vai direto para a tabela (ex.: `120 ±0,2`, `4x Ø8 ±0,1`, `R5 máx`).
+- **Tabela de cotas** com tolerância, **mínimo e máximo calculados**, tipo da característica e característica especial (CC/SC).
+- **Lista em Excel** pronta para medir: 5 colunas de medição e resultado **OK/NOK automático**.
+- **Salva em 10 formatos**: PDF (vetorial), JPEG, PNG, TIFF, WebP, BMP, SVG, DXF, DWG\* e Excel — escolhendo a resolução e a qualidade.
+- **Balões do seu jeito**: forma (círculo, hexágono, losango, quadrado), tamanho, cores, tipo de ponta, comprimento e largura da seta, linha contínua/tracejada — para todos, só os selecionados ou só os próximos, com **prévia em imagem** de cada opção.
+- **Editar é simples**: clique no balão para selecionar, arraste para mover, duplo clique muda o número, Ctrl+Z desfaz. Renumerar e inserir número no meio da sequência.
+- **Navegação rápida**: zoom no ponto do mouse; segurando **Ctrl** aparece um mapa da folha para ir direto a qualquer canto.
+- **Nunca perde o trabalho**: o projeto é salvo sozinho; reabrir o desenho continua de onde parou.
+- **Tema claro e escuro**, janela que se ajusta à tela e atalhos de teclado (F1).
+
+\* Abrir DWG funciona em qualquer máquina (usa o LibreDWG, que vai junto). Salvar em DWG precisa do programa CADCraft instalado; sem ele, salve em DXF, que o AutoCAD abre normalmente.
+
+<p align="center">
+  <img src="docs/img/editar-claro.png" alt="Aba Editar no tema claro, com prévia do estilo do balão" width="440">
+  <img src="docs/img/tabela-escuro.png" alt="Tabela de cotas com mínimo e máximo calculados" width="440">
+</p>
+
+## Como instalar
+
+1. Baixe o **`Instalar-Baloneamento.exe`** na [página de versões](../../releases/latest).
+2. Dê dois cliques e siga o assistente. **Não precisa de senha de administrador.**
+3. Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações → Executar assim mesmo** (o instalador não tem assinatura digital paga).
+
+Prefere sem instalar? Baixe o **`Baloneamento-portatil.zip`**, extraia numa pasta e abra o `Baloneamento.exe`.
+
+Requisitos: Windows 10 ou 11, 64 bits.
+
+## Como usar
+
+| Para… | Faça |
+|---|---|
+| Pôr um balão | clique no vazio, depois clique na cota |
+| Selecionar / mover | clique no balão (ou na ponta da seta) e arraste |
+| Selecionar vários | arraste no vazio · Ctrl+clique soma |
+| Mudar o número | duplo clique no balão · F2 |
+| Cancelar o balão em andamento | Esc ou botão direito |
+| Zoom / folha inteira | roda do mouse · F ou duplo clique na rodinha |
+| Mapa da folha | segure **Ctrl** |
+| Salvar / Salvar como | Ctrl+S / Ctrl+Shift+S |
+
+Quer testar? Use o desenho fictício [`exemplo/placa-exemplo.pdf`](exemplo/placa-exemplo.pdf).
+
+## Contribua
+
+O Baloneamento é **gratuito para sempre**. Se ele economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa:
+
+**PIX (chave aleatória):**
+
+```
+cbf16329-635f-4715-8f72-00ebeb0f65e2
+```
+
+Copie a chave e cole na área PIX do app do seu banco — não tem taxa e vai direto para o autor.
+
+Também dá para ajudar sem dinheiro: avise de erros e dê ideias em [Issues](../../issues), ou envie melhorias por *pull request*.
+
+## Para desenvolvedores
+
+```bash
+pip install -r requirements.txt
+python baloneamento.py               # roda o programa
+python exemplo/gerar_exemplo.py      # recria o desenho de exemplo
+```
+
+O instalador é gerado por `construir.ps1` (PyInstaller + Inno Setup 7). Veja os comentários no script.
+
+## Licença
+
+[GNU AGPL-3.0](LICENSE) — pode usar, copiar e modificar à vontade; quem distribuir uma versão modificada precisa manter o código aberto.
+Componentes de terceiros e suas licenças: [AVISOS-DE-TERCEIROS.md](AVISOS-DE-TERCEIROS.md).
+
+Feito por **Bruno Fukahori**. O logo foi criado com auxílio de IA (Google Gemini).

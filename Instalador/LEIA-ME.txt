@@ -1,0 +1,24 @@
+﻿BALONEAMENTO
+============
+
+Numera as cotas de desenhos técnicos (PDF, DWG, DXF e imagem) com balões de inspeção,
+monta a lista de características e exporta o desenho baloneado.
+
+Como usar
+- Clique no vazio: aparece o balão com o próximo número; clique na cota para fixar a seta.
+- Clique no balão para selecionar; arraste para mover; duplo clique muda o número.
+- Segure Ctrl para ver o mapa da folha. F1 mostra todos os atalhos.
+- Desenho para testar: pasta "Exemplo".
+
+DWG
+- Abrir DWG funciona sempre (o LibreDWG, conversor livre de licença GPL, vai junto).
+- Salvar em DWG precisa do programa CADCraft instalado; sem ele, salve em DXF (o AutoCAD abre).
+
+Seus projetos (pasta Projetos) e os arquivos salvos (pasta Baloneados) ficam guardados
+mesmo se você desinstalar.
+
+Para desinstalar: Configurações > Aplicativos > Baloneamento > Desinstalar.
+
+Gratuito e de código aberto (licença AGPL-3.0). Página: https://github.com/bfukahori/baloneamento
+Gostou? Contribua com qualquer valor pelo PIX (chave aleatória):
+cbf16329-635f-4715-8f72-00ebeb0f65e2

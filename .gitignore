@@ -1,0 +1,12 @@
+# gerados pelo programa
+Projetos/
+Baloneados/
+# construção
+build/
+dist/
+*.spec
+LibreDWG/
+Instalador/Saida/
+__pycache__/
+*.pyc
+construir.log

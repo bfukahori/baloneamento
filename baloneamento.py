@@ -1,0 +1,3321 @@
+r"""Baloneamento de desenhos técnicos: abre PDF, DWG, DXF ou imagem e numera as cotas com balões.
+
+1º clique: põe o balão com o próximo número. A seta fica presa na ponta do mouse.
+2º clique: fixa a ponta da seta na cota. O número seguinte já fica pronto.
+Cada balão pode ter estilo próprio (aba Editar: aplicar nos selecionados, em todos ou só nos próximos);
+as opções mostram a prévia de como o balão fica com cada mudança.
+Tabela de cotas: lê o texto da cota quando o PDF tem texto, calcula mín/máx e exporta para Excel.
+O projeto é salvo sozinho em Projetos\ (reabrir o mesmo desenho continua de onde parou).
+Salvar como (Ctrl+S): PDF, JPEG, PNG, TIFF, WebP, BMP, SVG, DWG, DXF ou lista de cotas em Excel. Imprimir: Ctrl+P.
+Tema claro ou escuro; a janela se ajusta ao tamanho da tela. F1 mostra os atalhos.
+Uso: python baloneamento.py [arquivo]
+"""
+import copy
+import ctypes
+import datetime
+import hashlib
+import json
+import math
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from pathlib import Path
+
+import pymupdf
+from PySide6.QtCore import QEvent, QEventLoop, QLibraryInfo, QLocale, QPointF, QRectF, QSettings, QSize, Qt, QTimer, QTranslator
+from PySide6.QtGui import (
+    QAction, QActionGroup, QBrush, QColor, QCursor, QFont, QFontMetricsF, QGuiApplication, QIcon, QImage, QKeySequence,
+    QLinearGradient, QPageLayout,
+    QPainter, QPainterPath, QPalette, QPen, QPixmap, QPolygonF,
+)
+from PySide6.QtWidgets import (
+    QAbstractItemView, QApplication, QButtonGroup, QCheckBox, QColorDialog, QComboBox, QDialog, QDockWidget, QDoubleSpinBox,
+    QFileDialog, QFrame, QGraphicsDropShadowEffect, QGraphicsItem, QGraphicsScene, QGraphicsView, QHBoxLayout, QHeaderView,
+    QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMainWindow, QMenu, QMessageBox, QProgressBar, QPushButton, QRadioButton,
+    QScrollArea, QSizePolicy, QSlider, QSpinBox, QStackedWidget, QStyledItemDelegate, QTableWidget, QTableWidgetItem,
+    QToolButton, QVBoxLayout, QWidget,
+)
+
+PASTA = Path(sys.executable).parent if getattr(sys, "frozen", False) else Path(__file__).parent  # no .exe: a pasta do .exe
+PROJETOS = PASTA / "Projetos"
+SAIDA = PASTA / "Baloneados"  # pasta padrão do Salvar como (não grava na pasta do cliente sem você escolher)
+# DWG: usa o CADCraft se estiver instalado (mais completo); senão, o LibreDWG que vai junto na pasta LibreDWG
+CADCRAFT = next((c for c in (PASTA / "CADCraft" / "cadcraft-cli.exe", Path(r"C:\Program Files\CADCraft\cadcraft-cli.exe")) if c.exists()),
+                Path(r"C:\Program Files\CADCraft\cadcraft-cli.exe"))
+LIBREDWG = PASTA / "LibreDWG"
+MM = 72 / 25.4  # pontos do PDF por mm
+PIXELS_MAX = 5000  # maior lado da imagem da folha na tela
+PONTAS = ["Seta cheia", "Seta aberta", "Ponto", "Sem ponta"]
+FORMAS = ["Círculo", "Hexágono", "Losango", "Quadrado"]
+LINHAS = ["Contínua", "Tracejada", "Pontilhada"]
+CORES_RAPIDAS = [("Vermelho", "#d00000"), ("Azul", "#0050ff"), ("Azul-escuro", "#00007f"), ("Preto", "#000000"),
+                 ("Verde", "#008a3e"), ("Laranja", "#ff7a00"), ("Magenta", "#c0007a"), ("Branco", "#ffffff"), ("Amarelo", "#ffe14d")]
+TIPOS = ["Dimensional", "Geométrica (GD&T)", "Nota", "Material", "Visual", "Funcional"]
+ESPECIAIS = ["", "CC (crítica)", "SC (significativa)", "Segurança"]
+# seta = comprimento da ponta, largura_seta = abertura da ponta, linha = espessura da seta, contorno = espessura do balão
+ESTILO_PADRAO = {"forma": "Círculo", "diametro": 7.0, "numero": 3.5, "contorno": 0.35, "ponta": "Seta cheia", "seta": 3.0,
+                 "largura_seta": 2.0, "linha": 0.35,
+                 "tipo_linha": "Contínua", "cor": "#d00000", "cor_numero": "#d00000", "preenchido": True, "cor_fundo": "#ffffff"}
+FILTRO = "Desenhos (*.pdf *.dwg *.dxf *.png *.jpg *.jpeg *.tif *.tiff *.bmp *.webp);;Todos os arquivos (*.*)"
+# formato: (nome, descrição, ícone, tipo)
+FORMATOS = {
+    "pdf": ("PDF", "Vetorial. Para enviar, imprimir e arquivar.", 0xEA90, "vetor"),
+    "jpg": ("JPEG", "Imagem leve, boa para e-mail e WhatsApp.", 0xEB9F, "imagem"),
+    "png": ("PNG", "Imagem sem perda, traço nítido.", 0xEB9F, "imagem"),
+    "tif": ("TIFF", "Imagem sem perda para arquivo técnico.", 0xEB9F, "imagem"),
+    "webp": ("WebP", "Imagem moderna, pequena e nítida.", 0xEB9F, "imagem"),
+    "bmp": ("BMP", "Imagem sem compressão.", 0xEB9F, "imagem"),
+    "svg": ("SVG", "Vetorial para web e edição.", 0xE8B9, "vetor"),
+    "dwg": ("DWG", "AutoCAD. Balões na camada BALOES.", 0xE8FD, "cad"),
+    "dxf": ("DXF", "CAD aberto, qualquer programa.", 0xE8FD, "cad"),
+    "xlsx": ("Excel", "Lista de cotas com mín/máx e OK/NOK.", 0xE9F9, "lista"),
+}
+
+# ---------------------------------------------------------------- temas
+
+TEMAS = {
+    "escuro": {"fundo": "#070b14", "painel": "#0c1324", "cartao": "#101a30", "borda": "#1c2947", "texto": "#d6e2ff",
+               "apagado": "#7f8db0", "fraco": "#56668e", "destaque": "#00e5ff", "destaque2": "#7c4dff", "sobre": "#04101c",
+               "campo": "#0a1120", "campo_borda": "#253456", "botao": "#13203b", "botao_borda": "#2a3b63", "menu": "#0d1528",
+               "area": "#080d18", "grade": (0, 229, 255, 13), "cab": ("#08101f", "#0b1a33", "#150d34"),
+               "ini": ("#10244a", "#070d1c", "#04070e"), "icone": "#bcd3f5", "icone_on": "#ffffff", "icone_off": "#3b4766",
+               "titulo": "#ffffff", "alerta": "#ff5f7a", "nota": "#ffb86b", "editar": "#ff5fd2", "barra": "#24345a"},
+    "claro": {"fundo": "#eef2f8", "painel": "#ffffff", "cartao": "#f6f8fc", "borda": "#d8e0ee", "texto": "#172338",
+              "apagado": "#5b6880", "fraco": "#8a96ad", "destaque": "#0a6cff", "destaque2": "#00b8e6", "sobre": "#ffffff",
+              "campo": "#ffffff", "campo_borda": "#c9d4e6", "botao": "#ffffff", "botao_borda": "#c9d4e6", "menu": "#ffffff",
+              "area": "#e1e7f0", "grade": (10, 108, 255, 16), "cab": ("#ffffff", "#f3f7ff", "#e6efff"),
+              "ini": ("#ffffff", "#eef3fb", "#dbe5f4"), "icone": "#2b3d5c", "icone_on": "#0a6cff", "icone_off": "#b5c0d3",
+              "titulo": "#0d1830", "alerta": "#d0263f", "nota": "#b45f00", "editar": "#c2188f", "barra": "#c3cee0"},
+}
+T = dict(TEMAS["escuro"])  # tema em uso
+
+
+def alfa(cor, a):
+    r, g, b = (int(cor[i:i + 2], 16) for i in (1, 3, 5))
+    return f"rgba({r},{g},{b},{a})"
+
+
+def setinhas(t):
+    """Desenha as setinhas dos campos (▲ ▼) na cor do tema e devolve os caminhos para o estilo."""
+    pasta = Path(tempfile.gettempdir()) / "baloneamento_setas"
+    pasta.mkdir(exist_ok=True)
+    caminhos = {}
+    for nome, pontos in (("cima", [(1, 7), (5, 2.5), (9, 7)]), ("baixo", [(1, 3), (5, 7.5), (9, 3)])):
+        pm = QPixmap(20, 20)
+        pm.fill(Qt.transparent)
+        p = QPainter(pm)
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setPen(QPen(QColor(t["apagado"]), 3.2, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        p.drawPolyline(QPolygonF([QPointF(x * 2, y * 2) for x, y in pontos]))
+        p.end()
+        arquivo = pasta / f"{nome}_{t['apagado'][1:]}.png"
+        pm.save(str(arquivo))
+        caminhos[nome] = arquivo.as_posix()
+    return caminhos
+
+
+def qss(t):
+    d, d2 = t["destaque"], t["destaque2"]
+    seta = setinhas(t)
+    return f"""
+* {{ font-family: "Segoe UI"; font-size: 9.5pt; color: {t['texto']}; }}
+QMainWindow, QDialog {{ background: {t['fundo']}; }}
+QWidget#cabecalho {{ background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {t['cab'][0]}, stop:0.55 {t['cab'][1]}, stop:1 {t['cab'][2]});
+    border-bottom: 1px solid {t['borda']}; }}
+QLabel#marca {{ color: {t['titulo']}; padding-right: 18px; }}
+QToolButton#aba {{ background: transparent; border: none; border-bottom: 2px solid transparent; color: {t['apagado']};
+    padding: 12px 18px 9px 18px; font-weight: 700; font-size: 9pt; }}
+QToolButton#aba:hover {{ color: {t['texto']}; }}
+QToolButton#aba:checked {{ color: {d}; border-bottom: 2px solid {d};
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {alfa(d, 0)}, stop:1 {alfa(d, 38)}); }}
+QToolButton#topo {{ background: transparent; border: 1px solid transparent; border-radius: 15px; padding: 4px; }}
+QToolButton#topo:hover {{ background: {alfa(d, 30)}; border: 1px solid {alfa(d, 110)}; }}
+QLabel#arquivo {{ color: {t['apagado']}; padding: 0 12px; }}
+QWidget#faixa, QScrollArea#rolagem, QScrollArea#rolagem > QWidget > QWidget {{ background: {t['painel']}; }}
+QScrollArea#rolagem {{ border: none; border-bottom: 1px solid {t['borda']}; }}
+QFrame#grupo {{ background: {t['cartao']}; border: 1px solid {t['borda']}; border-radius: 10px; }}
+QLabel#tituloGrupo {{ color: {t['fraco']}; font-size: 7.5pt; font-weight: 700; }}
+QLabel#rotulo {{ color: {t['apagado']}; }}
+QLabel#previa {{ background: {t['campo']}; border: 1px solid {t['campo_borda']}; border-radius: 8px; }}
+QToolButton#grande, QToolButton#pequeno {{ background: transparent; border: 1px solid transparent; border-radius: 8px; }}
+QToolButton#grande {{ padding: 3px 6px; min-width: 56px; }}
+QToolButton#pequeno {{ padding: 3px 8px; text-align: left; }}
+QToolButton#grande:hover, QToolButton#pequeno:hover {{ background: {alfa(d, 22)}; border: 1px solid {alfa(d, 100)}; }}
+QToolButton#grande:pressed, QToolButton#pequeno:pressed {{ background: {alfa(d, 50)}; }}
+QToolButton#grande:checked, QToolButton#pequeno:checked {{ border: 1px solid {d};
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 {alfa(d, 70)}, stop:1 {alfa(d2, 70)}); }}
+QToolButton:disabled {{ color: {t['icone_off']}; }}
+QToolButton::menu-indicator {{ image: none; }}
+QToolButton#cor {{ border: 2px solid {t['botao_borda']}; border-radius: 6px; min-width: 40px; min-height: 18px; }}
+QToolButton#cor:hover {{ border: 2px solid {d}; }}
+QSpinBox, QDoubleSpinBox, QComboBox, QLineEdit {{ background: {t['campo']}; border: 1px solid {t['campo_borda']}; border-radius: 6px;
+    padding: 2px 6px; min-height: 20px; selection-background-color: {alfa(d, 140)}; }}
+QSpinBox:hover, QDoubleSpinBox:hover, QComboBox:hover, QLineEdit:hover,
+QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus, QLineEdit:focus {{ border: 1px solid {d}; }}
+QComboBox::drop-down {{ border: none; width: 20px; }}
+QComboBox::down-arrow {{ image: url({seta['baixo']}); width: 10px; height: 10px; }}
+QAbstractSpinBox {{ padding-right: 2px; }}
+QAbstractSpinBox::up-button, QAbstractSpinBox::down-button {{ subcontrol-origin: border; width: 18px; border: none;
+    border-left: 1px solid {t['campo_borda']}; background: transparent; }}
+QAbstractSpinBox::up-button {{ subcontrol-position: top right; border-top-right-radius: 6px; }}
+QAbstractSpinBox::down-button {{ subcontrol-position: bottom right; border-bottom-right-radius: 6px; }}
+QAbstractSpinBox::up-button:hover, QAbstractSpinBox::down-button:hover {{ background: {alfa(d, 45)}; }}
+QAbstractSpinBox::up-arrow {{ image: url({seta['cima']}); width: 9px; height: 9px; }}
+QAbstractSpinBox::down-arrow {{ image: url({seta['baixo']}); width: 9px; height: 9px; }}
+QComboBox QAbstractItemView {{ background: {t['menu']}; border: 1px solid {d}; selection-background-color: {alfa(d, 45)};
+    selection-color: {t['titulo']}; outline: 0; padding: 4px; }}
+QRadioButton, QCheckBox {{ spacing: 6px; }}
+QRadioButton::indicator, QCheckBox::indicator {{ width: 14px; height: 14px; border: 1px solid {t['campo_borda']}; background: {t['campo']}; }}
+QRadioButton::indicator {{ border-radius: 8px; }}
+QCheckBox::indicator {{ border-radius: 4px; }}
+QRadioButton::indicator:hover, QCheckBox::indicator:hover {{ border: 1px solid {d}; }}
+QRadioButton::indicator:checked {{ border: 1px solid {d};
+    background: qradialgradient(cx:0.5, cy:0.5, radius:0.5, fx:0.5, fy:0.5, stop:0 {d}, stop:0.55 {d}, stop:0.65 {t['campo']}); }}
+QCheckBox::indicator:checked {{ border: 1px solid {d}; background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 {d}, stop:1 {d2}); }}
+QRadioButton:disabled {{ color: {t['icone_off']}; }}
+QDockWidget {{ color: {t['apagado']}; font-weight: 700; }}
+QDockWidget::title {{ background: {t['painel']}; padding: 9px 10px; border-bottom: 1px solid {t['borda']}; }}
+QListWidget, QTableWidget {{ background: {t['campo']}; border: none; outline: 0; }}
+QListWidget {{ padding: 4px; }}
+QListWidget::item {{ padding: 6px 8px; border-radius: 7px; margin: 1px 2px; }}
+QListWidget::item:hover {{ background: {alfa(d, 18)}; }}
+QListWidget::item:selected {{ color: {t['titulo']}; border: 1px solid {d};
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {alfa(d, 60)}, stop:1 {alfa(d2, 60)}); }}
+QTableWidget {{ gridline-color: {t['borda']}; selection-background-color: {alfa(d, 55)}; selection-color: {t['titulo']}; }}
+QTableWidget::item {{ padding: 2px 6px; }}
+QHeaderView::section {{ background: {t['painel']}; color: {t['apagado']}; border: none; border-right: 1px solid {t['borda']};
+    border-bottom: 1px solid {t['borda']}; padding: 5px 6px; font-weight: 700; }}
+QTableCornerButton::section {{ background: {t['painel']}; border: none; }}
+QStatusBar {{ background: {t['campo']}; border-top: 1px solid {t['borda']}; }}
+QStatusBar::item {{ border: none; }}
+QStatusBar QLabel {{ color: {t['apagado']}; padding: 0 6px; }}
+QLabel#chip {{ border: 1px solid; border-radius: 9px; padding: 1px 10px; font-weight: 700; }}
+QMenu {{ background: {t['menu']}; border: 1px solid {t['campo_borda']}; padding: 6px; }}
+QMenu::item {{ padding: 6px 24px 6px 12px; border-radius: 5px; }}
+QMenu::item:selected {{ background: {alfa(d, 55)}; }}
+QMenu::separator {{ height: 1px; background: {t['campo_borda']}; margin: 4px 6px; }}
+QScrollBar:vertical {{ background: transparent; width: 10px; margin: 0; }}
+QScrollBar:horizontal {{ background: transparent; height: 10px; margin: 0; }}
+QScrollBar::handle {{ background: {t['barra']}; border-radius: 5px; min-height: 30px; min-width: 30px; }}
+QScrollBar::handle:hover {{ background: {d}; }}
+QScrollBar::add-line, QScrollBar::sub-line {{ width: 0; height: 0; }}
+QScrollBar::add-page, QScrollBar::sub-page {{ background: transparent; }}
+QPushButton {{ background: {t['botao']}; border: 1px solid {t['botao_borda']}; border-radius: 8px; padding: 6px 14px; }}
+QPushButton:hover {{ border: 1px solid {d}; }}
+QPushButton#primario {{ color: {t['sobre']}; font-weight: 800; border: none; padding: 10px 26px; border-radius: 10px;
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {d}, stop:1 {d2}); }}
+QPushButton#recente {{ text-align: left; padding: 8px 14px; background: {alfa(t['cartao'], 220)}; }}
+QToolTip {{ background: {t['menu']}; color: {t['texto']}; border: 1px solid {d}; padding: 5px; }}
+QSlider::groove:horizontal {{ height: 4px; background: {t['barra']}; border-radius: 2px; }}
+QSlider::sub-page:horizontal {{ background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {d}, stop:1 {d2}); border-radius: 2px; }}
+QSlider::handle:horizontal {{ background: {d}; width: 14px; margin: -6px 0; border-radius: 7px; }}
+QWidget#inicio {{ background: qradialgradient(cx:0.5, cy:0.32, radius:0.9, fx:0.5, fy:0.32, stop:0 {t['ini'][0]}, stop:0.6 {t['ini'][1]}, stop:1 {t['ini'][2]}); }}
+QLabel#titulo {{ color: {t['titulo']}; font-weight: 800; }}
+QLabel#subtitulo {{ color: {t['apagado']}; font-size: 11pt; }}
+QLabel#dica {{ color: {t['fraco']}; }}
+QLabel#tituloDlg {{ font-size: 15pt; font-weight: 800; color: {d}; }}
+QListWidget#formatos::item {{ padding: 10px 10px; margin: 3px 2px; }}
+QFrame#opcoes {{ background: {t['cartao']}; border: 1px solid {t['borda']}; border-radius: 12px; }}
+QLabel#nota {{ color: {t['nota']}; }}
+QFrame#aguarde {{ background: {t['cartao']}; border: 1px solid {d}; border-radius: 14px; }}
+QProgressBar {{ background: {t['campo']}; border: none; border-radius: 3px; max-height: 6px; }}
+QProgressBar::chunk {{ border-radius: 3px; background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {d}, stop:1 {d2}); }}
+"""
+
+
+def paleta(t):
+    pal = QPalette()
+    for papel, cor in ((QPalette.Window, t["fundo"]), (QPalette.Base, t["campo"]), (QPalette.AlternateBase, t["painel"]),
+                       (QPalette.Text, t["texto"]), (QPalette.WindowText, t["texto"]), (QPalette.ButtonText, t["texto"]),
+                       (QPalette.Button, t["botao"]), (QPalette.Highlight, t["destaque"]), (QPalette.HighlightedText, t["sobre"]),
+                       (QPalette.ToolTipBase, t["menu"]), (QPalette.ToolTipText, t["texto"]), (QPalette.PlaceholderText, t["fraco"])):
+        pal.setColor(papel, QColor(cor))
+    return pal
+
+
+# ---------------------------------------------------------------- abrir arquivos (tudo vira PDF em memória)
+
+class Desenho:
+    """O desenho aberto: PDF em memória (sem rotação) e, se veio de CAD, o DXF e a posição de cada folha no CAD."""
+
+    def __init__(self, caminho):
+        self.caminho = Path(caminho)
+        self.tmp = Path(tempfile.mkdtemp(prefix="balao_"))
+        self.cad = None
+        self.linhas = {}  # textos de cada folha, para ler a cota
+        ext = self.caminho.suffix.lower()
+        if ext in (".dwg", ".dxf"):
+            doc = pymupdf.open("pdf", self._cad_para_pdf())
+        elif ext == ".pdf":
+            doc = pymupdf.open(self.caminho)
+            if doc.needs_pass and not doc.authenticate(""):
+                raise RuntimeError("PDF protegido por senha.")
+        else:
+            img = pymupdf.open(self.caminho)
+            doc = pymupdf.open("pdf", img.convert_to_pdf())
+        for pag in doc:
+            if pag.rotation:
+                pag.remove_rotation()
+        self.pdf = doc.tobytes(encryption=pymupdf.PDF_ENCRYPT_NONE)
+        self.doc = pymupdf.open("pdf", self.pdf)
+
+    def fechar(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def ler_cota(self, pag, x, y, raio=7 * MM):
+        """Texto mais próximo da ponta da seta (só quando o PDF tem texto de verdade)."""
+        if pag not in self.linhas:
+            grupos = {}
+            for w in self.doc[pag].get_text("words"):
+                grupos.setdefault((w[5], w[6]), []).append(w)
+            self.linhas[pag] = [(pymupdf.Rect(min(w[0] for w in ws), min(w[1] for w in ws), max(w[2] for w in ws), max(w[3] for w in ws)),
+                                 " ".join(w[4] for w in ws)) for ws in grupos.values()]
+        melhor, dist = "", raio
+        for r, texto in self.linhas[pag]:
+            if not re.search(r"\d", texto):
+                continue
+            dx = max(r.x0 - x, 0, x - r.x1)
+            dy = max(r.y0 - y, 0, y - r.y1)
+            if math.hypot(dx, dy) < dist:
+                melhor, dist = texto.strip(), math.hypot(dx, dy)
+        return melhor
+
+    def _cad_para_pdf(self):
+        """DWG → DXF pelo CADCraft; DXF → PDF pelo ezdxf. Uma folha por layout com desenho; sem layout, o model space."""
+        import ezdxf
+        from ezdxf import recover
+        from ezdxf.addons.drawing import Frontend, RenderContext, config, layout
+        from ezdxf.addons.drawing.pymupdf import PyMuPdfBackend, get_coordinate_output_space
+
+        dxf = self.tmp / "desenho.dxf"
+        if self.caminho.suffix.lower() == ".dwg":
+            copia = self.tmp / "desenho.dwg"
+            shutil.copy2(self.caminho, copia)
+            dwg_para_dxf(copia, dxf)
+        else:
+            shutil.copy2(self.caminho, dxf)
+        doc, _ = recover.readfile(str(dxf))
+        folhas = [lay for lay in doc.layouts if not lay.is_modelspace and len(lay) > 1] or [doc.modelspace()]
+        cfg = config.Configuration(background_policy=config.BackgroundPolicy.WHITE, color_policy=config.ColorPolicy.COLOR)
+        ajuste = layout.Settings(fit_page=True)
+        saida, info = pymupdf.open(), []
+        for lay in folhas:
+            back = PyMuPdfBackend()
+            Frontend(RenderContext(doc), back, config=cfg).draw_layout(lay, finalize=True)
+            if lay.is_modelspace:
+                ext = ezdxf.bbox.extents(lay, fast=True)
+                deitada = not ext.has_data or ext.size.x >= ext.size.y
+                pagina = layout.Page(*((420, 297) if deitada else (297, 420)), layout.Units.mm, layout.Margins.all(10))
+            else:
+                pagina = layout.Page.from_dxf_layout(lay)
+            # a mesma conta que o ezdxf faz para pôr o desenho na folha: guarda o caminho de volta (folha → CAD)
+            arranjo = layout.Layout(back.player().bbox(), flip_y=True)
+            final = arranjo.get_final_page(pagina, ajuste)
+            aj = copy.copy(ajuste)
+            aj.output_coordinate_space = get_coordinate_output_space(final)
+            m = arranjo.get_placement_matrix(final, settings=aj, top_origin=True)
+            escala = (m.transform((1, 0)) - m.transform((0, 0))).magnitude  # pontos por unidade do CAD
+            inversa = m.copy()
+            inversa.inverse()  # inverte no lugar
+            info.append({"layout": lay.name, "inversa": inversa, "k": 1 / escala if escala else 1})
+            saida.insert_pdf(pymupdf.open("pdf", back.get_pdf_bytes(pagina, settings=ajuste)))
+        self.cad = {"dxf": dxf, "folhas": info}
+        return saida.tobytes()
+
+
+def disponivel(f):
+    """(pode, motivo): se esta máquina consegue gravar o formato."""
+    tipo = FORMATOS[f][3]
+    if f == "dwg" and not CADCRAFT.exists():  # o LibreDWG abre DWG, mas ainda não grava DWG direito
+        return False, "salvar em DWG precisa do CADCraft; sem ele, use DXF (o AutoCAD abre)"
+    if tipo == "imagem":
+        from PySide6.QtGui import QImageWriter
+        nome = {"jpg": "jpeg", "tif": "tiff"}.get(f, f).encode()
+        if nome not in {bytes(x) for x in QImageWriter.supportedImageFormats()}:
+            return False, "esta máquina não grava esse tipo de imagem"
+    try:
+        if tipo == "cad":
+            import ezdxf  # noqa: F401
+        if tipo == "lista":
+            import openpyxl  # noqa: F401
+    except ImportError:
+        return False, "falta um componente do programa para esse formato"
+    return True, ""
+
+
+LIMITE_CONVERSAO = 300  # segundos; conversor que passa disso é encerrado, em vez de travar o programa
+
+
+def rodar(cmd, nome, **kw):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=LIMITE_CONVERSAO,
+                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), **kw)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError(f"{nome} passou de {LIMITE_CONVERSAO // 60} minutos e foi interrompido.") from None
+
+
+def cad(*args):
+    r = rodar([str(CADCRAFT), *map(str, args)], "O CADCraft")
+    if r.returncode:
+        raise RuntimeError("CADCraft:\n" + r.stdout + r.stderr)
+
+
+def libredwg(programa, origem, destino):
+    r = rodar([str(LIBREDWG / programa), "-y", "-o", str(destino), str(origem)], "O LibreDWG", cwd=str(LIBREDWG))
+    if r.returncode or not Path(destino).exists() or Path(destino).stat().st_size == 0:
+        raise RuntimeError("LibreDWG não conseguiu converter:\n" + (r.stderr or r.stdout)[-1500:])
+
+
+def conversor_dwg():
+    """Quem converte DWG nesta máquina: 'cadcraft', 'libredwg' ou None."""
+    return "cadcraft" if CADCRAFT.exists() else "libredwg" if (LIBREDWG / "dwg2dxf.exe").exists() else None
+
+
+def dwg_para_dxf(origem, destino):
+    quem = conversor_dwg()
+    if quem == "cadcraft":
+        cad("convert", origem, destino)
+    elif quem == "libredwg":
+        libredwg("dwg2dxf.exe", origem, destino)
+    else:
+        raise RuntimeError("Para abrir DWG falta o conversor (pasta LibreDWG ao lado do programa ou o CADCraft).\n"
+                           "PDF, DXF e imagens funcionam sem ele.")
+
+
+def dxf_para_dwg(origem, destino):
+    if not CADCRAFT.exists():  # o dxf2dwg do LibreDWG 0.13.3 gera DWG vazio para outros programas: não usar
+        raise RuntimeError("Salvar em DWG precisa do CADCraft. Sem ele, salve em DXF (o AutoCAD abre normalmente).")
+    cad("convert", origem, destino)
+
+
+# ---------------------------------------------------------------- cota: limites a partir do texto
+
+NUM = r"\d+(?:[.,]\d+)?"
+
+
+def para_num(s):
+    return float(s.replace(",", "."))
+
+
+def limites(cota, tol):
+    """(mín, máx) a partir de '25 ±0,1', '25 +0,2/-0,1', 'Ø10 H7' (não calcula ajuste ISO) ou 'máx 3'."""
+    cota = (cota or "").replace("−", "-").replace("–", "-")
+    cota = re.sub(r"^\s*\d+\s*[xX×]\s*", "", cota)  # "4x Ø8": o 4 é a quantidade, não a medida
+    tol = (tol or "").replace("−", "-").replace("–", "-")
+    m = re.search(NUM, cota)
+    if not m:
+        return None, None
+    nom = para_num(m.group())
+    resto = (cota[m.end():] + " " + tol).lower()
+    if (t := re.search(r"±\s*(" + NUM + ")", resto)):
+        return nom - para_num(t.group(1)), nom + para_num(t.group(1))
+    sup, inf = re.search(r"\+\s*(" + NUM + ")", resto), re.search(r"-\s*(" + NUM + ")", resto)
+    if sup or inf:
+        return nom - (para_num(inf.group(1)) if inf else 0), nom + (para_num(sup.group(1)) if sup else 0)
+    texto = (cota + " " + tol).lower()
+    if "máx" in texto or "max" in texto:
+        return None, nom
+    if "mín" in texto or "min" in texto:
+        return nom, None
+    return None, None
+
+
+def numero_br(v):
+    return "" if v is None else f"{v:.4f}".rstrip("0").rstrip(".").replace(".", ",")
+
+
+# ---------------------------------------------------------------- estilo e geometria do balão (a mesma na tela e no arquivo)
+
+def estilo_completo(salvo):
+    """Estilo padrão completado com o que foi salvo; aceita o formato da 1ª versão (fundo, sem cor do número)."""
+    salvo = dict(salvo)
+    if "fundo" in salvo:
+        salvo.setdefault("preenchido", salvo.pop("fundo"))
+    if "cor" in salvo:
+        salvo.setdefault("cor_numero", salvo["cor"])
+    if "linha" in salvo:  # antes a mesma espessura valia para a seta e para o balão
+        salvo.setdefault("contorno", salvo["linha"])
+    if "seta" in salvo:  # antes a abertura da ponta era 2/3 do comprimento
+        salvo.setdefault("largura_seta", round(salvo["seta"] * 0.66, 1))
+    e = dict(ESTILO_PADRAO)
+    e.update({k: v for k, v in salvo.items() if k in ESTILO_PADRAO})
+    return e
+
+
+def efetivo(d, padrao):
+    e = dict(padrao)
+    e.update(d.get("estilo", {}))
+    return e
+
+
+def contorno(forma, cx, cy, r):
+    """Vértices do balão; None para círculo."""
+    if forma == "Hexágono":
+        return [(cx + r * math.cos(math.radians(a)), cy + r * math.sin(math.radians(a))) for a in range(0, 360, 60)]
+    if forma == "Losango":
+        r *= 1.2
+        return [(cx + r, cy), (cx, cy + r), (cx - r, cy), (cx, cy - r)]
+    if forma == "Quadrado":
+        r *= 0.9
+        return [(cx - r, cy - r), (cx + r, cy - r), (cx + r, cy + r), (cx - r, cy + r)]
+    return None
+
+
+def ate_a_borda(pts, cx, cy, ux, uy, r):
+    """Distância do centro até a borda do balão na direção (ux, uy)."""
+    if not pts:
+        return r
+    melhor = r * 2
+    for (ax, ay), (bx, by) in zip(pts, pts[1:] + pts[:1]):
+        ex, ey = bx - ax, by - ay
+        den = ux * ey - uy * ex
+        if abs(den) < 1e-12:
+            continue
+        wx, wy = ax - cx, ay - cy
+        t, s = (wx * ey - wy * ex) / den, (wx * uy - wy * ux) / den
+        if t >= 0 and -1e-9 <= s <= 1 + 1e-9:
+            melhor = min(melhor, t)
+    return melhor
+
+
+def geometria(d, est):
+    """Medidas em pontos do PDF: centro, contorno, número, linha de chamada e ponta (a ponta fica exatamente em px, py)."""
+    cx, cy, r = d["x"], d["y"], est["diametro"] * MM / 2
+    pts = contorno(est["forma"], cx, cy, r)
+    texto, fs = str(d["n"]), est["numero"] * MM
+    larg = pymupdf.get_text_length(texto, "hebo", fs)
+    cabe = r * {"Losango": 1.1, "Hexágono": 1.4}.get(est["forma"], 1.5)
+    if larg > cabe:
+        fs *= cabe / larg
+        larg = cabe
+    g = {"c": (cx, cy), "r": r, "pts": pts, "lw": est["linha"] * MM, "lw_balao": est["contorno"] * MM, "texto": texto, "fs": fs,
+         "larg": larg, "linha": None, "ponta": None}
+    if d.get("px") is None:
+        return g
+    tx, ty = d["px"], d["py"]
+    dist = math.hypot(tx - cx, ty - cy)
+    if dist < 1e-6:
+        return g
+    ux, uy = (tx - cx) / dist, (ty - cy) / dist
+    borda = ate_a_borda(pts, cx, cy, ux, uy, r)
+    if dist <= borda + 0.5:
+        return g
+    fim, s = (tx, ty), min(est["seta"] * MM, dist - borda)
+    if est["ponta"] in ("Seta cheia", "Seta aberta"):
+        bx, by, w = tx - ux * s, ty - uy * s, est["largura_seta"] * MM / 2
+        g["ponta"] = ("tri" if est["ponta"] == "Seta cheia" else "aberta", [(bx - uy * w, by + ux * w), (tx, ty), (bx + uy * w, by - ux * w)])
+        if est["ponta"] == "Seta cheia":
+            fim = (bx, by)
+    elif est["ponta"] == "Ponto":
+        g["ponta"] = ("ponto", (tx, ty, max(est["largura_seta"] * MM / 2, g["lw"])))
+    g["linha"] = ((cx + ux * borda, cy + uy * borda), fim)
+    return g
+
+
+def tracos(est):
+    """Traço e espaço da linha de chamada, em pontos; None = contínua."""
+    return {"Tracejada": (2 * MM, 1 * MM), "Pontilhada": (0.01, 0.9 * MM)}.get(est["tipo_linha"])
+
+
+def rgb(cor):
+    return tuple(int(cor[i:i + 2], 16) / 255 for i in (1, 3, 5))
+
+
+def rgb255(cor):
+    return tuple(int(cor[i:i + 2], 16) for i in (1, 3, 5))
+
+
+def desenhar_pdf(pag, d, est):
+    g, cor = geometria(d, est), rgb(est["cor"])
+    sh = pag.new_shape()
+    if g["linha"]:
+        sh.draw_line(*g["linha"])
+        t = tracos(est)
+        sh.finish(color=cor, width=g["lw"], lineCap=1, dashes=f"[{t[0]:.2f} {t[1]:.2f}] 0" if t else None)
+    if g["ponta"]:
+        tipo, v = g["ponta"]
+        if tipo == "tri":
+            sh.draw_polyline(v)
+            sh.finish(color=None, fill=cor, closePath=True)
+        elif tipo == "aberta":
+            sh.draw_polyline(v)
+            sh.finish(color=cor, width=g["lw"], lineCap=1, lineJoin=1, closePath=False)
+        else:
+            sh.draw_circle(v[:2], v[2])
+            sh.finish(color=None, fill=cor)
+    if g["pts"]:
+        sh.draw_polyline(g["pts"])
+    else:
+        sh.draw_circle(g["c"], g["r"])
+    sh.finish(color=cor, fill=rgb(est["cor_fundo"]) if est["preenchido"] else None, width=g["lw_balao"], closePath=True, lineJoin=1)
+    sh.commit()
+    cx, cy = g["c"]
+    pag.insert_text((cx - g["larg"] / 2, cy + 0.718 * g["fs"] / 2), g["texto"], fontname="hebo", fontsize=g["fs"], color=rgb(est["cor_numero"]))
+
+
+# ---------------------------------------------------------------- saída em CAD (DWG/DXF)
+
+def espessura_dxf(mm):
+    import ezdxf.lldxf.const as c
+    return min(c.VALID_DXF_LINEWEIGHTS, key=lambda v: abs(v - mm * 100))
+
+
+def balao_dxf(doc, lay, d, est, mapa, k):
+    """Desenha um balão no layout do CAD. mapa: ponto da folha (pt) → ponto do CAD; k: unidades do CAD por pt."""
+    from ezdxf.enums import TextEntityAlignment
+
+    g = geometria(d, est)
+    P = lambda p: tuple(mapa(*p))
+    base = {"layer": "BALOES", "lineweight": espessura_dxf(est["linha"])}
+
+    def pintar(e, cor):
+        e.rgb = rgb255(cor)
+        return e
+
+    if est["preenchido"]:
+        h = pintar(lay.add_hatch(dxfattribs={"layer": "BALOES"}), est["cor_fundo"])
+        h.set_solid_fill(rgb=rgb255(est["cor_fundo"]))
+        if g["pts"]:
+            h.paths.add_polyline_path([P(p) for p in g["pts"]], is_closed=True)
+        else:
+            h.paths.add_edge_path().add_arc(P(g["c"]), g["r"] * k, 0, 360)
+    if g["linha"]:
+        e = pintar(lay.add_line(P(g["linha"][0]), P(g["linha"][1]), dxfattribs=base), est["cor"])
+        t = tracos(est)
+        if t:
+            nome = f"BALAO_{est['tipo_linha'].upper()[:5]}"
+            if nome not in doc.linetypes:
+                doc.linetypes.add(nome, pattern=[(t[0] + t[1]) * k, t[0] * k if t[0] > 0.1 else 0, -t[1] * k])
+            e.dxf.linetype = nome
+    if g["ponta"]:
+        tipo, v = g["ponta"]
+        if tipo == "tri":
+            pintar(lay.add_solid([P(a) for a in v], dxfattribs={"layer": "BALOES"}), est["cor"])
+        elif tipo == "aberta":
+            pintar(lay.add_lwpolyline([P(a) for a in v], dxfattribs=base), est["cor"])
+        else:
+            h = pintar(lay.add_hatch(dxfattribs={"layer": "BALOES"}), est["cor"])
+            h.set_solid_fill(rgb=rgb255(est["cor"]))
+            h.paths.add_edge_path().add_arc(P(v[:2]), v[2] * k, 0, 360)
+    contorno = dict(base, lineweight=espessura_dxf(est["contorno"]))
+    if g["pts"]:
+        pintar(lay.add_lwpolyline([P(p) for p in g["pts"]], close=True, dxfattribs=contorno), est["cor"])
+    else:
+        pintar(lay.add_circle(P(g["c"]), g["r"] * k, dxfattribs=contorno), est["cor"])
+    if "BALAO" not in doc.styles:
+        doc.styles.add("BALAO", font="arialbd.ttf")
+    txt = lay.add_text(g["texto"], height=g["fs"] * 0.718 * k, dxfattribs={"layer": "BALOES", "style": "BALAO"})
+    txt.set_placement(P(g["c"]), align=TextEntityAlignment.MIDDLE_CENTER)
+    pintar(txt, est["cor_numero"])
+
+
+def bezier(p0, p1, p2, p3, n=10):
+    return [((1 - t) ** 3 * p0.x + 3 * (1 - t) ** 2 * t * p1.x + 3 * (1 - t) * t * t * p2.x + t ** 3 * p3.x,
+             (1 - t) ** 3 * p0.y + 3 * (1 - t) ** 2 * t * p1.y + 3 * (1 - t) * t * t * p2.y + t ** 3 * p3.y)
+            for t in (i / n for i in range(n + 1))]
+
+
+def pdf_para_dxf(doc_pdf, paginas, pasta_imagens, nome):
+    """Desenho em PDF → DXF em mm (linhas, curvas e textos). Folha escaneada vira imagem de fundo. Folhas lado a lado."""
+    import ezdxf
+
+    dxf = ezdxf.new("R2018", setup=True, units=4)
+    msp = dxf.modelspace()
+    f, x0, mapas = 25.4 / 72, 0.0, {}
+    for i in paginas:
+        pg = doc_pdf[i]
+        alt = pg.rect.height
+        mapa = (lambda x, y, x0=x0, alt=alt: (x0 + x * f, (alt - y) * f))
+        mapas[i] = (mapa, f)
+        tracos_pdf = pg.get_drawings()
+        for dr in tracos_pdf:
+            at = {"layer": "DESENHO", "lineweight": espessura_dxf((dr.get("width") or 0) * f)}
+            cor = dr.get("color") or dr.get("fill")
+            for it in dr["items"]:
+                if it[0] == "l":
+                    e = msp.add_line(mapa(*it[1]), mapa(*it[2]), dxfattribs=at)
+                elif it[0] == "c":
+                    e = msp.add_lwpolyline([mapa(*p) for p in bezier(*it[1:5])], dxfattribs=at)
+                elif it[0] == "re":
+                    r = it[1]
+                    e = msp.add_lwpolyline([mapa(r.x0, r.y0), mapa(r.x1, r.y0), mapa(r.x1, r.y1), mapa(r.x0, r.y1)], close=True, dxfattribs=at)
+                elif it[0] == "qu":
+                    q = it[1]
+                    e = msp.add_lwpolyline([mapa(*q.ul), mapa(*q.ur), mapa(*q.lr), mapa(*q.ll)], close=True, dxfattribs=at)
+                else:
+                    continue
+                if cor and cor != (1, 1, 1):
+                    e.rgb = tuple(int(c * 255) for c in cor)
+        for bloco in pg.get_text("dict")["blocks"]:
+            for linha in bloco.get("lines", []):
+                ang = math.degrees(math.atan2(-linha["dir"][1], linha["dir"][0]))
+                for sp in linha["spans"]:
+                    if sp["text"].strip():
+                        msp.add_text(sp["text"], height=sp["size"] * 0.7 * f, rotation=ang,
+                                     dxfattribs={"layer": "DESENHO-TEXTO", "insert": mapa(*sp["origin"])})
+        if len(tracos_pdf) < 5 and pg.get_images():  # escaneado: a folha vai como imagem de fundo
+            png = pasta_imagens / f"{nome} - fundo folha {i + 1}.png"
+            pix = pg.get_pixmap(dpi=200)
+            pix.save(png)
+            img = dxf.add_image_def(filename=str(png), size_in_pixel=(pix.width, pix.height))
+            msp.add_image(img, insert=(x0, 0), size_in_units=(pg.rect.width * f, alt * f), dxfattribs={"layer": "DESENHO-IMAGEM"})
+        x0 += pg.rect.width * f + 20
+    return dxf, mapas
+
+
+def gravar_excel(destino, baloes, desenho):
+    """Relatório de características: nº, cota, tolerância, mín/máx, tipo, especial e 5 medições com resultado."""
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+    from openpyxl.utils import get_column_letter
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Cotas"
+    fino = Side(style="thin", color="8A96AD")
+    borda = Border(left=fino, right=fino, top=fino, bottom=fino)
+    ws["A1"] = "RELATÓRIO DE CARACTERÍSTICAS (BALONEAMENTO)"
+    ws["A1"].font = Font(bold=True, size=14, color="0A3D91")
+    ws["A2"] = f"Desenho: {desenho.name}"
+    ws["A3"] = f"Data: {datetime.date.today():%d/%m/%Y}"
+    ws["H2"] = "Inspetor:"
+    ws["H3"] = "Instrumento:"
+    cab = ["Nº", "Folha", "Característica / cota", "Tolerância", "Mín", "Máx", "Tipo", "Especial",
+           "Medição 1", "Medição 2", "Medição 3", "Medição 4", "Medição 5", "Resultado", "Observação"]
+    larguras = [6, 7, 30, 14, 9, 9, 16, 14, 11, 11, 11, 11, 11, 11, 30]
+    lin0 = 5
+    for c, (txt, w) in enumerate(zip(cab, larguras), 1):
+        cel = ws.cell(lin0, c, txt)
+        cel.font = Font(bold=True, color="FFFFFF")
+        cel.fill = PatternFill("solid", fgColor="0A6CFF")
+        cel.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+        cel.border = borda
+        ws.column_dimensions[get_column_letter(c)].width = w
+    for i, d in enumerate(sorted(baloes, key=lambda b: (b["n"], b["pag"])), lin0 + 1):
+        mn, mx = limites(d.get("cota", ""), d.get("tol", ""))
+        valores = [d["n"], d["pag"] + 1, d.get("cota", ""), d.get("tol", ""), mn, mx, d.get("tipo", "Dimensional"), d.get("especial", "")]
+        for c, v in enumerate(valores, 1):
+            ws.cell(i, c, v)
+        med = f"I{i}:M{i}"
+        if mn is not None and mx is not None:
+            ws.cell(i, 14, f'=IF(COUNT({med})=0,"",IF(AND(MIN({med})>=E{i},MAX({med})<=F{i}),"OK","NOK"))')
+        elif mx is not None:
+            ws.cell(i, 14, f'=IF(COUNT({med})=0,"",IF(MAX({med})<=F{i},"OK","NOK"))')
+        elif mn is not None:
+            ws.cell(i, 14, f'=IF(COUNT({med})=0,"",IF(MIN({med})>=E{i},"OK","NOK"))')
+        ws.cell(i, 15, d.get("obs", ""))
+        for c in range(1, 16):
+            cel = ws.cell(i, c)
+            cel.border = borda
+            cel.alignment = Alignment(horizontal="left" if c in (3, 7, 8, 15) else "center", vertical="center")
+            if c in (5, 6):
+                cel.number_format = "0.0###"
+        if d.get("especial"):
+            ws.cell(i, 8).font = Font(bold=True, color="C00000")
+    ws.freeze_panes = ws.cell(lin0 + 1, 3)
+    ws.page_setup.orientation = "landscape"
+    ws.page_setup.paperSize = ws.PAPERSIZE_A4
+    ws.page_setup.fitToWidth = 1
+    ws.page_setup.fitToHeight = 0
+    ws.sheet_properties.pageSetUpPr.fitToPage = True
+    ws.print_title_rows = f"{lin0}:{lin0}"
+    wb.save(destino)
+
+
+# ---------------------------------------------------------------- desenho do balão (tela e prévias)
+
+FONTE = {}
+
+
+def fonte_numero():
+    if not FONTE:  # criada no 1º uso: precisa da QApplication já aberta
+        f = QFont("Arial")
+        f.setBold(True)
+        f.setPixelSize(100)
+        FONTE.update(fonte=f, metrica=QFontMetricsF(f))
+    return FONTE["fonte"], FONTE["metrica"]
+
+
+def forma_qt(p, g, extra=0.0):
+    (cx, cy), r = g["c"], g["r"]
+    if g["pts"]:
+        fator = 1 + extra / r
+        p.drawPolygon(QPolygonF([QPointF(cx + (x - cx) * fator, cy + (y - cy) * fator) for x, y in g["pts"]]))
+    else:
+        p.drawEllipse(QPointF(cx, cy), r + extra, r + extra)
+
+
+def pintar_balao(p, d, est, px=1.0, selecionado=False):
+    """Desenha um balão com o QPainter em coordenadas de pontos do PDF. px = tamanho de 1 pixel da tela nessas coordenadas."""
+    g = geometria(d, est)
+    cor = QColor(est["cor"])
+    p.setRenderHint(QPainter.Antialiasing)
+    if selecionado:  # brilho de seleção
+        for largura, a in ((9, 35), (5, 70), (2, 200)):
+            c = QColor(T["destaque"])
+            c.setAlpha(a)
+            p.setPen(QPen(c, largura * px))
+            p.setBrush(Qt.NoBrush)
+            forma_qt(p, g, 3 * px)
+    caneta = QPen(cor, g["lw"], Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin)
+    if g["linha"]:
+        linha = QPen(caneta)
+        t = tracos(est)
+        if t:
+            linha.setDashPattern([max(t[0] / g["lw"], 0.01), t[1] / g["lw"]])
+        p.setPen(linha)
+        p.drawLine(QPointF(*g["linha"][0]), QPointF(*g["linha"][1]))
+    if g["ponta"]:
+        tipo, v = g["ponta"]
+        if tipo == "aberta":
+            p.setPen(caneta)
+            p.setBrush(Qt.NoBrush)
+            p.drawPolyline(QPolygonF([QPointF(*a) for a in v]))
+        else:
+            p.setPen(Qt.NoPen)
+            p.setBrush(cor)
+            if tipo == "tri":
+                p.drawPolygon(QPolygonF([QPointF(*a) for a in v]))
+            else:
+                p.drawEllipse(QPointF(v[0], v[1]), v[2], v[2])
+    p.setPen(QPen(cor, g["lw_balao"], Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+    p.setBrush(QColor(est["cor_fundo"]) if est["preenchido"] else Qt.NoBrush)
+    forma_qt(p, g)
+    fonte, metrica = fonte_numero()
+    (cx, cy), k = g["c"], g["fs"] / 100
+    p.save()
+    p.translate(cx - metrica.horizontalAdvance(g["texto"]) * k / 2, cy + metrica.capHeight() * k / 2)
+    p.scale(k, k)
+    letras = QPainterPath()
+    letras.addText(0, 0, fonte, g["texto"])
+    p.fillPath(letras, QColor(est["cor_numero"]))
+    p.restore()
+    if selecionado and d.get("px") is not None:
+        p.setPen(QPen(QColor(T["destaque"]), 1.5 * px))
+        c = QColor(T["destaque"])
+        c.setAlpha(60)
+        p.setBrush(c)
+        p.drawEllipse(QPointF(d["px"], d["py"]), 4 * px, 4 * px)
+
+
+def amostra(est, w=54, h=30, numero="1", papel=False, foco="balao"):
+    """Miniatura de um balão com o estilo dado (para as opções e a prévia). foco="ponta" amplia a ponta da seta."""
+    pm = QPixmap(w * 2, h * 2)
+    pm.setDevicePixelRatio(2)
+    pm.fill(Qt.transparent)
+    p = QPainter(pm)
+    p.setRenderHint(QPainter.Antialiasing)
+    if papel:  # "papel" atrás do balão; cinza quando o balão é branco, senão ele some
+        branco = est["cor"].lower() in ("#ffffff", "#fff")
+        p.setPen(QPen(QColor("#c9d3e2"), 1))
+        p.setBrush(QColor("#dfe5ee" if branco else "#ffffff"))
+        p.drawRoundedRect(QRectF(1.5, 1.5, w - 3, h - 3), 6, 6)
+    if foco == "ponta":
+        s = (h * 0.36) / (max(est["seta"], 1.0) * MM)
+        p.setClipRect(QRectF(1, 1, w - 2, h - 2))
+        p.translate(w - 8, h * 0.5)
+        p.scale(s, s)
+        pintar_balao(p, {"n": numero, "x": -w * 2 / s, "y": 0, "px": 0, "py": 0}, est, 1 / s)
+        p.end()
+        return pm
+    r_pt = est["diametro"] * MM / 2 * (1.2 if est["forma"] == "Losango" else 1)
+    s = (h * 0.40) / r_pt
+    cx, cy = h * 0.5 + 2, h * 0.55
+    p.translate(cx, cy)
+    p.scale(s, s)
+    d = {"n": numero, "x": 0, "y": 0, "px": (w - 5 - cx) / s, "py": (5 - cy) / s}
+    pintar_balao(p, d, est, 1 / s)
+    p.end()
+    return pm
+
+
+# ---------------------------------------------------------------- ícones (Segoe MDL2 + desenhados)
+
+def glifo(codigo, cor, px=64):
+    pm = QPixmap(px, px)
+    pm.fill(Qt.transparent)
+    p = QPainter(pm)
+    p.setRenderHint(QPainter.Antialiasing)
+    f = QFont("Segoe MDL2 Assets")
+    f.setPixelSize(int(px * 0.72))
+    p.setFont(f)
+    p.setPen(QColor(cor))
+    p.drawText(pm.rect(), Qt.AlignCenter, chr(codigo))
+    p.end()
+    return pm
+
+
+def pixmap_balao(cor, px=64, numero="1", fundo=None):
+    pm = QPixmap(px, px)
+    pm.fill(Qt.transparent)
+    p = QPainter(pm)
+    p.setRenderHint(QPainter.Antialiasing)
+    p.setPen(QPen(QColor(cor), px * 0.07, Qt.SolidLine, Qt.RoundCap))
+    p.drawLine(QPointF(px * 0.5, px * 0.5), QPointF(px * 0.88, px * 0.12))
+    p.setBrush(QColor(cor))
+    p.drawPolygon(QPolygonF([QPointF(px * 0.92, px * 0.08), QPointF(px * 0.72, px * 0.16), QPointF(px * 0.84, px * 0.28)]))
+    p.setBrush(QColor(fundo) if fundo else Qt.NoBrush)
+    p.drawEllipse(QPointF(px * 0.36, px * 0.64), px * 0.27, px * 0.27)
+    f = QFont("Segoe UI")
+    f.setBold(True)
+    f.setPixelSize(int(px * 0.3))
+    p.setFont(f)
+    p.drawText(QRectF(px * 0.09, px * 0.37, px * 0.54, px * 0.54), Qt.AlignCenter, numero)
+    p.end()
+    return pm
+
+
+def icone_imagem(pm):
+    """Ícone de miniatura que não ganha o tom azul quando a opção está marcada."""
+    ic = QIcon()
+    for modo in (QIcon.Normal, QIcon.Active, QIcon.Selected):
+        ic.addPixmap(pm, modo)
+    return ic
+
+
+def icone(codigo):
+    """Ícone nas cores do tema: normal, mouse em cima, marcado e desligado."""
+    fazer = (lambda c: pixmap_balao(c)) if codigo == "balao" else (lambda c: glifo(codigo, c))
+    ic = QIcon()
+    ic.addPixmap(fazer(T["icone"]), QIcon.Normal, QIcon.Off)
+    ic.addPixmap(fazer(T["destaque"]), QIcon.Active, QIcon.Off)
+    ic.addPixmap(fazer(T["icone_on"]), QIcon.Normal, QIcon.On)
+    ic.addPixmap(fazer(T["icone_on"]), QIcon.Active, QIcon.On)
+    ic.addPixmap(fazer(T["icone_off"]), QIcon.Disabled, QIcon.Off)
+    return ic
+
+
+MARCA_AZUL, MARCA_CIANO, MARCA_ESCURO = "#0a6cff", "#00c2ff", "#0b2e6b"
+
+
+LOGO_IA = PASTA / "Ícone" / "logo.png"  # logo feito no Gemini (círculo branco recortado, fundo transparente)
+_LOGO = {}
+
+
+def imagem_logo():
+    if "img" not in _LOGO:
+        img = QImage(str(LOGO_IA)) if LOGO_IA.exists() else QImage()
+        _LOGO["img"] = None if img.isNull() else img
+    return _LOGO["img"]
+
+
+def desenhar_marca(p, s):
+    """Marca do programa num quadrado de lado s: círculo branco, balão com o 1 e a seta apontando uma cota.
+    De 32 px para cima usa a imagem feita por IA; menor que isso, o desenho simples (a imagem vira uma bolinha)."""
+    p.setRenderHint(QPainter.Antialiasing)
+    if s > 24 and imagem_logo():
+        p.setRenderHint(QPainter.SmoothPixmapTransform)
+        alvo = QSize(int(s * 2), int(s * 2))  # reduz em boa qualidade antes de desenhar
+        p.drawImage(QRectF(0, 0, s, s), imagem_logo().scaled(alvo, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+        return
+    # desenho simples, no mesmo arranjo do logo: balão azul com o 1 em cima, seta descendo e a cota embaixo
+    borda = max(1.0, s * 0.03)
+    p.setPen(QPen(QColor("#c4d5ef"), borda))
+    p.setBrush(QColor("#ffffff"))
+    m = s * 0.02 + borda / 2
+    p.drawEllipse(QRectF(m, m, s - 2 * m, s - 2 * m))
+    gradiente = QLinearGradient(QPointF(s * 0.3, s * 0.15), QPointF(s * 0.7, s * 0.65))
+    gradiente.setColorAt(0, QColor(MARCA_CIANO))
+    gradiente.setColorAt(1, QColor(MARCA_AZUL))
+    cx, cy, r = 0.5, 0.40, 0.27
+    escuro = QColor(MARCA_ESCURO)
+    p.setPen(QPen(escuro, max(1.0, s * 0.05), Qt.SolidLine, Qt.FlatCap))  # cota
+    p.drawLine(QPointF(s * 0.26, s * 0.85), QPointF(s * 0.74, s * 0.85))
+    p.setPen(QPen(QBrush(gradiente), max(1.0, s * 0.07)))  # seta descendo do balão
+    p.drawLine(QPointF(s * cx, s * (cy + r)), QPointF(s * cx, s * 0.72))
+    p.setPen(Qt.NoPen)
+    p.setBrush(QColor(MARCA_AZUL))
+    p.drawPolygon(QPolygonF([QPointF(s * 0.5, s * 0.80), QPointF(s * 0.40, s * 0.69), QPointF(s * 0.60, s * 0.69)]))
+    p.setPen(QPen(escuro, max(0.8, s * 0.03)))  # balão
+    p.setBrush(QBrush(gradiente))
+    p.drawEllipse(QPointF(s * cx, s * cy), s * r, s * r)
+    f = QFont("Segoe UI")
+    f.setWeight(QFont.Black)
+    f.setPixelSize(max(6, int(s * 0.36)))
+    p.setFont(f)
+    p.setPen(QColor("#ffffff"))
+    p.drawText(QRectF(s * (cx - r), s * (cy - r), s * 2 * r, s * 2 * r), Qt.AlignCenter, "1")
+
+
+def logo(px=128, brilho=False):
+    """Logo do programa (círculo branco); brilho=True põe o halo na cor do tema (tela inicial)."""
+    pm = QPixmap(px * 2, px * 2)
+    pm.setDevicePixelRatio(2)
+    pm.fill(Qt.transparent)
+    p = QPainter(pm)
+    p.setRenderHint(QPainter.Antialiasing)
+    if brilho:
+        for largura, a in ((px * 0.09, 22), (px * 0.05, 45), (px * 0.02, 90)):
+            c = QColor(T["destaque"])
+            c.setAlpha(a)
+            p.setPen(QPen(c, largura))
+            p.setBrush(Qt.NoBrush)
+            p.drawEllipse(QRectF(px * 0.06, px * 0.06, px * 0.88, px * 0.88))
+        p.translate(px * 0.08, px * 0.08)
+        desenhar_marca(p, px * 0.84)
+    else:
+        desenhar_marca(p, px)
+    p.end()
+    return pm
+
+
+def icone_programa():
+    """Ícone da janela, desenhado em cada tamanho (fica nítido de 16 a 256 px)."""
+    ic = QIcon()
+    for s in (16, 20, 24, 32, 40, 48, 64, 128, 256):
+        img = QImage(s, s, QImage.Format_ARGB32)
+        img.fill(Qt.transparent)
+        p = QPainter(img)
+        desenhar_marca(p, s)
+        p.end()
+        ic.addPixmap(QPixmap.fromImage(img))
+    return ic
+
+
+def salvar_icone(destino_ico, destino_png=None):
+    """Grava o .ico (vários tamanhos, para o .exe e o instalador) e um PNG grande."""
+    from io import BytesIO
+
+    from PIL import Image
+    from PySide6.QtCore import QBuffer, QIODevice
+
+    imagens = []
+    for s in (256, 128, 64, 48, 40, 32, 24, 20, 16):
+        img = QImage(s, s, QImage.Format_ARGB32)
+        img.fill(Qt.transparent)
+        p = QPainter(img)
+        desenhar_marca(p, s)
+        p.end()
+        buf = QBuffer()
+        buf.open(QIODevice.WriteOnly)
+        img.save(buf, "PNG")
+        imagens.append(Image.open(BytesIO(bytes(buf.data()))))
+        if s == 256 and destino_png:
+            grande = QImage(1024, 1024, QImage.Format_ARGB32)
+            grande.fill(Qt.transparent)
+            p = QPainter(grande)
+            desenhar_marca(p, 1024)
+            p.end()
+            grande.save(str(destino_png))
+    imagens[0].save(destino_ico, format="ICO", sizes=[(i.width, i.height) for i in imagens], append_images=imagens[1:])
+
+
+# ---------------------------------------------------------------- balão na tela
+
+class Balao(QGraphicsItem):
+    def __init__(self, d, padrao):
+        super().__init__()
+        self.d, self.padrao, self.selecionado = d, padrao, False
+        self.setZValue(10)
+        self.setAcceptedMouseButtons(Qt.NoButton)
+
+    def est(self):
+        return efetivo(self.d, self.padrao)
+
+    def atualizar(self):
+        self.prepareGeometryChange()
+        self.update()
+
+    def _px(self):
+        vistas = self.scene().views() if self.scene() else []
+        return 1 / vistas[0].transform().m11() if vistas else 1
+
+    def boundingRect(self):
+        est = self.est()
+        g = geometria(self.d, est)
+        (cx, cy), r = g["c"], g["r"] * 1.25
+        ret = QRectF(cx - r, cy - r, 2 * r, 2 * r)
+        if self.d.get("px") is not None:
+            s = est["seta"] * MM
+            ret = ret.united(QRectF(self.d["px"] - s, self.d["py"] - s, 2 * s, 2 * s))
+        folga = g["lw"] + 8 * self._px()
+        return ret.adjusted(-folga, -folga, folga, folga)
+
+    def paint(self, p, *_):
+        pintar_balao(p, self.d, self.est(), self._px(), self.selecionado)
+
+
+# ---------------------------------------------------------------- navegador (mapa da folha, aparece segurando o Ctrl)
+
+def ctrl_seguro():
+    """Ctrl apertado agora, perguntando direto ao Windows (funciona mesmo sem a janela ter o teclado)."""
+    try:
+        return bool(ctypes.windll.user32.GetAsyncKeyState(0x11) & 0x8000)
+    except Exception:
+        return bool(QGuiApplication.queryKeyboardModifiers() & Qt.ControlModifier)
+
+
+class Navegador(QWidget):
+    MARGEM, TOPO = 10, 26
+
+    def __init__(self, visor):
+        super().__init__(visor.viewport())
+        self.v = visor
+        self.base = self.miniatura = None
+        self.k, self.fixo, self.arrastando, self.ctrl_apertado = 1.0, False, False, False
+        self.setCursor(Qt.PointingHandCursor)
+        self.espera = QTimer(self)
+        self.espera.setSingleShot(True)
+        self.espera.setInterval(180)  # Ctrl+Z, Ctrl+S… não chegam a abrir o navegador
+        self.espera.timeout.connect(self.aparecer)
+        self.hide()
+
+    def preparar(self, pix):
+        self.base = pix
+        self.recalcular()
+
+    def limpar(self):
+        self.base = self.miniatura = None
+        self.hide()
+
+    def recalcular(self):
+        folha = self.v.folha
+        if not self.base or folha.isEmpty():
+            return
+        vp = self.v.viewport().size()
+        larg = min(360, max(190, vp.width() * 0.26))
+        alt = larg * folha.height() / folha.width()
+        if alt > vp.height() * 0.55:
+            alt = vp.height() * 0.55
+            larg = alt * folha.width() / folha.height()
+        self.miniatura = self.base.scaled(int(larg), int(alt), Qt.KeepAspectRatio, Qt.SmoothTransformation)
+        self.k = self.miniatura.width() / folha.width()
+        self.setFixedSize(self.miniatura.width() + 2 * self.MARGEM, self.miniatura.height() + self.MARGEM + self.TOPO)
+        self.move(vp.width() - self.width() - 16, vp.height() - self.height() - 16)
+        self.update()
+
+    def ctrl(self, apertado):
+        self.ctrl_apertado = apertado
+        if apertado and self.base and not self.isVisible():
+            self.espera.start()
+        elif not apertado:
+            self.espera.stop()
+            if not self.fixo and not self.arrastando:
+                self.hide()
+
+    def outra_tecla(self):
+        self.espera.stop()
+
+    def aparecer(self):
+        if self.base and self.v.isVisible():
+            self.recalcular()
+            self.show()
+            self.raise_()
+
+    def fixar(self, fixo):
+        self.fixo = fixo
+        if fixo:
+            self.aparecer()
+        elif not self.ctrl_apertado:
+            self.hide()
+
+    def _cena(self, pos):
+        return QPointF((pos.x() - self.MARGEM) / self.k, (pos.y() - self.TOPO) / self.k)
+
+    def paintEvent(self, e):
+        if not self.miniatura:
+            return
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        fundo = QColor(T["painel"])
+        fundo.setAlpha(238)
+        borda = QColor(T["destaque"])
+        borda.setAlpha(150)
+        p.setPen(QPen(borda, 1.2))
+        p.setBrush(fundo)
+        p.drawRoundedRect(QRectF(0.5, 0.5, self.width() - 1, self.height() - 1), 12, 12)
+        f = QFont("Segoe UI")
+        f.setPixelSize(11)
+        f.setBold(True)
+        p.setFont(f)
+        p.setPen(QColor(T["destaque"]))
+        p.drawText(QRectF(self.MARGEM, 4, self.width(), self.TOPO - 6), Qt.AlignVCenter, "NAVEGADOR")
+        f.setBold(False)
+        p.setFont(f)
+        p.setPen(QColor(T["apagado"]))
+        p.drawText(QRectF(0, 4, self.width() - self.MARGEM, self.TOPO - 6), Qt.AlignVCenter | Qt.AlignRight,
+                   "clique ou arraste · roda = zoom")
+        x0, y0 = self.MARGEM, self.TOPO
+        p.drawPixmap(x0, y0, self.miniatura)
+        for d in self.v.j.baloes:  # balões como pontinhos
+            if d["pag"] == self.v.j.pagina:
+                sel = id(d) in self.v.j.sel
+                p.setPen(Qt.NoPen)
+                p.setBrush(QColor(T["destaque"] if sel else efetivo(d, self.v.j.estilo)["cor"]))
+                p.drawEllipse(QPointF(x0 + d["x"] * self.k, y0 + d["y"] * self.k), 3.2 if sel else 2.4, 3.2 if sel else 2.4)
+        vis = self.v.mapToScene(self.v.viewport().rect()).boundingRect()
+        r = QRectF(x0 + vis.x() * self.k, y0 + vis.y() * self.k, vis.width() * self.k, vis.height() * self.k)
+        area = QRectF(x0, y0, self.miniatura.width(), self.miniatura.height())
+        r = r.intersected(area)
+        sombra = QPainterPath()
+        sombra.addRect(area)
+        janela = QPainterPath()
+        janela.addRect(r)
+        p.fillPath(sombra.subtracted(janela), QColor(10, 20, 40, 70))  # escurece o que está fora da tela
+        cor = QColor(T["destaque"])
+        p.setPen(QPen(cor, 2))
+        cor.setAlpha(12)
+        p.setBrush(cor)
+        p.drawRect(r.adjusted(1, 1, -1, -1))
+        p.end()
+
+    def mousePressEvent(self, e):
+        if e.button() == Qt.LeftButton:
+            self.arrastando = True
+            self.v.centerOn(self._cena(e.position()))
+            self.update()
+
+    def mouseMoveEvent(self, e):
+        if self.arrastando:
+            self.v.centerOn(self._cena(e.position()))
+            self.update()
+
+    def mouseReleaseEvent(self, e):
+        self.arrastando = False
+        if not self.fixo and not self.ctrl_apertado:
+            self.hide()
+
+    def wheelEvent(self, e):
+        self.v.zoom(1.2 ** (e.angleDelta().y() / 120), self.v.viewport().rect().center())
+
+
+# ---------------------------------------------------------------- área do desenho
+
+class Visor(QGraphicsView):
+    def __init__(self, janela):
+        super().__init__()
+        self.j = janela
+        self.cena = QGraphicsScene(self)
+        self.setScene(self.cena)
+        self.setRenderHints(QPainter.Antialiasing | QPainter.SmoothPixmapTransform | QPainter.TextAntialiasing)
+        self.setTransformationAnchor(QGraphicsView.NoAnchor)  # o zoom é ancorado à mão, no ponto exato do mouse
+        self.setViewportUpdateMode(QGraphicsView.FullViewportUpdate)
+        self.setFrameShape(QFrame.NoFrame)
+        self.setMouseTracking(True)
+        self.setFocusPolicy(Qt.StrongFocus)
+        self.vazio = None  # clique no vazio: vira balão se soltar sem arrastar; arrastando, vira seleção
+        self.itens, self.folha = [], QRectF()
+        self.pendente = self.fantasma = self.arrasto = self.pan = self.laco = None
+        self.refazendo, self.espaco = None, False
+        self.nav = Navegador(self)
+        for barra in (self.horizontalScrollBar(), self.verticalScrollBar()):
+            barra.valueChanged.connect(lambda _: self.nav.isVisible() and self.nav.update())
+        self.borda = QTimer(self)  # com a seta no mouse, encostar na borda faz a tela andar
+        self.borda.setInterval(30)
+        self.borda.timeout.connect(self._tique)
+        self.borda.start()
+
+    def drawBackground(self, p, rect):
+        p.save()
+        p.resetTransform()
+        vr = self.viewport().rect()
+        p.fillRect(vr, QColor(T["area"]))
+        p.setPen(QPen(QColor(*T["grade"]), 1))
+        for x in range(0, vr.width(), 32):
+            p.drawLine(x, 0, x, vr.height())
+        for y in range(0, vr.height(), 32):
+            p.drawLine(0, y, vr.width(), y)
+        p.restore()
+        if not self.folha.isEmpty():
+            px = 1 / self.transform().m11()
+            p.setBrush(Qt.NoBrush)
+            for largura, a in ((18, 14), (10, 26), (5, 50), (2, 110)):
+                c = QColor(T["destaque"])
+                c.setAlpha(a)
+                p.setPen(QPen(c, largura * px))
+                p.drawRect(self.folha)
+            p.fillRect(self.folha, Qt.white)
+
+    # --- folha e balões
+    def mostrar(self, pix, escala, largura, altura):
+        self.cena.clear()
+        self.itens, self.pendente, self.fantasma, self.refazendo, self.laco = [], None, None, None, None
+        fundo = self.cena.addPixmap(pix)
+        fundo.setScale(1 / escala)
+        fundo.setTransformationMode(Qt.SmoothTransformation)
+        self.folha = QRectF(0, 0, largura, altura)
+        m = max(largura, altura) * 2  # folga grande em volta: o zoom fica preso no mouse até na borda da folha
+        self.cena.setSceneRect(self.folha.adjusted(-m, -m, m, m))
+        self.recarregar()
+        self.ajustar()
+        self.nav.preparar(pix)
+
+    def limpar(self):
+        self.cena.clear()
+        self.itens, self.pendente, self.fantasma, self.laco, self.folha = [], None, None, None, QRectF()
+        self.nav.limpar()
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        self.nav.recalcular()
+
+    def recarregar(self):
+        for it in self.itens:
+            self.cena.removeItem(it)
+        self.itens = [self._novo(d) for d in self.j.baloes if d["pag"] == self.j.pagina]
+        self.pintar_selecao()
+
+    def _novo(self, d):
+        it = Balao(d, self.j.estilo)
+        self.cena.addItem(it)
+        return it
+
+    def item_de(self, d):
+        return next((it for it in self.itens if it.d is d), None)
+
+    def atualizar_todos(self):
+        for it in self.itens + ([self.fantasma] if self.fantasma else []):
+            it.atualizar()
+
+    def pintar_selecao(self):
+        for it in self.itens:
+            it.selecionado = id(it.d) in self.j.sel
+            it.atualizar()
+        self.nav.update()
+
+    def ajustar(self):
+        if not self.folha.isEmpty():
+            self.fitInView(self.folha.adjusted(-8, -8, 8, 8), Qt.KeepAspectRatio)
+            self.j.mostrar_zoom()
+            self.nav.update()
+
+    def _mouse(self):
+        """Posição do mouse na área do desenho, ou None se estiver fora dela."""
+        pos = self.viewport().mapFromGlobal(QCursor.pos())
+        return pos if self.viewport().rect().contains(pos) else None
+
+    def zoom(self, f, ancora=None):
+        """Zoom mantendo parado o ponto do desenho que está sob o mouse (ou sob a âncora dada)."""
+        z = self.transform().m11() * f
+        if not 0.02 < z < 80:
+            return
+        if ancora is None:
+            ancora = self._mouse()
+        if ancora is None:
+            ancora = self.viewport().rect().center()
+        alvo = self.mapToScene(ancora)
+        self.scale(f, f)
+        desvio = self.mapFromScene(alvo) - ancora
+        self.horizontalScrollBar().setValue(self.horizontalScrollBar().value() + desvio.x())
+        self.verticalScrollBar().setValue(self.verticalScrollBar().value() + desvio.y())
+        self.j.mostrar_zoom()
+        self.nav.update()
+        self._seta_no_mouse()
+
+    def _seta_no_mouse(self):
+        pos = self._mouse()
+        if self.pendente and pos is not None:
+            p = self.mapToScene(pos)
+            self.pendente.d["px"], self.pendente.d["py"] = p.x(), p.y()
+            self.pendente.atualizar()
+
+    def _tique(self):
+        self._olhar_ctrl()
+        self._andar_na_borda()
+
+    def _olhar_ctrl(self):
+        """Ctrl seguro com o mouse sobre o desenho abre o navegador, mesmo antes de clicar na janela."""
+        seguro = ctrl_seguro()
+        if seguro == self.nav.ctrl_apertado:
+            return
+        if seguro:
+            w = QApplication.widgetAt(QCursor.pos())
+            if not self.isVisible() or w is None or not (w is self.viewport() or self.viewport().isAncestorOf(w)):
+                return
+        self.nav.ctrl(seguro)
+
+    def _andar_na_borda(self):
+        """Com a seta presa no mouse, perto da borda da tela o desenho anda sozinho para aquele lado."""
+        if not self.pendente or self.pan is not None:
+            return
+        pos = self._mouse()
+        if pos is None:
+            return
+        r, faixa = self.viewport().rect(), 28
+        dx = -(faixa - pos.x()) if pos.x() < faixa else (pos.x() - (r.width() - faixa)) if pos.x() > r.width() - faixa else 0
+        dy = -(faixa - pos.y()) if pos.y() < faixa else (pos.y() - (r.height() - faixa)) if pos.y() > r.height() - faixa else 0
+        if dx or dy:
+            self.horizontalScrollBar().setValue(self.horizontalScrollBar().value() + int(dx * 0.6))
+            self.verticalScrollBar().setValue(self.verticalScrollBar().value() + int(dy * 0.6))
+            self._seta_no_mouse()
+
+    def achar(self, p):
+        tol = 8 / self.transform().m11()
+        for it in reversed(self.itens):
+            d = it.d
+            if d.get("px") is not None and math.hypot(p.x() - d["px"], p.y() - d["py"]) <= tol:
+                return it, "ponta"
+            if math.hypot(p.x() - d["x"], p.y() - d["y"]) <= it.est()["diametro"] * MM / 2 + tol / 2:
+                return it, "centro"
+        return None, None
+
+    # --- fantasma: mostra o próximo balão no cursor antes do 1º clique
+    def mover_fantasma(self, p):
+        if self.pendente or self.arrasto or self.laco or self.vazio or self.folha.isEmpty() or self.achar(p)[0]:
+            if self.fantasma:
+                self.fantasma.hide()
+            return
+        if not self.fantasma:
+            self.fantasma = self._novo({"n": 0, "pag": -1, "x": 0, "y": 0, "px": None, "py": None})
+            self.fantasma.setOpacity(0.35)
+        self.fantasma.d.update(n=self.j.proximo(), x=p.x(), y=p.y())
+        self.fantasma.show()
+        self.fantasma.atualizar()
+
+    def leaveEvent(self, e):
+        if self.fantasma:
+            self.fantasma.hide()
+        super().leaveEvent(e)
+
+    # --- ações
+    def cancelar(self):
+        if not self.pendente:
+            return
+        if self.refazendo:
+            self.pendente.d["px"], self.pendente.d["py"] = self.refazendo
+            self.pendente.atualizar()
+        else:
+            self.cena.removeItem(self.pendente)
+            self.itens.remove(self.pendente)
+        self.pendente = self.refazendo = None
+        self.j.avisar()
+
+    def refazer_seta(self, d):
+        it = self.item_de(d)
+        if not it:
+            return
+        self.refazendo = (d["px"], d["py"])
+        self.pendente = it
+        self.j.avisar()
+
+    def menu(self, it, onde):
+        if id(it.d) not in self.j.sel:
+            self.j.selecionar([it.d])
+        m = QMenu(self)
+        m.addAction(icone(0xE8AC), f"Mudar o número ({it.d['n']})…", lambda: self.j.mudar_numero(it.d))
+        m.addAction(icone(0xE72C), "Refazer a seta", lambda: self.refazer_seta(it.d))
+        m.addAction(icone(0xE9F9), "Editar a cota na tabela", lambda: self.j.editar_na_tabela(it.d))
+        m.addSeparator()
+        m.addAction(icone(0xE8C8), "Copiar estilo", self.j.copiar_estilo)
+        m.addAction(icone(0xE77F), "Colar estilo", self.j.colar_estilo).setEnabled(bool(self.j.estilo_copiado))
+        m.addAction(icone(0xE777), "Voltar ao estilo padrão", self.j.restaurar_estilo)
+        m.addSeparator()
+        m.addAction(icone(0xE74D), "Excluir", self.j.excluir)
+        m.exec(onde)
+
+    def mover_selecao(self, dx, dy):
+        alvos = [d for d in self.j.selecionados() if d["pag"] == self.j.pagina]
+        for d in alvos:
+            d["x"] += dx
+            d["y"] += dy
+            if d.get("px") is not None:
+                d["px"] += dx
+                d["py"] += dy
+            it = self.item_de(d)
+            if it:
+                it.atualizar()
+        if alvos:
+            self.j.mudou(marca="mover")
+
+    # --- mouse e teclado
+    def _cena(self, e):
+        return self.mapToScene(e.position().toPoint())
+
+    def mousePressEvent(self, e):
+        p = self._cena(e)
+        if e.button() == Qt.MiddleButton or (e.button() == Qt.LeftButton and self.espaco):
+            self.pan = e.position()
+            self.viewport().setCursor(Qt.ClosedHandCursor)
+            return
+        if e.button() == Qt.RightButton:
+            if self.pendente:
+                self.cancelar()
+            else:
+                it, _ = self.achar(p)
+                if it:
+                    self.menu(it, e.globalPosition().toPoint())
+            return
+        if e.button() != Qt.LeftButton or self.folha.isEmpty():
+            return
+        if self.pendente:  # 2º clique: a ponta da seta fica onde está o mouse
+            it = self.pendente
+            it.d["px"], it.d["py"] = p.x(), p.y()
+            it.atualizar()
+            refazendo, self.pendente, self.refazendo = self.refazendo, None, None
+            if refazendo:
+                self.j.mudou()
+            else:
+                self.j.colocado(it.d)
+            self.mover_fantasma(p)
+            return
+        it, parte = self.achar(p)
+        ctrl = bool(e.modifiers() & (Qt.ControlModifier | Qt.ShiftModifier))
+        if not it:  # no vazio: soltar sem arrastar põe o balão; arrastar seleciona vários (decide no movimento)
+            self.vazio = (p, e.position(), ctrl)
+            self.mover_fantasma(p)
+            return
+        if ctrl:
+            self.j.alternar(it.d)
+            return
+        if id(it.d) not in self.j.sel or parte == "ponta":
+            self.j.selecionar([it.d])
+        alvos = [it.d] if parte == "ponta" else [d for d in self.j.selecionados() if d["pag"] == self.j.pagina]
+        chave = ("x", "y") if parte == "centro" else ("px", "py")
+        self.arrasto = {"p0": p, "chave": chave, "orig": [(d, d[chave[0]], d[chave[1]]) for d in alvos], "moveu": False}
+
+    def mouseMoveEvent(self, e):
+        p = self._cena(e)
+        if self.pan is not None:
+            delta = e.position() - self.pan
+            self.pan = e.position()
+            self.horizontalScrollBar().setValue(self.horizontalScrollBar().value() - int(delta.x()))
+            self.verticalScrollBar().setValue(self.verticalScrollBar().value() - int(delta.y()))
+            return
+        if self.pendente:
+            self.pendente.d["px"], self.pendente.d["py"] = p.x(), p.y()
+            self.pendente.atualizar()
+            return
+        if self.arrasto:
+            a = self.arrasto
+            dx, dy = p.x() - a["p0"].x(), p.y() - a["p0"].y()
+            for d, ox, oy in a["orig"]:
+                d[a["chave"][0]], d[a["chave"][1]] = ox + dx, oy + dy  # só o balão anda; a ponta continua na cota
+                it = self.item_de(d)
+                if it:
+                    it.atualizar()
+            a["moveu"] = True
+            return
+        if self.vazio and not self.laco:
+            inicio, tela, somar = self.vazio
+            if (e.position() - tela).manhattanLength() > 6:  # arrastou: é seleção, não balão
+                if not somar:
+                    self.j.selecionar([])
+                cor = QColor(T["destaque"])
+                fundo = QColor(T["destaque"])
+                fundo.setAlpha(30)
+                caixa = self.cena.addRect(QRectF(inicio, p).normalized(), QPen(cor, 0, Qt.DashLine), fundo)
+                caixa.setZValue(20)
+                self.laco = (inicio, caixa, somar)
+                self.vazio = None
+            return
+        if self.laco:
+            self.laco[1].setRect(QRectF(self.laco[0], p).normalized())
+            return
+        self.mover_fantasma(p)
+        it, parte = self.achar(p)
+        self.viewport().setCursor(Qt.CrossCursor if not it or parte == "ponta" else Qt.SizeAllCursor)
+
+    def mouseReleaseEvent(self, e):
+        if self.pan is not None and e.button() in (Qt.MiddleButton, Qt.LeftButton):
+            self.pan = None
+            self.cursor_do_modo()
+        elif self.arrasto and e.button() == Qt.LeftButton:
+            if self.arrasto["moveu"]:
+                self.j.mudou()
+            self.arrasto = None
+        elif self.laco and e.button() == Qt.LeftButton:
+            inicio, caixa, somar = self.laco
+            area = caixa.rect()
+            self.cena.removeItem(caixa)
+            self.laco = None
+            dentro = [it.d for it in self.itens if area.contains(QPointF(it.d["x"], it.d["y"]))]
+            if dentro or not somar:
+                self.j.selecionar(dentro, somar=somar)
+        elif self.vazio and e.button() == Qt.LeftButton:  # clique simples no vazio: 1º clique do balão
+            p, _, somar = self.vazio
+            self.vazio = None
+            if somar:  # Ctrl+clique no vazio não põe balão (estava só somando seleção)
+                return
+            if self.j.sel:
+                self.j.selecionar([])
+            d = {"n": self.j.proximo(), "pag": self.j.pagina, "x": p.x(), "y": p.y(), "px": p.x(), "py": p.y()}
+            self.pendente = self._novo(d)
+            self.itens.append(self.pendente)
+            self._seta_no_mouse()
+            self.mover_fantasma(p)
+            self.j.avisar()
+
+    def mouseDoubleClickEvent(self, e):
+        if e.button() == Qt.MiddleButton:  # duplo clique na rodinha = folha inteira (como no CAD)
+            self.ajustar()
+            return
+        if e.button() != Qt.LeftButton:
+            return
+        if self.pendente:  # 2º clique rápido da seta chega como duplo clique: trata como clique normal
+            self.mousePressEvent(e)
+            return
+        it, _ = self.achar(self._cena(e))
+        if it:
+            self.j.mudar_numero(it.d)
+        else:
+            self.mousePressEvent(e)
+
+    def wheelEvent(self, e):
+        self.zoom(1.2 ** (e.angleDelta().y() / 120), e.position().toPoint())
+
+    def keyPressEvent(self, e):
+        setas = {Qt.Key_Left: (-1, 0), Qt.Key_Right: (1, 0), Qt.Key_Up: (0, -1), Qt.Key_Down: (0, 1)}
+        if e.key() == Qt.Key_Space and not e.isAutoRepeat():
+            self.espaco = True
+            self.viewport().setCursor(Qt.OpenHandCursor)
+        elif e.key() in setas and self.j.sel and not self.pendente:
+            passo = (5 if e.modifiers() & Qt.ShiftModifier else 0.5) * MM
+            self.mover_selecao(setas[e.key()][0] * passo, setas[e.key()][1] * passo)
+        else:
+            super().keyPressEvent(e)
+
+    def keyReleaseEvent(self, e):
+        if e.key() == Qt.Key_Space and not e.isAutoRepeat():
+            self.espaco = False
+            self.cursor_do_modo()
+        else:
+            super().keyReleaseEvent(e)
+
+    def cursor_do_modo(self):
+        self.viewport().setCursor(Qt.CrossCursor)
+
+
+# ---------------------------------------------------------------- peças da faixa de abas
+
+class Grupo(QFrame):
+    def __init__(self, titulo):
+        super().__init__()
+        self.setObjectName("grupo")
+        self.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Preferred)
+        v = QVBoxLayout(self)
+        v.setContentsMargins(6, 6, 6, 3)
+        v.setSpacing(2)
+        self.linha = QHBoxLayout()
+        self.linha.setSpacing(4)
+        v.addLayout(self.linha, 1)
+        t = QLabel(titulo.upper())
+        t.setObjectName("tituloGrupo")
+        t.setAlignment(Qt.AlignCenter)
+        v.addWidget(t)
+
+    def add(self, *ws):
+        if len(ws) == 1:
+            self.linha.addWidget(ws[0])
+            return
+        col = QVBoxLayout()
+        col.setSpacing(3)
+        for w in ws:
+            col.addWidget(w)
+        col.addStretch()
+        self.linha.addLayout(col)
+
+
+def botao(acao, grande=True):
+    b = QToolButton()
+    b.setDefaultAction(acao)
+    b.setObjectName("grande" if grande else "pequeno")
+    b.setToolButtonStyle(Qt.ToolButtonTextUnderIcon if grande else Qt.ToolButtonTextBesideIcon)
+    b.setIconSize(QSize(26, 26) if grande else QSize(16, 16))
+    b.setCursor(Qt.PointingHandCursor)
+    return b
+
+
+def campo(rotulo, w, largura=74):
+    caixa = QWidget()
+    h = QHBoxLayout(caixa)
+    h.setContentsMargins(0, 0, 0, 0)
+    h.setSpacing(4)
+    r = QLabel(rotulo)
+    r.setObjectName("rotulo")
+    r.setFixedWidth(largura)
+    h.addWidget(r)
+    h.addWidget(w, 1)
+    return caixa
+
+
+def numero_mm(minimo, maximo, passo, casas=1):
+    s = QDoubleSpinBox()
+    s.setRange(minimo, maximo)
+    s.setSingleStep(passo)
+    s.setDecimals(casas)
+    s.setSuffix(" mm")
+    s.setFixedWidth(90)
+    return s
+
+
+def pagina_faixa(*grupos):
+    w = QWidget()
+    w.setObjectName("faixa")
+    h = QHBoxLayout(w)
+    h.setContentsMargins(8, 8, 8, 8)
+    h.setSpacing(6)
+    for g in grupos:
+        h.addWidget(g)
+    h.addStretch()
+    return w
+
+
+class Opcoes(QStyledItemDelegate):
+    """Célula da tabela com lista de opções (pode digitar outra)."""
+
+    def __init__(self, opcoes, pai):
+        super().__init__(pai)
+        self.opcoes = opcoes
+
+    def createEditor(self, pai, opcao, indice):
+        c = QComboBox(pai)
+        c.setEditable(True)
+        c.addItems(self.opcoes)
+        return c
+
+    def setEditorData(self, editor, indice):
+        editor.setCurrentText(indice.data() or "")
+
+    def setModelData(self, editor, modelo, indice):
+        modelo.setData(indice, editor.currentText())
+
+
+# ---------------------------------------------------------------- tela inicial
+
+class TelaInicial(QWidget):
+    def __init__(self, janela):
+        super().__init__()
+        self.j = janela
+        self.setObjectName("inicio")
+        self.setAttribute(Qt.WA_StyledBackground)
+        v = QVBoxLayout(self)
+        v.addStretch(2)
+        self.marca = QLabel()
+        self.marca.setAlignment(Qt.AlignCenter)
+        v.addWidget(self.marca)
+        self.titulo = QLabel("BALONEAMENTO")
+        self.titulo.setObjectName("titulo")
+        self.titulo.setAlignment(Qt.AlignCenter)
+        self.brilho = QGraphicsDropShadowEffect(self.titulo)
+        self.brilho.setBlurRadius(45)
+        self.brilho.setOffset(0, 0)
+        self.titulo.setGraphicsEffect(self.brilho)
+        v.addWidget(self.titulo)
+        sub = QLabel("Numeração de cotas em desenhos técnicos  ·  PDF  ·  DWG  ·  DXF  ·  imagem")
+        sub.setObjectName("subtitulo")
+        sub.setAlignment(Qt.AlignCenter)
+        sub.setWordWrap(True)
+        v.addWidget(sub)
+        v.addSpacing(26)
+        self.abrir = QPushButton("  ABRIR DESENHO")
+        self.abrir.setObjectName("primario")
+        self.abrir.setIconSize(QSize(20, 20))
+        self.abrir.setCursor(Qt.PointingHandCursor)
+        self.abrir.clicked.connect(lambda: self.j.abrir())
+        linha = QHBoxLayout()
+        linha.addStretch()
+        linha.addWidget(self.abrir)
+        linha.addStretch()
+        v.addLayout(linha)
+        dica = QLabel("ou arraste o arquivo para esta janela  ·  Ctrl+O  ·  F1 mostra os atalhos")
+        dica.setObjectName("dica")
+        dica.setAlignment(Qt.AlignCenter)
+        v.addWidget(dica)
+        v.addSpacing(22)
+        self.recentes = QVBoxLayout()
+        self.recentes.setSpacing(6)
+        caixa = QHBoxLayout()
+        caixa.addStretch()
+        caixa.addLayout(self.recentes)
+        caixa.addStretch()
+        v.addLayout(caixa)
+        v.addStretch(3)
+
+    def resizeEvent(self, e):
+        self.tamanhos()
+        super().resizeEvent(e)
+
+    def tamanhos(self):
+        """Logo, título e lista acompanham o tamanho da janela."""
+        alt = max(self.height(), 300)
+        self.marca.setPixmap(logo(int(min(150, alt * 0.18)), brilho=True))
+        f = self.titulo.font()
+        f.setPointSizeF(max(18, min(34, alt * 0.04)))
+        f.setLetterSpacing(QFont.AbsoluteSpacing, f.pointSizeF() / 4)
+        self.titulo.setFont(f)
+        for i in range(self.recentes.count()):
+            w = self.recentes.itemAt(i).widget()
+            if isinstance(w, QPushButton):
+                w.setMinimumWidth(int(min(560, self.width() * 0.6)))
+
+    def atualizar(self):
+        self.brilho.setColor(QColor(T["destaque"]))
+        self.abrir.setIcon(QIcon(glifo(0xE8E5, T["sobre"])))
+        while self.recentes.count():
+            w = self.recentes.takeAt(0).widget()
+            if w:
+                w.hide()
+                w.deleteLater()
+        lista = [c for c in self.j.recentes() if Path(c).exists()][:6]
+        if lista:
+            t = QLabel("RECENTES")
+            t.setObjectName("tituloGrupo")
+            self.recentes.addWidget(t)
+        for c in lista:
+            b = QPushButton(f"{Path(c).name}\n{Path(c).parent}")
+            b.setObjectName("recente")
+            b.setIcon(QIcon(glifo(0xE7C3, T["destaque"])))
+            b.setIconSize(QSize(22, 22))
+            b.setCursor(Qt.PointingHandCursor)
+            b.clicked.connect(lambda _=False, c=c: self.j.abrir(c))
+            self.recentes.addWidget(b)
+        self.tamanhos()
+
+
+# ---------------------------------------------------------------- salvar como
+
+class Aguarde(QDialog):
+    """Aviso de trabalho demorado (abrir DWG, salvar…): a janela continua respondendo e mostra o tempo."""
+
+    def __init__(self, janela, texto):
+        super().__init__(janela, Qt.FramelessWindowHint | Qt.Dialog)
+        self.setWindowModality(Qt.ApplicationModal)
+        self.setAttribute(Qt.WA_TranslucentBackground)
+        caixa = QFrame(self)
+        caixa.setObjectName("aguarde")
+        v = QVBoxLayout(caixa)
+        v.setContentsMargins(24, 18, 24, 18)
+        v.setSpacing(10)
+        rotulo = QLabel(texto)
+        rotulo.setObjectName("tituloDlg")
+        rotulo.setStyleSheet("font-size: 11pt;")
+        v.addWidget(rotulo)
+        barra = QProgressBar()
+        barra.setRange(0, 0)  # sem fim definido: só mostra que está trabalhando
+        barra.setTextVisible(False)
+        barra.setFixedWidth(360)
+        v.addWidget(barra)
+        self.tempo = QLabel("")
+        self.tempo.setObjectName("rotulo")
+        v.addWidget(self.tempo)
+        fora = QVBoxLayout(self)
+        fora.setContentsMargins(0, 0, 0, 0)
+        fora.addWidget(caixa)
+        self.inicio = time.monotonic()
+
+    def atualizar(self):
+        s = int(time.monotonic() - self.inicio)
+        self.tempo.setText(f"{s} s  ·  pode demorar em desenhos grandes" if s >= 2 else "")
+
+
+class DialogoSalvar(QDialog):
+    def __init__(self, janela, formato="pdf", anterior=None):
+        super().__init__(janela)
+        self.j = janela
+        self.setWindowTitle("Salvar como")
+        self.resize(min(940, int(janela.width() * 0.92)), min(600, int(janela.height() * 0.9)))
+        h = QHBoxLayout(self)
+        h.setContentsMargins(16, 16, 16, 16)
+        h.setSpacing(14)
+        self.lista = QListWidget()
+        self.lista.setObjectName("formatos")
+        self.lista.setMaximumWidth(380)
+        self.lista.setMinimumWidth(240)
+        self.lista.setWordWrap(True)
+        self.lista.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.lista.setIconSize(QSize(28, 28))
+        for chave, (nome, desc, ic, _) in FORMATOS.items():
+            pode, motivo = disponivel(chave)
+            it = QListWidgetItem(icone(ic), f"{nome}\n{desc}" if pode else f"{nome}  (indisponível)\n{motivo[0].upper()}{motivo[1:]}.")
+            it.setData(Qt.UserRole, chave)
+            if not pode:  # só dá para escolher o que esta máquina consegue gravar
+                it.setFlags(it.flags() & ~Qt.ItemIsEnabled & ~Qt.ItemIsSelectable)
+                it.setToolTip(f"Indisponível: {motivo}.")
+            self.lista.addItem(it)
+        h.addWidget(self.lista, 2)
+        painel = QFrame()
+        painel.setObjectName("opcoes")
+        v = QVBoxLayout(painel)
+        v.setContentsMargins(18, 16, 18, 16)
+        v.setSpacing(10)
+        self.titulo = QLabel()
+        self.titulo.setObjectName("tituloDlg")
+        v.addWidget(self.titulo)
+        self.desc = QLabel()
+        self.desc.setObjectName("rotulo")
+        self.desc.setWordWrap(True)
+        v.addWidget(self.desc)
+
+        self.caixa_imagem = QWidget()
+        vi = QVBoxLayout(self.caixa_imagem)
+        vi.setContentsMargins(0, 6, 0, 0)
+        self.dpi = QComboBox()
+        for rot, val in (("150 dpi · rascunho", 150), ("200 dpi · normal", 200), ("300 dpi · alta (impressão)", 300),
+                         ("600 dpi · máxima", 600), ("Personalizado…", 0)):
+            self.dpi.addItem(rot, val)
+        self.dpi.setCurrentIndex(2)
+        self.dpi_livre = QSpinBox()
+        self.dpi_livre.setRange(50, 1200)
+        self.dpi_livre.setValue(300)
+        self.dpi_livre.setSuffix(" dpi")
+        self.dpi_livre.setVisible(False)
+        self.dpi.currentIndexChanged.connect(lambda _: (self.dpi_livre.setVisible(self.dpi.currentData() == 0), self._estimar()))
+        self.dpi_livre.valueChanged.connect(self._estimar)
+        linha = QHBoxLayout()
+        linha.addWidget(self.dpi, 1)
+        linha.addWidget(self.dpi_livre)
+        vi.addWidget(campo("Resolução", self._embrulhar(linha), 90))
+        self.qualidade = QSlider(Qt.Horizontal)
+        self.qualidade.setRange(40, 100)
+        self.qualidade.setValue(92)
+        self.rot_q = QLabel("92 %")
+        self.qualidade.valueChanged.connect(lambda v: self.rot_q.setText(f"{v} %"))
+        linha = QHBoxLayout()
+        linha.addWidget(self.qualidade, 1)
+        linha.addWidget(self.rot_q)
+        self.campo_q = campo("Qualidade", self._embrulhar(linha), 90)
+        vi.addWidget(self.campo_q)
+        self.estimativa = QLabel()
+        self.estimativa.setObjectName("rotulo")
+        vi.addWidget(self.estimativa)
+        v.addWidget(self.caixa_imagem)
+
+        self.nota = QLabel()
+        self.nota.setObjectName("nota")
+        self.nota.setWordWrap(True)
+        v.addWidget(self.nota)
+
+        self.caixa_folhas = QWidget()
+        vf = QVBoxLayout(self.caixa_folhas)
+        vf.setContentsMargins(0, 0, 0, 0)
+        r = QLabel("FOLHAS")
+        r.setObjectName("tituloGrupo")
+        vf.addWidget(r)
+        self.f_todas, self.f_atual, self.f_baloes = QRadioButton("Todas"), QRadioButton("Só a folha atual"), QRadioButton("Só as que têm balão")
+        self.f_todas.setChecked(True)
+        linha = QHBoxLayout()
+        for w in (self.f_todas, self.f_atual, self.f_baloes):
+            linha.addWidget(w)
+            w.toggled.connect(self._estimar)
+        linha.addStretch()
+        vf.addLayout(linha)
+        v.addWidget(self.caixa_folhas)
+        v.addStretch()
+
+        r = QLabel("SALVAR EM")
+        r.setObjectName("tituloGrupo")
+        v.addWidget(r)
+        self.destino = QLineEdit()
+        procurar = QPushButton("Procurar…")
+        procurar.clicked.connect(self._procurar)
+        linha = QHBoxLayout()
+        linha.addWidget(self.destino, 1)
+        linha.addWidget(procurar)
+        v.addLayout(linha)
+        botoes = QHBoxLayout()
+        botoes.addStretch()
+        cancelar = QPushButton("Cancelar")
+        cancelar.clicked.connect(self.reject)
+        salvar = QPushButton("  SALVAR")
+        salvar.setObjectName("primario")
+        salvar.setIcon(QIcon(glifo(0xE74E, T["sobre"])))
+        salvar.clicked.connect(self.accept)
+        botoes.addWidget(cancelar)
+        botoes.addWidget(salvar)
+        v.addLayout(botoes)
+        h.addWidget(painel, 3)
+
+        if anterior:  # volta com o que foi usado da última vez
+            self.destino.setText(str(anterior["destino"]))
+            i = self.dpi.findData(anterior.get("dpi"))
+            if i >= 0:
+                self.dpi.setCurrentIndex(i)
+            else:
+                self.dpi.setCurrentIndex(self.dpi.count() - 1)
+                self.dpi_livre.setValue(anterior.get("dpi", 300))
+            self.qualidade.setValue(anterior.get("qualidade", 92))
+            {"atual": self.f_atual, "baloes": self.f_baloes}.get(anterior.get("folhas"), self.f_todas).setChecked(True)
+        if not disponivel(formato)[0]:
+            formato = next(f for f in FORMATOS if disponivel(f)[0])
+        self.lista.currentRowChanged.connect(self._formato)
+        self.lista.setCurrentRow(list(FORMATOS).index(formato))
+
+    @staticmethod
+    def _embrulhar(layout):
+        w = QWidget()
+        layout.setContentsMargins(0, 0, 0, 0)
+        w.setLayout(layout)
+        return w
+
+    def formato(self):
+        return self.lista.currentItem().data(Qt.UserRole)
+
+    def _formato(self, _):
+        f = self.formato()
+        nome, desc, _, tipo = FORMATOS[f]
+        self.titulo.setText(f"Salvar como {nome}")
+        self.desc.setText(desc)
+        self.caixa_imagem.setVisible(tipo == "imagem")
+        self.caixa_folhas.setVisible(tipo != "lista")
+        self.campo_q.setVisible(f in ("jpg", "webp"))
+        notas = {
+            "cad": ("Os balões entram no DWG original, na camada BALOES, nas coordenadas reais do desenho."
+                    if self.j.desenho.cad else
+                    "O original é PDF/imagem: linhas e textos viram entidades de CAD em mm (conversão aproximada). "
+                    "Folha escaneada vai como imagem de fundo, salva ao lado do arquivo."),
+            "imagem": "Com várias folhas, sai um arquivo por folha (… - folha 2, folha 3…).",
+            "vetor": "Os balões saem em vetor: dá para ampliar sem perder nitidez." + (" Uma página SVG por folha." if f == "svg" else ""),
+            "lista": "Sai uma linha por balão, com Mín/Máx calculados da tolerância e o resultado OK/NOK automático ao digitar as medições.",
+        }
+        self.nota.setText(notas[tipo])
+        atual = Path(self.destino.text()) if self.destino.text() else None
+        base = Path(str(atual)[:-len(atual.suffix)]) if atual and atual.suffix else atual
+        if not base:
+            base = Path(self.j.cfg.value("pasta_saida", str(SAIDA))) / f"{self.j.desenho.caminho.stem} - BALONEADO"
+        base = Path(str(base).replace(" - COTAS", " - BALONEADO"))
+        if f == "xlsx":
+            base = Path(str(base).replace(" - BALONEADO", " - COTAS"))
+        self.destino.setText(f"{base}.{f}")
+        self._estimar()
+
+    def folhas(self):
+        return "atual" if self.f_atual.isChecked() else "baloes" if self.f_baloes.isChecked() else "todas"
+
+    def paginas(self):
+        return self.j.paginas_por(self.folhas())
+
+    def dpi_escolhido(self):
+        return self.dpi.currentData() or self.dpi_livre.value()
+
+    def _estimar(self, *_):
+        pg = self.j.desenho.doc[self.paginas()[0]].rect
+        dpi = self.dpi_escolhido()
+        w, h = int(pg.width / 72 * dpi), int(pg.height / 72 * dpi)
+        self.estimativa.setText(f"Tamanho da imagem: {w} × {h} pixels ({w * h / 1e6:.0f} megapixels)")
+
+    def _procurar(self):
+        f = self.formato()
+        c, _ = QFileDialog.getSaveFileName(self, "Salvar como", self.destino.text(), f"{FORMATOS[f][0]} (*.{f})")
+        if c:
+            self.destino.setText(c)
+
+    def opcoes(self):
+        caminho = Path(self.destino.text())
+        if caminho.suffix.lower() != "." + self.formato():
+            caminho = Path(f"{caminho}.{self.formato()}")
+        return {"formato": self.formato(), "destino": caminho, "folhas": self.folhas(), "paginas": self.paginas(),
+                "dpi": self.dpi_escolhido(), "qualidade": self.qualidade.value()}
+
+
+# ---------------------------------------------------------------- janela
+
+COLUNAS = ["Nº", "Folha", "Cota / especificação", "Tolerância", "Mín", "Máx", "Tipo", "Especial", "Observação"]
+CAMPOS = [None, None, "cota", "tol", None, None, "tipo", "especial", "obs"]
+ATALHOS = [
+    ("Pôr balão", "clique no vazio, depois clique na cota"), ("Selecionar / mover", "clique ou arraste o balão (ou a ponta)"),
+    ("Cancelar o balão em andamento", "Esc ou botão direito"), ("Desfazer / Refazer", "Ctrl+Z / Ctrl+Y"),
+    ("Salvar / Salvar como", "Ctrl+S / Ctrl+Shift+S"), ("Abrir / Imprimir", "Ctrl+O / Ctrl+P"), ("Zoom no ponto do mouse", "roda do mouse · Ctrl+= / Ctrl+-"),
+    ("Navegador (mapa da folha)", "segurar Ctrl · N deixa fixo"),
+    ("Folha inteira / tamanho real", "F ou duplo clique na rodinha / Ctrl+1"), ("Arrastar o desenho", "botão do meio ou segurar Espaço"),
+    ("Seta presa no mouse perto da borda", "a tela anda sozinha"),
+    ("Folha anterior / próxima", "PgUp / PgDn"), ("Selecionar tudo", "Ctrl+A"), ("Somar à seleção", "Ctrl+clique"),
+    ("Selecionar vários", "arrastar no vazio"), ("Mover o selecionado", "setas (Shift = 5 mm)"),
+    ("Mudar número", "F2 ou duplo clique"), ("Refazer a seta", "R"), ("Excluir", "Delete"),
+    ("Copiar / colar estilo", "Ctrl+Shift+C / Ctrl+Shift+V"), ("Tabela de cotas", "Ctrl+T"), ("Esconder a faixa", "Ctrl+F1"),
+    ("Tema claro / escuro", "Ctrl+Shift+L"), ("Tela cheia", "F11"),
+]
+
+
+class Janela(QMainWindow):
+    def __init__(self):
+        super().__init__()
+        self.cfg = QSettings("Baloneamento", "Baloneamento")
+        self.traducao = QTranslator(self)  # botões padrão do Qt em português (Cancelar, Sim, Não…)
+        if self.traducao.load(QLocale("pt_BR"), "qtbase", "_", QLibraryInfo.path(QLibraryInfo.TranslationsPath)):
+            QApplication.installTranslator(self.traducao)
+        T.update(TEMAS.get(self.cfg.value("tema", "escuro"), TEMAS["escuro"]))
+        self.estilo = estilo_completo(json.loads(self.cfg.value("estilo", "{}")))
+        self.desenho = self.saida = None  # saida: arquivo e formato do último Salvar
+        self.alterado = False
+        self.baloes, self.pagina, self.cache, self.sel = [], 0, {}, set()
+        self.hist, self.ih, self.ultima_marca, self.estilo_copiado = [], -1, None, None
+        self._tab_ocupada = self._sincronizando = False
+        self.compacto, self.larguras = False, {}
+        self.setWindowTitle("Baloneamento")
+        self.setAcceptDrops(True)
+        self.visor = Visor(self)
+        self.inicio = TelaInicial(self)
+        self.centro = QStackedWidget()
+        self.centro.addWidget(self.inicio)
+        self.centro.addWidget(self.visor)
+        self._acoes()
+        topo = QWidget()
+        vt = QVBoxLayout(topo)
+        vt.setContentsMargins(0, 0, 0, 0)
+        vt.setSpacing(0)
+        vt.addWidget(self._cabecalho())
+        vt.addWidget(self._faixa())
+        self.setMenuWidget(topo)  # cabeçalho e faixa ocupam a largura toda, acima dos painéis
+        self.setCentralWidget(self.centro)
+        self._lista()
+        self._tabela()
+        self._rodape()
+        self.visor.cursor_do_modo()
+        self.aplicar_tema(self.cfg.value("tema", "escuro"))
+        self.lista_pedida = True  # a lista de balões só aparece com desenho aberto
+        self.doca.hide()
+        self.habilitar()
+        self.avisar()
+        QApplication.instance().installEventFilter(self)  # para saber quando o Ctrl está seguro
+
+    # --- ações (os mesmos comandos servem para a faixa, o menu do botão direito e os atalhos)
+    def _acao(self, nome, texto, ic, func, atalho=None, dica=None, checavel=False):
+        a = QAction(texto, self)
+        a.setData(ic)
+        if atalho:
+            a.setShortcut(QKeySequence(atalho))
+        a.setToolTip(f"{dica or texto}  ({atalho})" if atalho else dica or texto)
+        a.setCheckable(checavel)
+        a.triggered.connect(func)
+        self.addAction(a)
+        self.a[nome] = a
+        return a
+
+    def _acoes(self):
+        self.a = {}
+        A = self._acao
+        A("abrir", "Abrir", 0xE8E5, lambda: self.abrir(), "Ctrl+O", "Abrir PDF, DWG, DXF ou imagem")
+        A("recentes", "Recentes", 0xE81C, lambda: None, dica="Desenhos abertos por último")
+        A("salvar", "Salvar", 0xE74E, self.salvar, "Ctrl+S", "Grava de novo no mesmo arquivo e formato (na 1ª vez, pergunta onde)")
+        A("salvar_como", "Salvar como", 0xE792, lambda: self.salvar_como(), "Ctrl+Shift+S",
+          "Escolher outro formato (PDF, imagem, CAD ou Excel), qualidade e lugar")
+        A("pdf", "PDF", 0xEA90, lambda: self.salvar_como("pdf"), dica="Salvar em PDF (vetorial)")
+        A("jpg", "JPEG", 0xEB9F, lambda: self.salvar_como("jpg"), dica="Salvar como imagem JPEG")
+        A("png", "PNG", 0xEB9F, lambda: self.salvar_como("png"), dica="Salvar como imagem PNG")
+        A("dwg", "DWG", 0xE8FD, lambda: self.salvar_como("dwg"), dica="Salvar em DWG (AutoCAD)")
+        A("dxf", "DXF", 0xE8FD, lambda: self.salvar_como("dxf"), dica="Salvar em DXF")
+        A("excel", "Lista Excel", 0xE9F9, lambda: self.salvar_como("xlsx"), dica="Relatório de cotas em Excel, com mín/máx e OK/NOK")
+        A("imprimir", "Imprimir", 0xE749, self.imprimir, "Ctrl+P", "Imprimir o desenho com os balões")
+        A("fechar", "Fechar", 0xE8BB, self.fechar_desenho, "Ctrl+W", "Fechar o desenho")
+        A("desfazer", "Desfazer", 0xE7A7, lambda: self.voltar(-1), "Ctrl+Z")
+        A("refazer", "Refazer", 0xE7A6, lambda: self.voltar(1), "Ctrl+Y")
+        A("renumerar", "Renumerar", 0xE8CB, self.renumerar, dica="Renumera 1, 2, 3… na ordem atual, sem buracos")
+        A("espaco", "Inserir nº", 0xE710, self.abrir_espaco, dica="Abre espaço na sequência: do nº escolhido em diante, todos somam 1")
+        A("tudo", "Selecionar tudo", 0xE8B3, self.selecionar_tudo, "Ctrl+A", "Seleciona todos os balões da folha")
+        A("nada", "Limpar seleção", 0xE8E6, lambda: self.selecionar([]), dica="Tira a seleção")
+        A("excluir", "Excluir", 0xE74D, self.excluir, "Delete", "Exclui os balões selecionados")
+        A("numero", "Mudar nº", 0xE8AC, lambda: self.mudar_numero(self.selecionados()[0]), "F2", "Muda o número do balão selecionado")
+        A("seta", "Refazer seta", 0xE72C, lambda: self.visor.refazer_seta(self.selecionados()[0]), "R",
+          "A seta do balão selecionado volta para o mouse")
+        A("copiar", "Copiar estilo", 0xE8C8, self.copiar_estilo, "Ctrl+Shift+C", "Copia o estilo do balão selecionado")
+        A("colar", "Colar estilo", 0xE77F, self.colar_estilo, "Ctrl+Shift+V", "Aplica o estilo copiado nos selecionados")
+        A("restaurar", "Estilo padrão", 0xE777, self.restaurar_estilo, dica="Os selecionados voltam ao estilo padrão")
+        A("igualar", "Igualar todos", 0xE762, self.igualar_todos, dica="O estilo do selecionado vira o padrão e todos ficam iguais")
+        A("mais", "Aproximar", 0xE8A3, lambda: self.visor.zoom(1.25), "Ctrl+=")
+        A("menos", "Afastar", 0xE71F, lambda: self.visor.zoom(0.8), "Ctrl+-")
+        A("ajustar", "Ajustar", 0xE9A6, self.visor.ajustar, "F", "Mostra a folha inteira")
+        A("real", "100 %", 0xE71E, self.tamanho_real, "Ctrl+1", "Tamanho real da folha")
+        A("anterior", "Anterior", 0xE76B, lambda: self.ir_para(self.pagina - 1), "PgUp", "Folha anterior")
+        A("seguinte", "Próxima", 0xE76C, lambda: self.ir_para(self.pagina + 1), "PgDown", "Próxima folha")
+        A("lista", "Lista de balões", 0xE8FD, lambda v: self.doca.setVisible(v), dica="Mostra ou esconde a lista", checavel=True)
+        A("navegador", "Navegador", 0xE80A, lambda v: self.visor.nav.fixar(v), "N",
+          "Mapa da folha para ir rápido a qualquer ponto. Também aparece enquanto você segura o Ctrl", True)
+        A("tabela", "Tabela de cotas", 0xE9F9, lambda v: self.doca_tab.setVisible(v), "Ctrl+T",
+          "Tabela com cota, tolerância, mín/máx, tipo e característica especial de cada balão", True)
+        A("claro", "Claro", 0xE706, lambda: self.aplicar_tema("claro"), dica="Tema claro", checavel=True)
+        A("escuro", "Escuro", 0xE708, lambda: self.aplicar_tema("escuro"), dica="Tema escuro", checavel=True)
+        temas = QActionGroup(self)
+        temas.addAction(self.a["claro"])
+        temas.addAction(self.a["escuro"])
+        A("tema", "Trocar tema", 0xE793, lambda: self.aplicar_tema("claro" if T["fundo"] == TEMAS["escuro"]["fundo"] else "escuro"),
+          "Ctrl+Shift+L", "Alterna entre tema claro e escuro")
+        A("recolher", "Esconder a faixa", 0xE70E, self.recolher_faixa, "Ctrl+F1", "Esconde ou mostra a faixa de botões (mais espaço para o desenho)")
+        A("cheia", "Tela cheia", 0xE740, self.tela_cheia, "F11", "Tela cheia")
+        A("ajuda", "Atalhos", 0xE897, self.ajuda, "F1", "Atalhos do teclado")
+        A("esc", "Cancelar", 0xE711, self._esc, "Esc")
+        for nome, curto in (("copiar", "Copiar"), ("colar", "Colar"), ("restaurar", "Padrão"), ("igualar", "Igualar"),
+                            ("tudo", "Todos"), ("nada", "Nenhum"), ("numero", "Nº"), ("seta", "Seta")):
+            self.a[nome].setIconText(curto)  # nome curto no botão da faixa; o completo fica na dica
+
+    def _esc(self):
+        if self.visor.pendente:
+            self.visor.cancelar()
+        elif self.isFullScreen():
+            self.tela_cheia()
+        else:
+            self.selecionar([])
+
+    def _cabecalho(self):
+        w = QWidget()
+        w.setObjectName("cabecalho")
+        w.setAttribute(Qt.WA_StyledBackground)
+        h = QHBoxLayout(w)
+        h.setContentsMargins(14, 0, 14, 0)
+        h.setSpacing(0)
+        self.marca = QLabel()
+        h.addWidget(self.marca)
+        nome = QLabel("BALONEAMENTO")
+        nome.setObjectName("marca")
+        f = QFont("Segoe UI", 11, QFont.Black)
+        f.setLetterSpacing(QFont.AbsoluteSpacing, 3)
+        nome.setFont(f)
+        h.addWidget(nome)
+        self.nome_app = nome
+        self.abas = QButtonGroup(self)
+        for i, texto in enumerate(("ARQUIVO", "INÍCIO", "EDITAR", "EXIBIR")):
+            b = QToolButton()
+            b.setText(texto)
+            b.setObjectName("aba")
+            b.setCheckable(True)
+            b.setCursor(Qt.PointingHandCursor)
+            b.setToolTip("Duplo clique esconde ou mostra a faixa")
+            b.installEventFilter(self)
+            self.abas.addButton(b, i)
+            h.addWidget(b)
+        self.abas.idClicked.connect(self._aba)
+        h.addStretch()
+        self.rot_arquivo = QLabel()
+        self.rot_arquivo.setObjectName("arquivo")
+        h.addWidget(self.rot_arquivo)
+        h.addSpacing(10)
+        for nome_acao in ("tema", "recolher", "ajuda"):
+            b = QToolButton()
+            b.setDefaultAction(self.a[nome_acao])
+            b.setObjectName("topo")
+            b.setIconSize(QSize(18, 18))
+            b.setCursor(Qt.PointingHandCursor)
+            h.addWidget(b)
+        return w
+
+    def _faixa(self):
+        a = self.a
+        # ARQUIVO
+        g1 = Grupo("Arquivo")
+        g1.add(botao(a["abrir"]))
+        rec = botao(a["recentes"])
+        self.menu_recentes = QMenu(self)
+        self.menu_recentes.aboutToShow.connect(self._encher_recentes)
+        rec.setMenu(self.menu_recentes)
+        rec.setPopupMode(QToolButton.InstantPopup)
+        g1.add(rec)
+        g1.add(botao(a["fechar"]))
+        g2 = Grupo("Salvar")
+        g2.add(botao(a["salvar"]))
+        g2.add(botao(a["salvar_como"]))
+        g2.add(botao(a["pdf"], False), botao(a["jpg"], False), botao(a["png"], False))
+        g2.add(botao(a["dwg"], False), botao(a["dxf"], False), botao(a["excel"], False))
+        g3 = Grupo("Imprimir")
+        g3.add(botao(a["imprimir"]))
+        info = QLabel("O trabalho é guardado sozinho:\nreabrir o mesmo desenho continua\nde onde parou.")
+        info.setObjectName("rotulo")
+        g4 = Grupo("Projeto")
+        g4.add(info)
+        arquivo = pagina_faixa(g1, g2, g3, g4)
+
+        # INÍCIO
+        g1 = Grupo("Mouse")
+        dica = QLabel("Clique no vazio: põe balão\nClique no balão: seleciona e arrasta\nArraste no vazio: seleciona vários")
+        dica.setObjectName("rotulo")
+        g1.add(dica)
+        g2 = Grupo("Numeração")
+        self.spin = QSpinBox()
+        self.spin.setRange(1, 9999)
+        self.spin.setFixedWidth(80)
+        self.spin.valueChanged.connect(lambda _: (self.avisar(), self.visor.mover_fantasma(self.visor.mapToScene(
+            self.visor.viewport().mapFromGlobal(QCursor.pos())))))
+        g2.add(campo("Próximo nº", self.spin, 70), botao(a["renumerar"], False), botao(a["espaco"], False))
+        g3 = Grupo("Histórico")
+        g3.add(botao(a["desfazer"]))
+        g3.add(botao(a["refazer"]))
+        g4 = Grupo("Cotas")
+        g4.add(botao(a["tabela"]))
+        g4.add(botao(a["excel"]))
+        g5 = Grupo("Salvar")
+        g5.add(botao(a["salvar"]))
+        g5.add(botao(a["salvar_como"]))
+        g5.add(botao(a["imprimir"]))
+        inicio = pagina_faixa(g1, g2, g3, g4, g5)
+
+        # EDITAR
+        self.ctl = {}
+        g0 = Grupo("Aplicar em")
+        self.r_sel, self.r_todos, self.r_novos = QRadioButton("Selecionados"), QRadioButton("Todos os balões"), QRadioButton("Só os próximos")
+        self.r_sel.setToolTip("Muda só os balões selecionados")
+        self.r_todos.setToolTip("Muda todos os balões, inclusive os que tinham estilo próprio, e os próximos")
+        self.r_novos.setToolTip("Os balões que já existem ficam como estão; muda só os que você ainda vai colocar")
+        self.r_todos.setChecked(True)
+        for r in (self.r_sel, self.r_todos, self.r_novos):
+            r.toggled.connect(lambda v: v and self.sincronizar_controles())
+        g0.add(self.r_sel, self.r_todos, self.r_novos)
+        gp = Grupo("Prévia")
+        self.previa = QLabel()
+        self.previa.setObjectName("previa")
+        self.previa.setAlignment(Qt.AlignCenter)
+        self.previa.setFixedSize(112, 70)
+        self.rot_previa = QLabel("Como está")
+        self.rot_previa.setObjectName("rotulo")
+        self.rot_previa.setAlignment(Qt.AlignCenter)
+        caixa = QWidget()
+        vp = QVBoxLayout(caixa)
+        vp.setContentsMargins(0, 0, 0, 0)
+        vp.setSpacing(2)
+        vp.addWidget(self.previa)
+        vp.addWidget(self.rot_previa)
+        gp.add(caixa)
+        gb = Grupo("Balão")
+        self.ctl["forma"] = self._combo(FORMAS, "forma")
+        self.ctl["diametro"] = numero_mm(3, 30, 0.5)
+        self.ctl["numero"] = numero_mm(1, 15, 0.5)
+        self.ctl["contorno"] = numero_mm(0.1, 2, 0.05, 2)
+        self.ctl["contorno"].setToolTip("Espessura da linha do balão")
+        gb.add(campo("Forma", self.ctl["forma"], 66), campo("Tamanho", self.ctl["diametro"], 66), campo("Nº (altura)", self.ctl["numero"], 66))
+        gs = Grupo("Seta")
+        self.ctl["ponta"] = self._combo(PONTAS, "ponta")
+        self.ctl["seta"] = numero_mm(0.5, 20, 0.5)
+        self.ctl["seta"].setToolTip("Comprimento da ponta da seta")
+        self.ctl["largura_seta"] = numero_mm(0.3, 15, 0.25, 2)
+        self.ctl["largura_seta"].setToolTip("Abertura da ponta da seta (no Ponto, é o diâmetro)")
+        self.ctl["tipo_linha"] = self._combo(LINHAS, "tipo_linha")
+        self.ctl["linha"] = numero_mm(0.1, 2, 0.05, 2)
+        self.ctl["linha"].setToolTip("Espessura da linha da seta")
+        gs.add(campo("Ponta", self.ctl["ponta"], 62), campo("Linha", self.ctl["tipo_linha"], 62), campo("Espessura", self.ctl["linha"], 62))
+        gs.add(campo("Comprimento", self.ctl["seta"], 80), campo("Largura", self.ctl["largura_seta"], 80))
+        gc = Grupo("Cores e contorno")
+        for chave in ("cor", "cor_numero", "cor_fundo"):
+            b = QToolButton()
+            b.setObjectName("cor")
+            b.setCursor(Qt.PointingHandCursor)
+            b.setPopupMode(QToolButton.InstantPopup)
+            m = QMenu(b)
+            m.aboutToShow.connect(lambda k=chave, m=m: self._menu_cores(k, m))
+            m.hovered.connect(lambda acao, k=chave: acao.data() and self.mostrar_previa(k, acao.data(), acao.text()))
+            m.aboutToHide.connect(lambda: self.mostrar_previa())
+            b.setMenu(m)
+            b.setToolTip("Escolher cor (passe o mouse nas cores para ver a prévia)")
+            self.ctl[chave] = b
+        self.ctl["preenchido"] = QCheckBox("Preencher")
+        gc.add(campo("Linha", self.ctl["cor"], 54), campo("Número", self.ctl["cor_numero"], 54), campo("Fundo", self.ctl["cor_fundo"], 54))
+        gc.add(self.ctl["preenchido"], campo("Contorno", self.ctl["contorno"], 62))
+        gx = Grupo("Estilo e balões")
+        gx.add(botao(a["copiar"], False), botao(a["colar"], False), botao(a["restaurar"], False))
+        gx.add(botao(a["igualar"], False), botao(a["tudo"], False), botao(a["nada"], False))
+        gx.add(botao(a["numero"], False), botao(a["seta"], False), botao(a["excluir"], False))
+        editar = pagina_faixa(g0, gp, gb, gs, gc, gx)
+        self.grupo_previa = gp
+        for chave in ("diametro", "numero", "contorno", "seta", "largura_seta", "linha"):
+            self.ctl[chave].valueChanged.connect(lambda v, k=chave: self.aplicar(k, v))
+        self.ctl["preenchido"].toggled.connect(lambda v: self.aplicar("preenchido", v))
+
+        # EXIBIR
+        g1 = Grupo("Zoom")
+        g1.add(botao(a["mais"]))
+        g1.add(botao(a["menos"]))
+        g1.add(botao(a["ajustar"]))
+        g1.add(botao(a["real"]))
+        g2 = Grupo("Folhas")
+        self.folhas = QComboBox()
+        self.folhas.setMinimumWidth(90)
+        self.folhas.currentIndexChanged.connect(self.ir_para)
+        g2.add(botao(a["anterior"]))
+        g2.add(campo("Folha", self.folhas, 40))
+        g2.add(botao(a["seguinte"]))
+        g3 = Grupo("Painéis")
+        g3.add(botao(a["navegador"]))
+        g3.add(botao(a["lista"]))
+        g3.add(botao(a["tabela"]))
+        g4 = Grupo("Tema")
+        g4.add(botao(a["claro"]))
+        g4.add(botao(a["escuro"]))
+        g5 = Grupo("Janela")
+        g5.add(botao(a["cheia"]))
+        g5.add(botao(a["recolher"]))
+        g5.add(botao(a["ajuda"]))
+        exibir = pagina_faixa(g1, g2, g3, g4, g5)
+
+        self.paginas_faixa = QStackedWidget()
+        for p in (arquivo, inicio, editar, exibir):
+            self.paginas_faixa.addWidget(p)
+        self.rolagem = QScrollArea()
+        self.rolagem.setObjectName("rolagem")
+        self.rolagem.setWidget(self.paginas_faixa)
+        self.rolagem.setWidgetResizable(True)
+        self.rolagem.setFixedHeight(146)
+        self.rolagem.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.rolagem.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        self.abas.button(1).setChecked(True)
+        self._pagina_faixa(1)
+        return self.rolagem
+
+    def _combo(self, opcoes, chave):
+        """Lista de opções com a miniatura de cada uma; passar o mouse mostra a prévia."""
+        c = QComboBox()
+        c.addItems(opcoes)
+        c.setIconSize(QSize(46, 26))
+        c.setItemDelegate(QStyledItemDelegate(c))  # com este, a lista aberta usa o tamanho de ícone da própria lista
+        c.view().setIconSize(QSize(92, 50))
+        c.view().setMinimumWidth(240)
+        c.view().installEventFilter(self)
+        c.currentTextChanged.connect(lambda v: self.aplicar(chave, v))
+        c.highlighted.connect(lambda i: self.mostrar_previa(chave, c.itemText(i)))
+        c.setProperty("chave", chave)
+        return c
+
+    def _menu_cores(self, chave, menu):
+        menu.clear()
+        base = self.estilo_mostrado()
+        menu.setStyleSheet("QMenu { icon-size: 64px; }")
+        for nome, cor in CORES_RAPIDAS:
+            est = dict(base, **{chave: cor})
+            if chave == "cor_fundo":
+                est["preenchido"] = True
+            a = menu.addAction(icone_imagem(amostra(est, 64, 34, papel=True)), nome)
+            a.setData(cor)
+            a.triggered.connect(lambda _=False, c=cor, k=chave: self.aplicar(k, c))
+        menu.addSeparator()
+        menu.addAction(icone(0xE790), "Outra cor…", lambda: self._escolher_cor(chave))
+
+    def eventFilter(self, obj, ev):
+        tipo = ev.type()
+        if tipo in (QEvent.KeyPress, QEvent.KeyRelease) and not ev.isAutoRepeat():  # segurar o Ctrl abre o navegador
+            if ev.key() == Qt.Key_Control:
+                apertado = tipo == QEvent.KeyPress and self.centro.currentWidget() is self.visor
+                if apertado != self.visor.nav.ctrl_apertado:  # o mesmo aperto chega várias vezes (widget e janela)
+                    self.visor.nav.ctrl(apertado)
+            elif tipo == QEvent.KeyPress:
+                self.visor.nav.outra_tecla()
+            return False
+        if tipo == QEvent.ApplicationDeactivate:
+            self.visor.nav.ctrl(False)
+            return False
+        if isinstance(obj, QToolButton) and obj.objectName() == "aba" and tipo == QEvent.MouseButtonDblClick:
+            self.recolher_faixa()
+            return True
+        if ev.type() == QEvent.Hide and isinstance(obj, QAbstractItemView) and self.isVisible():
+            self.mostrar_previa()  # lista de opções fechou: a prévia volta a mostrar como está
+        return super().eventFilter(obj, ev)
+
+    def _pagina_faixa(self, i):
+        """Mostra a página da faixa; as outras não contam na largura (senão sobra rolagem na faixa)."""
+        for k in range(self.paginas_faixa.count()):
+            politica = QSizePolicy.Preferred if k == i else QSizePolicy.Ignored
+            self.paginas_faixa.widget(k).setSizePolicy(politica, politica)
+        self.paginas_faixa.setCurrentIndex(i)
+        self.paginas_faixa.adjustSize()
+
+    def _aba(self, i):
+        self._pagina_faixa(i)
+        if not self.rolagem.isVisible():
+            self.recolher_faixa()
+        QTimer.singleShot(0, self.ajustar_compacto)
+
+    def recolher_faixa(self):
+        visivel = not self.rolagem.isVisible()
+        self.rolagem.setVisible(visivel)
+        self.a["recolher"].setData(0xE70E if visivel else 0xE70D)
+        self.a["recolher"].setIcon(icone(self.a["recolher"].data()))
+        self.a["recolher"].setText("Esconder a faixa" if visivel else "Mostrar a faixa")
+
+    def tela_cheia(self):
+        self.showNormal() if self.isFullScreen() else self.showFullScreen()
+
+    def _lista(self):
+        self.doca = QDockWidget("BALÕES", self)
+        self.doca.setObjectName("doca_lista")
+        self.doca.setFeatures(QDockWidget.DockWidgetMovable | QDockWidget.DockWidgetClosable)
+        self.lista = QListWidget()
+        self.lista.setSelectionMode(QListWidget.ExtendedSelection)
+        self.lista.setIconSize(QSize(46, 26))
+        self.lista.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.lista.itemSelectionChanged.connect(self._lista_selecionou)
+        self.lista.itemDoubleClicked.connect(lambda it: self._ir_balao(it.data(Qt.UserRole), centralizar=True))
+        self.lista.itemClicked.connect(lambda it: self._ir_balao(it.data(Qt.UserRole)))
+        self.doca.setWidget(self.lista)
+        self.doca.setMinimumWidth(170)
+        self.doca.visibilityChanged.connect(self.a["lista"].setChecked)
+        self.addDockWidget(Qt.RightDockWidgetArea, self.doca)
+
+    def _tabela(self):
+        self.doca_tab = QDockWidget("TABELA DE COTAS", self)
+        self.doca_tab.setObjectName("doca_tabela")
+        self.doca_tab.setFeatures(QDockWidget.DockWidgetMovable | QDockWidget.DockWidgetClosable)
+        t = QTableWidget(0, len(COLUNAS))
+        t.setHorizontalHeaderLabels(COLUNAS)
+        t.verticalHeader().setVisible(False)
+        t.setSelectionBehavior(QAbstractItemView.SelectRows)
+        t.setEditTriggers(QAbstractItemView.DoubleClicked | QAbstractItemView.EditKeyPressed | QAbstractItemView.AnyKeyPressed)
+        cab = t.horizontalHeader()
+        for c, w in enumerate((44, 50, 220, 110, 70, 70, 150, 130)):
+            t.setColumnWidth(c, w)
+        cab.setStretchLastSection(True)
+        cab.setSectionResizeMode(QHeaderView.Interactive)
+        t.setItemDelegateForColumn(6, Opcoes(TIPOS, t))
+        t.setItemDelegateForColumn(7, Opcoes(ESPECIAIS, t))
+        t.itemChanged.connect(self._tabela_editou)
+        t.itemSelectionChanged.connect(self._tabela_selecionou)
+        t.cellDoubleClicked.connect(lambda r, c: c < 2 and self._ir_balao(t.item(r, 0).data(Qt.UserRole), centralizar=True))
+        self.tabela = t
+        self.doca_tab.setWidget(t)
+        self.doca_tab.visibilityChanged.connect(self.a["tabela"].setChecked)
+        self.addDockWidget(Qt.BottomDockWidgetArea, self.doca_tab)
+        self.doca_tab.hide()
+
+    def _rodape(self):
+        sb = self.statusBar()
+        self.chip = QLabel()
+        self.chip.setObjectName("chip")
+        sb.addWidget(self.chip)
+        self.msg = QLabel()
+        self.msg.setMinimumWidth(50)
+        sb.addWidget(self.msg, 1)
+        self.rot_sel = QLabel()
+        self.rot_zoom = QLabel()
+        self.rot_qtd = QLabel()
+        for w in (self.rot_sel, self.rot_zoom, self.rot_qtd):
+            sb.addPermanentWidget(w)
+
+    # --- tema e tamanho da tela
+    def aplicar_tema(self, nome):
+        nome = nome if nome in TEMAS else "escuro"
+        T.clear()
+        T.update(TEMAS[nome])
+        self.cfg.setValue("tema", nome)
+        app = QApplication.instance()
+        app.setPalette(paleta(T))
+        app.setStyleSheet(qss(T))
+        for a in self.a.values():
+            if a.data() is not None:
+                a.setIcon(icone(a.data()))
+        self.a[nome].setChecked(True)
+        self.a["tema"].setData(0xE706 if nome == "escuro" else 0xE708)
+        self.a["tema"].setIcon(icone(self.a["tema"].data()))
+        self.marca.setPixmap(logo(32))
+        self.setWindowIcon(icone_programa())
+        barra_do_windows(self, nome == "escuro")
+        self.inicio.atualizar()
+        self.visor.viewport().update()
+        self.visor.pintar_selecao()
+        self.avisar()
+        self.sincronizar_controles()
+        self.atualizar_lista()
+
+    def ajustar_a_tela(self):
+        """Abre do tamanho da tela: maximizada em telas pequenas, 88 % e centralizada nas grandes."""
+        tela = (self.screen() or QGuiApplication.primaryScreen()).availableGeometry()
+        if tela.width() < 1600 or tela.height() < 950:
+            self.showMaximized()
+        else:
+            w, h = int(tela.width() * 0.88), int(tela.height() * 0.9)
+            self.resize(w, h)
+            self.move(tela.x() + (tela.width() - w) // 2, tela.y() + (tela.height() - h) // 2)
+            self.show()
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        if not hasattr(self, "doca"):
+            return
+        self.nome_app.setVisible(self.width() >= 1100)
+        self.rot_arquivo.setVisible(self.width() >= 1250)
+        self.doca.setMaximumWidth(max(180, int(self.width() * 0.17)))
+        QTimer.singleShot(0, self.ajustar_compacto)
+
+    def ajustar_compacto(self):
+        """Se a faixa não cabe na largura da janela, os botões ficam só com o ícone (o nome aparece ao passar o mouse)."""
+        i = self.paginas_faixa.currentIndex()
+        if not self.compacto:
+            self.larguras[i] = self.paginas_faixa.widget(i).sizeHint().width()  # medida com os nomes nos botões
+        compacto = self.larguras.get(i, 0) > self.rolagem.width() - 4  # sem medida: tenta com os nomes e mede
+        self.grupo_previa.setVisible(not compacto or self.width() >= 1400)  # tela bem estreita: a prévia segue nas listas
+        if compacto == self.compacto:
+            return
+        self.compacto = compacto
+        for b in self.findChildren(QToolButton):
+            if b.objectName() == "grande":
+                b.setToolButtonStyle(Qt.ToolButtonIconOnly if compacto else Qt.ToolButtonTextUnderIcon)
+            elif b.objectName() == "pequeno":
+                b.setToolButtonStyle(Qt.ToolButtonIconOnly if compacto else Qt.ToolButtonTextBesideIcon)
+        if not compacto:
+            QTimer.singleShot(0, self.ajustar_compacto)  # mede de novo com os nomes e confere
+
+    def ajuda(self):
+        linhas = "".join(f"<tr><td style='padding:4px 18px 4px 0'>{o}</td><td style='padding:4px 0; color:{T['destaque']}'><b>{t}</b></td></tr>"
+                         for o, t in ATALHOS)
+        caixa = QMessageBox(self)
+        caixa.setWindowTitle("Atalhos")
+        caixa.setTextFormat(Qt.RichText)
+        caixa.setText(f"<h3>Atalhos do teclado</h3><table>{linhas}</table>"
+                      "<p>1º clique põe o balão · 2º clique fixa a ponta da seta na cota.</p>")
+        caixa.exec()
+
+    def habilitar(self):
+        tem = self.desenho is not None
+        n = len(self.selecionados())
+        for nome in ("salvar", "salvar_como", "imprimir", "fechar", "tudo", "mais", "menos", "ajustar", "real", "renumerar", "espaco"):
+            self.a[nome].setEnabled(tem)
+        for nome, f in (("pdf", "pdf"), ("jpg", "jpg"), ("png", "png"), ("dwg", "dwg"), ("dxf", "dxf"), ("excel", "xlsx")):
+            pode, motivo = disponivel(f)
+            self.a[nome].setEnabled(tem and pode)
+            if not pode:
+                self.a[nome].setToolTip(f"Indisponível: {motivo}")
+        for nome in ("excluir", "restaurar", "nada"):
+            self.a[nome].setEnabled(n > 0)
+        for nome in ("numero", "seta"):
+            self.a[nome].setEnabled(n == 1)
+        for nome in ("copiar", "igualar"):
+            self.a[nome].setEnabled(n > 0)
+        self.a["colar"].setEnabled(n > 0 and self.estilo_copiado is not None)
+        self.a["anterior"].setEnabled(tem and self.pagina > 0)
+        self.a["seguinte"].setEnabled(tem and self.pagina < len(self.desenho.doc) - 1)
+        self.r_sel.setEnabled(n > 0)
+        self.r_sel.setText(f"Selecionados ({n})" if n else "Selecionados")
+
+    # --- arquivo
+    def recentes(self):
+        return json.loads(self.cfg.value("recentes", "[]"))
+
+    def _encher_recentes(self):
+        self.menu_recentes.clear()
+        for c in [c for c in self.recentes() if Path(c).exists()][:10]:
+            self.menu_recentes.addAction(icone(0xE7C3), Path(c).name, lambda c=c: self.abrir(c))
+        if self.menu_recentes.isEmpty():
+            self.menu_recentes.addAction("Nenhum arquivo recente").setEnabled(False)
+
+    def abrir(self, caminho=None):
+        if not caminho:
+            caminho, _ = QFileDialog.getOpenFileName(self, "Abrir desenho", self.cfg.value("pasta", ""), FILTRO)
+            if not caminho:
+                return
+        caminho = Path(caminho)
+        if not self.pode_fechar():
+            return
+        self.cfg.setValue("pasta", str(caminho.parent))
+        QApplication.setOverrideCursor(Qt.WaitCursor)
+        try:
+            novo = self.em_segundo_plano(f"Abrindo {caminho.name}…", Desenho, caminho)
+        except Exception as erro:
+            QApplication.restoreOverrideCursor()
+            QMessageBox.critical(self, "Baloneamento", f"Não consegui abrir {caminho.name}:\n{erro}")
+            return
+        QApplication.restoreOverrideCursor()
+        if self.desenho:
+            self.desenho.fechar()
+        self.desenho, self.cache, self.sel = novo, {}, set()
+        lista = [str(caminho)] + [c for c in self.recentes() if c.lower() != str(caminho).lower()]
+        self.cfg.setValue("recentes", json.dumps(lista[:12]))
+        self.baloes, proximo, self.saida = [], 1, None
+        if self.projeto().exists():
+            dados = json.loads(self.projeto().read_text(encoding="utf-8"))
+            self.baloes = [b for b in dados["baloes"] if b["pag"] < len(self.desenho.doc)]
+            self.estilo.clear()
+            self.estilo.update(estilo_completo(dados.get("estilo", {})))
+            proximo = dados.get("proximo", 1)
+            self.saida = dados.get("saida")  # arquivo do último Salvar
+        self.hist, self.ih, self.ultima_marca = [], -1, None
+        self._guardar()
+        self.spin.setValue(proximo)
+        self.alterado = False
+        self.mostrar_titulo()
+        self.folhas.blockSignals(True)
+        self.folhas.clear()
+        self.folhas.addItems([f"{i + 1} de {len(self.desenho.doc)}" for i in range(len(self.desenho.doc))])
+        self.folhas.blockSignals(False)
+        self.centro.setCurrentWidget(self.visor)
+        if self.lista_pedida:
+            self.doca.show()
+        self.pagina = -1
+        self.ir_para(0)
+        self.atualizar_lista()
+        self.sincronizar_controles()
+        self.habilitar()
+
+    def fechar_desenho(self):
+        if not self.desenho or not self.pode_fechar():
+            return
+        self.visor.cancelar()
+        self.desenho.fechar()
+        self.desenho, self.baloes, self.sel, self.cache = None, [], set(), {}
+        self.visor.limpar()
+        self.atualizar_lista()
+        self.lista_pedida = self.doca.isVisible()
+        self.doca.hide()
+        self.doca_tab.hide()
+        self.abas.button(1).setChecked(True)
+        self._pagina_faixa(1)
+        self.saida, self.alterado = None, False
+        self.rot_arquivo.clear()
+        self.rot_zoom.clear()
+        self.setWindowTitle("Baloneamento")
+        self.inicio.atualizar()
+        self.centro.setCurrentWidget(self.inicio)
+        self.habilitar()
+        self.avisar()
+
+    def closeEvent(self, e):
+        if not self.pode_fechar():
+            e.ignore()
+            return
+        if self.desenho:
+            self.desenho.fechar()
+        super().closeEvent(e)
+
+    def pode_fechar(self):
+        """Arquivo já salvo e com mudanças depois disso: pergunta se grava antes (os balões em si nunca se perdem)."""
+        if not (self.desenho and self.saida and self.alterado):
+            return True
+        r = QMessageBox.question(self, "Baloneamento", f"Salvar as alterações em {Path(self.saida['destino']).name}?",
+                                 QMessageBox.Save | QMessageBox.Discard | QMessageBox.Cancel, QMessageBox.Save)
+        if r == QMessageBox.Cancel:
+            return False
+        return r == QMessageBox.Discard or self.salvar()
+
+    def mostrar_titulo(self):
+        if not self.desenho:
+            return
+        nome = self.desenho.caminho.name
+        marca = "  ●" if self.alterado else ""
+        destino = f"  →  {Path(self.saida['destino']).name}" if self.saida else "  ·  ainda não salvo"
+        self.rot_arquivo.setText(f"{nome}{destino}{marca}   ")
+        self.rot_arquivo.setToolTip(f"Salvar (Ctrl+S) grava em:\n{self.saida['destino']}" if self.saida else
+                                    "O 1º Salvar pergunta onde gravar")
+        self.setWindowTitle(f"Baloneamento — {nome}{' *' if self.alterado else ''}")
+
+    def projeto(self):
+        h = hashlib.md5(str(self.desenho.caminho.resolve()).lower().encode()).hexdigest()[:6]
+        return PROJETOS / f"{self.desenho.caminho.stem} [{h}].baloes.json"
+
+    def salvar_projeto(self):
+        if not self.desenho:
+            return
+        PROJETOS.mkdir(exist_ok=True)
+        dados = {"origem": str(self.desenho.caminho), "estilo": self.estilo, "proximo": self.spin.value(), "saida": self.saida,
+                 "baloes": self.baloes}
+        self.projeto().write_text(json.dumps(dados, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    def dragEnterEvent(self, e):
+        if e.mimeData().hasUrls():
+            e.acceptProposedAction()
+
+    def dropEvent(self, e):
+        self.abrir(e.mimeData().urls()[0].toLocalFile())
+
+    # --- salvar, salvar como e imprimir
+    def paginas_por(self, folhas):
+        if folhas == "atual":
+            return [self.pagina]
+        if folhas == "baloes":
+            return sorted({d["pag"] for d in self.baloes}) or [self.pagina]
+        return list(range(len(self.desenho.doc)))
+
+    def em_segundo_plano(self, texto, func, *args):
+        """Roda o trabalho demorado fora da tela (o Windows não marca 'Não respondendo'); devolve o resultado ou o erro."""
+        resultado = {}
+
+        def trabalho():
+            try:
+                resultado["ok"] = func(*args)
+            except BaseException as erro:  # devolve qualquer erro para a tela tratar
+                resultado["erro"] = erro
+
+        fio = threading.Thread(target=trabalho, daemon=True)
+        fio.start()
+        fio.join(0.3)  # coisa rápida nem mostra o aviso
+        if fio.is_alive():
+            aviso = Aguarde(self, texto)
+            aviso.show()
+            while fio.is_alive():
+                aviso.atualizar()
+                QApplication.processEvents(QEventLoop.AllEvents, 50)
+                fio.join(0.03)
+            aviso.close()
+        if "erro" in resultado:
+            raise resultado["erro"]
+        return resultado["ok"]
+
+    def _gravar_com_aviso(self, o, titulo):
+        try:
+            return self.em_segundo_plano(f"Salvando {o['destino'].name}…", self._gravar, o)
+        except Exception as erro:
+            QMessageBox.critical(self, titulo, f"Não consegui salvar:\n{erro}\n\nO arquivo está aberto em outro programa?")
+            return None
+
+    def _salvo(self, o, arquivos):
+        self.saida = {k: (str(v) if k == "destino" else v) for k, v in o.items() if k != "paginas"}
+        self.alterado = False
+        self.salvar_projeto()
+        self.mostrar_titulo()
+        self.msg.setText(f"Salvo: {', '.join(a.name for a in arquivos[:3])}{' …' if len(arquivos) > 3 else ''}")
+
+    def salvar(self):
+        """Ctrl+S: grava de novo no mesmo arquivo e formato. Na 1ª vez (ou se o formato ficou indisponível), vira Salvar como."""
+        if not self.desenho:
+            return False
+        self.visor.cancelar()
+        s = self.saida
+        if not s or not disponivel(s["formato"])[0] or not Path(s["destino"]).parent.exists():
+            return self.salvar_como(s["formato"] if s else "pdf")
+        o = dict(s, destino=Path(s["destino"]), paginas=self.paginas_por(s.get("folhas", "todas")))
+        arquivos = self._gravar_com_aviso(o, "Salvar")
+        if arquivos is None:
+            return False
+        self._salvo(o, arquivos)
+        return True
+
+    def salvar_como(self, formato=None):
+        if not self.desenho:
+            return False
+        self.visor.cancelar()
+        SAIDA.mkdir(exist_ok=True)
+        dlg = DialogoSalvar(self, formato or (self.saida["formato"] if self.saida else "pdf"), self.saida)
+        if dlg.exec() != QDialog.Accepted:
+            return False
+        o = dlg.opcoes()
+        if not o["destino"].parent.exists():
+            QMessageBox.warning(self, "Salvar como", f"A pasta não existe:\n{o['destino'].parent}")
+            return False
+        if o["destino"].resolve() == self.desenho.caminho.resolve():  # nunca troca o desenho do cliente sem querer
+            if QMessageBox.warning(self, "Salvar como", f"Isso substitui o desenho ORIGINAL:\n{o['destino']}\n\nContinuar?",
+                                   QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+                return False
+        elif o["destino"].exists() and (not self.saida or Path(self.saida["destino"]) != o["destino"]):
+            if QMessageBox.question(self, "Salvar como", f"{o['destino'].name} já existe. Substituir?") != QMessageBox.Yes:
+                return False
+        arquivos = self._gravar_com_aviso(o, "Salvar como")
+        if arquivos is None:
+            return False
+        self._salvo(o, arquivos)
+        self.cfg.setValue("pasta_saida", str(o["destino"].parent))
+        caixa = QMessageBox(self)
+        caixa.setWindowTitle("Salvar como")
+        caixa.setText("Salvo:\n" + "\n".join(str(a) for a in arquivos[:6]) + ("\n…" if len(arquivos) > 6 else ""))
+        abrir = caixa.addButton("Abrir arquivo", QMessageBox.AcceptRole)
+        pasta = caixa.addButton("Abrir pasta", QMessageBox.ActionRole)
+        caixa.addButton("Fechar", QMessageBox.RejectRole)
+        caixa.exec()
+        if caixa.clickedButton() is abrir:
+            os.startfile(arquivos[0])
+        elif caixa.clickedButton() is pasta:
+            subprocess.Popen(["explorer", "/select,", str(arquivos[0])])
+        return True
+
+    def _baloneado(self, paginas):
+        """PDF com os balões desenhados, só com as folhas pedidas."""
+        doc = pymupdf.open("pdf", self.desenho.pdf)
+        for d in self.baloes:
+            if d["pag"] in paginas:
+                desenhar_pdf(doc[d["pag"]], d, efetivo(d, self.estilo))
+        if len(paginas) < len(doc):
+            doc.select(paginas)
+        return doc
+
+    def _gravar(self, o):
+        f, destino, paginas = o["formato"], o["destino"], o["paginas"]
+        tipo = FORMATOS[f][3]
+        nome_folha = lambda i: destino if len(paginas) == 1 else destino.with_name(f"{destino.stem} - folha {i + 1}{destino.suffix}")
+        if f == "pdf":
+            self._baloneado(paginas).save(destino, garbage=3, deflate=True)
+            return [destino]
+        if f == "xlsx":
+            gravar_excel(destino, self.baloes, self.desenho.caminho)
+            return [destino]
+        if f == "svg":
+            doc, saidas = self._baloneado(paginas), []
+            for pg, i in zip(doc, paginas):
+                nome_folha(i).write_text(pg.get_svg_image(text_as_path=True), encoding="utf-8")
+                saidas.append(nome_folha(i))
+            return saidas
+        if tipo == "imagem":
+            doc, saidas, dpi = self._baloneado(paginas), [], o["dpi"]
+            for pg, i in zip(doc, paginas):
+                if pg.rect.width / 72 * dpi * pg.rect.height / 72 * dpi > 400e6:
+                    raise RuntimeError(f"A folha {i + 1} em {dpi} dpi passa de 400 megapixels. Escolha uma resolução menor.")
+                pix = pg.get_pixmap(dpi=dpi, alpha=False)
+                img = QImage(pix.samples, pix.width, pix.height, pix.stride, QImage.Format_RGB888)
+                img.setDotsPerMeterX(round(dpi / 0.0254))
+                img.setDotsPerMeterY(round(dpi / 0.0254))
+                qualidade = o["qualidade"] if f in ("jpg", "webp") else -1
+                if not img.save(str(nome_folha(i)), {"jpg": "JPG", "tif": "TIFF"}.get(f, f.upper()), qualidade):
+                    raise RuntimeError(f"Falha ao gravar {nome_folha(i)}")
+                saidas.append(nome_folha(i))
+            return saidas
+        return [self._gravar_cad(f, destino, paginas)]
+
+    def _gravar_cad(self, f, destino, paginas):
+        from ezdxf import recover
+
+        if self.desenho.cad:  # veio de CAD: balões no próprio desenho, nas coordenadas reais
+            doc, _ = recover.readfile(str(self.desenho.cad["dxf"]))
+            folhas = self.desenho.cad["folhas"]
+            onde = {i: (doc.layouts.get(folhas[i]["layout"]),
+                        (lambda x, y, m=folhas[i]["inversa"]: tuple(m.transform((x, y, 0)))[:2]), folhas[i]["k"])
+                    for i in paginas}
+        else:
+            doc, mapas = pdf_para_dxf(self.desenho.doc, paginas, destino.parent, destino.stem)
+            msp = doc.modelspace()
+            onde = {i: (msp, mapas[i][0], mapas[i][1]) for i in paginas}
+        if "BALOES" not in doc.layers:
+            doc.layers.add("BALOES", color=1)
+        for d in self.baloes:
+            if d["pag"] in onde:
+                lay, mapa, k = onde[d["pag"]]
+                balao_dxf(doc, lay, d, efetivo(d, self.estilo), mapa, k)
+        if f == "dxf":
+            doc.saveas(destino)
+        else:
+            tmp = self.desenho.tmp / "saida.dxf"
+            doc.saveas(tmp)
+            dxf_para_dwg(tmp, destino)
+        return destino
+
+    def imprimir(self):
+        if not self.desenho:
+            return
+        from PySide6.QtPrintSupport import QPrintDialog, QPrinter
+
+        self.visor.cancelar()
+        pr = QPrinter(QPrinter.PrinterMode.HighResolution)
+        r = self.desenho.doc[self.pagina].rect
+        pr.setPageOrientation(QPageLayout.Landscape if r.width > r.height else QPageLayout.Portrait)
+        n = len(self.desenho.doc)
+        pr.setFromTo(1, n)
+        dlg = QPrintDialog(pr, self)
+        dlg.setMinMax(1, n)
+        if dlg.exec() != QDialog.Accepted:
+            return
+        paginas = list(range(pr.fromPage() - 1, pr.toPage())) if pr.printRange() == QPrinter.PrintRange.PageRange else list(range(n))
+        QApplication.setOverrideCursor(Qt.WaitCursor)
+        try:
+            doc = self._baloneado(paginas)
+            p = QPainter(pr)
+            for k, pg in enumerate(doc):
+                if k:
+                    pr.newPage()
+                pix = pg.get_pixmap(dpi=min(pr.resolution(), 300), alpha=False)
+                img = QImage(pix.samples, pix.width, pix.height, pix.stride, QImage.Format_RGB888).copy()
+                area = p.viewport()
+                tam = img.size().scaled(area.size(), Qt.KeepAspectRatio)
+                p.drawImage(QRectF(area.x() + (area.width() - tam.width()) / 2, area.y() + (area.height() - tam.height()) / 2,
+                                   tam.width(), tam.height()), img)
+            p.end()
+        finally:
+            QApplication.restoreOverrideCursor()
+        self.msg.setText(f"Enviado para a impressora: {len(paginas)} folha(s).")
+
+    # --- folhas
+    def ir_para(self, i):
+        if not self.desenho or not 0 <= i < len(self.desenho.doc) or i == self.pagina:
+            return
+        self.visor.cancelar()
+        self.pagina = i
+        if i not in self.cache:
+            QApplication.setOverrideCursor(Qt.WaitCursor)
+            pag = self.desenho.doc[i]
+            escala = min(6.0, PIXELS_MAX / max(pag.rect.width, pag.rect.height))
+            pix = pag.get_pixmap(matrix=pymupdf.Matrix(escala, escala), alpha=False)
+            img = QImage(pix.samples, pix.width, pix.height, pix.stride, QImage.Format_RGB888).copy()
+            if len(self.cache) >= 2:
+                self.cache.pop(next(iter(self.cache)))
+            self.cache[i] = (QPixmap.fromImage(img), escala)
+            QApplication.restoreOverrideCursor()
+        pix, escala = self.cache[i]
+        self.visor.mostrar(pix, escala, self.desenho.doc[i].rect.width, self.desenho.doc[i].rect.height)
+        self.folhas.blockSignals(True)
+        self.folhas.setCurrentIndex(i)
+        self.folhas.blockSignals(False)
+        self.visor.setFocus()
+        self.habilitar()
+        self.avisar()
+
+    def tamanho_real(self):
+        self.visor.zoom(self.visor.logicalDpiX() / 72 / self.visor.transform().m11())
+
+    def mostrar_zoom(self):
+        self.rot_zoom.setText(f"Zoom {self.visor.transform().m11() / (self.visor.logicalDpiX() / 72) * 100:.0f} %")
+
+    # --- seleção
+    def selecionados(self):
+        return [d for d in self.baloes if id(d) in self.sel]
+
+    def selecionar(self, dicts, somar=False):
+        self.sel = (self.sel if somar else set()) | {id(d) for d in dicts}
+        self.ultima_marca = None
+        self.visor.pintar_selecao()
+        self._mostrar_selecao()
+        if self.sel:
+            self.r_sel.setEnabled(True)
+            self.r_sel.setChecked(True)
+        elif self.r_sel.isChecked():
+            self.r_todos.setChecked(True)
+        self.sincronizar_controles()
+        self.habilitar()
+        self.avisar()
+
+    def alternar(self, d):
+        if id(d) in self.sel:
+            self.selecionar([b for b in self.selecionados() if b is not d])
+        else:
+            self.selecionar([d], somar=True)
+
+    def selecionar_tudo(self):
+        self.visor.cancelar()
+        self.selecionar([d for d in self.baloes if d["pag"] == self.pagina])
+
+    # --- balões
+    def proximo(self):
+        return self.spin.value()
+
+    def colocado(self, d):
+        cota = self.desenho.ler_cota(d["pag"], d["px"], d["py"])
+        if cota:
+            d["cota"] = cota
+        self.baloes.append(d)
+        self.spin.setValue(d["n"] + 1)
+        self.mudou()
+        if cota:
+            self.msg.setText(f"Balão {d['n']}: cota lida do desenho → {cota}  (confira na tabela de cotas)")
+
+    def mudou(self, recalcular=False, marca=None):
+        if recalcular:
+            self.spin.setValue(max((b["n"] for b in self.baloes), default=0) + 1)
+        self._guardar(marca)
+        self.visor.nav.update()
+        self.alterado = True
+        self.mostrar_titulo()
+        self.salvar_projeto()
+        self.atualizar_lista()
+        self.habilitar()
+        self.avisar()
+
+    def _guardar(self, marca=None):
+        foto = json.dumps({"b": self.baloes, "e": self.estilo})
+        if marca and marca == self.ultima_marca and self.ih == len(self.hist) - 1 and self.ih > 0:
+            self.hist[self.ih] = foto  # vários passos do mesmo ajuste = um só Desfazer
+        else:
+            del self.hist[self.ih + 1:]
+            self.hist.append(foto)
+            self.ih = len(self.hist) - 1
+        self.ultima_marca = marca
+
+    def voltar(self, passo):
+        if self.visor.pendente:
+            self.visor.cancelar()
+            return
+        if not 0 <= self.ih + passo < len(self.hist):
+            return
+        self.ih += passo
+        self.ultima_marca = None
+        foto = json.loads(self.hist[self.ih])
+        self.baloes = foto["b"]
+        self.estilo.clear()
+        self.estilo.update(foto["e"])
+        self.alterado = True
+        self.mostrar_titulo()
+        self.sel = set()
+        self.spin.setValue(max((b["n"] for b in self.baloes), default=0) + 1)
+        self.visor.recarregar()
+        self.visor.atualizar_todos()
+        self.salvar_projeto()
+        self.atualizar_lista()
+        self.sincronizar_controles()
+        self.habilitar()
+        self.avisar()
+
+    def excluir(self):
+        alvo = self.selecionados()
+        if not alvo:
+            return
+        ids = {id(d) for d in alvo}
+        self.baloes = [d for d in self.baloes if id(d) not in ids]
+        self.sel = set()
+        self.visor.recarregar()
+        self.mudou(recalcular=True)
+        self.sincronizar_controles()
+
+    def mudar_numero(self, d):
+        n, ok = QInputDialog.getInt(self, "Número do balão", "Novo número:", d["n"], 1, 9999)
+        if not ok or n == d["n"]:
+            return
+        outro = next((b for b in self.baloes if b["n"] == n), None)
+        if outro:
+            if QMessageBox.question(self, "Número do balão", f"O balão {n} já existe. Trocar os dois números?") != QMessageBox.Yes:
+                return
+            outro["n"] = d["n"]
+        d["n"] = n
+        self.visor.atualizar_todos()
+        self.mudou(recalcular=True)
+
+    def renumerar(self):
+        for i, d in enumerate(sorted(self.baloes, key=lambda b: (b["n"], b["pag"])), 1):
+            d["n"] = i
+        self.visor.atualizar_todos()
+        self.mudou(recalcular=True)
+
+    def abrir_espaco(self):
+        sel = self.selecionados()
+        n, ok = QInputDialog.getInt(self, "Inserir número", "Abrir espaço a partir do nº (este e os seguintes somam 1):",
+                                    sel[0]["n"] if sel else self.spin.value(), 1, 9999)
+        if not ok:
+            return
+        for d in self.baloes:
+            if d["n"] >= n:
+                d["n"] += 1
+        self.visor.atualizar_todos()
+        self.mudou()
+        self.spin.setValue(n)
+        self.selecionar([])
+
+    # --- lista e tabela
+    def atualizar_lista(self):
+        contagem = {}
+        for d in self.baloes:
+            contagem[d["n"]] = contagem.get(d["n"], 0) + 1
+        ordem = sorted(self.baloes, key=lambda b: (b["n"], b["pag"]))
+        self.lista.blockSignals(True)
+        self.lista.clear()
+        for d in ordem:
+            est = efetivo(d, self.estilo)
+            texto = f" folha {d['pag'] + 1}" + ("   repetido" if contagem[d["n"]] > 1 else "") + ("   ◆" if d.get("estilo") else "")
+            item = QListWidgetItem(icone_imagem(amostra(est, 46, 26, str(d["n"]), papel=True)), texto)
+            if contagem[d["n"]] > 1:
+                item.setForeground(QColor(T["alerta"]))
+            item.setData(Qt.UserRole, id(d))
+            item.setToolTip((d.get("cota") or "") + ("\n◆ = estilo próprio" if d.get("estilo") else ""))
+            self.lista.addItem(item)
+        self.lista.blockSignals(False)
+        self.doca.setWindowTitle(f"BALÕES  ·  {len(self.baloes)}")
+        self._tab_ocupada = True
+        t = self.tabela
+        t.setRowCount(len(ordem))
+        for r, d in enumerate(ordem):
+            mn, mx = limites(d.get("cota", ""), d.get("tol", ""))
+            valores = [str(d["n"]), str(d["pag"] + 1), d.get("cota", ""), d.get("tol", ""), numero_br(mn), numero_br(mx),
+                       d.get("tipo", "Dimensional"), d.get("especial", ""), d.get("obs", "")]
+            for c, v in enumerate(valores):
+                it = QTableWidgetItem(v)
+                it.setData(Qt.UserRole, id(d))
+                if CAMPOS[c] is None:
+                    it.setFlags(it.flags() & ~Qt.ItemIsEditable)
+                    it.setTextAlignment(Qt.AlignCenter)
+                    it.setForeground(QColor(T["apagado"]))
+                if c == 0 and contagem[d["n"]] > 1:
+                    it.setForeground(QColor(T["alerta"]))
+                if c == 7 and v:
+                    it.setForeground(QColor(T["alerta"]))
+                t.setItem(r, c, it)
+        self._tab_ocupada = False
+        self.doca_tab.setWindowTitle(f"TABELA DE COTAS  ·  {sum(1 for d in self.baloes if d.get('cota'))} de {len(self.baloes)} preenchidas")
+        self._mostrar_selecao()
+
+    def _mostrar_selecao(self):
+        self.lista.blockSignals(True)
+        for i in range(self.lista.count()):
+            it = self.lista.item(i)
+            it.setSelected(it.data(Qt.UserRole) in self.sel)
+        self.lista.blockSignals(False)
+        self.tabela.blockSignals(True)
+        self.tabela.clearSelection()
+        modo = self.tabela.selectionMode()
+        self.tabela.setSelectionMode(QAbstractItemView.MultiSelection)
+        for r in range(self.tabela.rowCount()):
+            it = self.tabela.item(r, 0)
+            if it and it.data(Qt.UserRole) in self.sel:
+                self.tabela.selectRow(r)
+        self.tabela.setSelectionMode(modo)
+        self.tabela.blockSignals(False)
+
+    def _lista_selecionou(self):
+        ids = {it.data(Qt.UserRole) for it in self.lista.selectedItems()}
+        self.selecionar([d for d in self.baloes if id(d) in ids])
+
+    def _tabela_selecionou(self):
+        if self._tab_ocupada:
+            return
+        ids = {self.tabela.item(i.row(), 0).data(Qt.UserRole) for i in self.tabela.selectionModel().selectedRows()}
+        self.selecionar([d for d in self.baloes if id(d) in ids])
+
+    def _tabela_editou(self, it):
+        if self._tab_ocupada or CAMPOS[it.column()] is None:
+            return
+        d = next((b for b in self.baloes if id(b) == it.data(Qt.UserRole)), None)
+        if not d:
+            return
+        valor = it.text().strip()
+        campo_ = CAMPOS[it.column()]
+        if valor:
+            d[campo_] = valor
+        else:
+            d.pop(campo_, None)
+        QTimer.singleShot(0, lambda: self.mudou(marca=f"tab:{id(d)}:{campo_}"))  # depois que a edição da célula termina
+
+    def editar_na_tabela(self, d):
+        self.doca_tab.show()
+        for r in range(self.tabela.rowCount()):
+            if self.tabela.item(r, 0).data(Qt.UserRole) == id(d):
+                self.tabela.setCurrentCell(r, 2)
+                self.tabela.editItem(self.tabela.item(r, 2))
+
+    def _ir_balao(self, ident, centralizar=False):
+        d = next((b for b in self.baloes if id(b) == ident), None)
+        if not d:
+            return
+        if d["pag"] != self.pagina:
+            self.ir_para(d["pag"])
+            centralizar = True
+        if centralizar:
+            self.visor.centerOn(QPointF(d["x"], d["y"]))
+
+    # --- estilo
+    def escopo(self):
+        return "sel" if self.r_sel.isChecked() and self.sel else "novos" if self.r_novos.isChecked() else "todos"
+
+    def estilo_mostrado(self):
+        sel = self.selecionados()
+        return efetivo(sel[0], self.estilo) if sel and self.escopo() == "sel" else dict(self.estilo)
+
+    def aplicar(self, chave, valor):
+        if self._sincronizando:
+            return
+        escopo = self.escopo()
+        if escopo == "sel":
+            for d in self.selecionados():
+                d.setdefault("estilo", {})[chave] = valor
+        elif escopo == "todos":
+            self.estilo[chave] = valor
+            for d in self.baloes:
+                d.get("estilo", {}).pop(chave, None)
+        else:
+            for d in self.baloes:
+                d.setdefault("estilo", {}).setdefault(chave, self.estilo[chave])
+            self.estilo[chave] = valor
+        for d in self.baloes:  # estilo igual ao padrão não precisa ficar guardado no balão
+            est = d.get("estilo")
+            if est is not None:
+                for k in [k for k, v in est.items() if v == self.estilo.get(k)]:
+                    del est[k]
+                if not est:
+                    del d["estilo"]
+        if escopo != "sel":
+            self.cfg.setValue("estilo", json.dumps(self.estilo))
+        self.visor.atualizar_todos()
+        self.sincronizar_controles()
+        if self.desenho:
+            self.mudou(marca=f"{escopo}:{chave}")
+
+    def _escolher_cor(self, chave):
+        cor = QColorDialog.getColor(QColor(self.estilo_mostrado()[chave]), self, "Escolher cor")
+        if cor.isValid():
+            self.aplicar(chave, cor.name())
+
+    def mostrar_previa(self, chave=None, valor=None, nome=None):
+        """Prévia do balão: como está, ou como fica com a opção que está sob o mouse."""
+        est = self.estilo_mostrado()
+        if chave:
+            est[chave] = valor
+            if chave == "cor_fundo":
+                est["preenchido"] = True
+        self.previa.setPixmap(amostra(est, 108, 66, "12", papel=True))
+        self.rot_previa.setText(f"Com: {nome or valor}" if chave else "Como está")
+
+    def sincronizar_controles(self):
+        """Mostra nos controles da aba Editar o estilo do 1º selecionado (ou o padrão), com as miniaturas de cada opção."""
+        self._sincronizando = True
+        base = self.estilo_mostrado()
+        for chave, w in self.ctl.items():
+            v = base[chave]
+            if isinstance(w, QComboBox):
+                w.setCurrentText(v)
+                foco = "ponta" if chave in ("ponta", "tipo_linha") else "balao"
+                for i in range(w.count()):
+                    w.setItemIcon(i, icone_imagem(amostra(dict(base, **{chave: w.itemText(i)}), 92, 50, papel=True, foco=foco)))
+            elif isinstance(w, QDoubleSpinBox):
+                w.setValue(v)
+            elif isinstance(w, QCheckBox):
+                w.setChecked(v)
+            else:
+                w.setStyleSheet(f"QToolButton#cor {{ background: {v}; }}")
+        self._sincronizando = False
+        self.mostrar_previa()
+
+    def copiar_estilo(self):
+        sel = self.selecionados()
+        if sel:
+            self.estilo_copiado = efetivo(sel[0], self.estilo)
+            self.habilitar()
+            self.msg.setText(f"Estilo do balão {sel[0]['n']} copiado. Selecione outros e use Colar estilo.")
+
+    def colar_estilo(self):
+        if not self.estilo_copiado:
+            return
+        for d in self.selecionados():
+            proprio = {k: v for k, v in self.estilo_copiado.items() if v != self.estilo[k]}
+            if proprio:
+                d["estilo"] = proprio
+            else:
+                d.pop("estilo", None)
+        self.visor.atualizar_todos()
+        self.mudou()
+        self.sincronizar_controles()
+
+    def restaurar_estilo(self):
+        for d in self.selecionados():
+            d.pop("estilo", None)
+        self.visor.atualizar_todos()
+        self.mudou()
+        self.sincronizar_controles()
+
+    def igualar_todos(self):
+        sel = self.selecionados()
+        if not sel:
+            return
+        self.estilo.update(efetivo(sel[0], self.estilo))
+        for d in self.baloes:
+            d.pop("estilo", None)
+        self.cfg.setValue("estilo", json.dumps(self.estilo))
+        self.visor.atualizar_todos()
+        self.mudou()
+        self.sincronizar_controles()
+
+    def avisar(self):
+        n = len(self.selecionados())
+        self.rot_sel.setText(f"{n} selecionado(s)" if n else "")
+        self.rot_qtd.setText(f"{len(self.baloes)} balões")
+        p = self.proximo()
+        aviso = "   ⚠ esse número já existe" if any(b["n"] == p for b in self.baloes) else ""
+        if not self.desenho:
+            chip, cor = "● PRONTO", T["destaque"]
+            texto = "Abra um desenho (Ctrl+O) ou arraste o arquivo para a janela."
+        elif self.visor.pendente:
+            chip, cor = "↗ SETA", T["destaque"]
+            texto = "Clique na cota para fixar a ponta da seta  ·  Esc ou botão direito cancela"
+        elif n:
+            chip, cor = f"✎ {n} SELECIONADO{'S' if n > 1 else ''}", T["editar"]
+            texto = (f"Arraste para mover · setas do teclado movem · aba Editar muda o estilo · Delete exclui · "
+                     f"clique no vazio põe o balão {p}{aviso} · Esc tira a seleção")
+        else:
+            chip, cor = f"● BALÃO {p}", T["destaque"]
+            texto = (f"Clique no vazio para pôr o balão {p}{aviso}  ·  clique num balão para selecionar  ·  "
+                     "arraste no vazio para selecionar vários  ·  roda = zoom")
+        self.chip.setText(chip)
+        self.chip.setStyleSheet(f"color: {cor}; border-color: {cor}; background: {alfa(cor, 25)};")
+        self.msg.setText(texto)
+
+
+def barra_do_windows(janela, escura):
+    """Barra de título clara ou escura no Windows 10/11, acompanhando o tema."""
+    try:
+        valor = ctypes.c_int(1 if escura else 0)
+        ctypes.windll.dwmapi.DwmSetWindowAttribute(int(janela.winId()), 20, ctypes.byref(valor), ctypes.sizeof(valor))
+    except Exception:
+        pass
+
+
+def main():
+    try:  # identidade própria na barra de tarefas (senão, rodando pelo pythonw, aparece o ícone do Python)
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Baloneamento.Programa")
+    except Exception:
+        pass
+    app = QApplication(sys.argv)
+    app.setApplicationName("Baloneamento")
+    app.setStyle("Fusion")
+    j = Janela()
+    j.ajustar_a_tela()
+    if len(sys.argv) > 1:
+        j.abrir(sys.argv[1])
+    sys.exit(app.exec())
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baloneamento — balões de inspeção em desenhos técnicos</title>
+<meta name="description" content="Programa gratuito para numerar as cotas de desenhos técnicos (PDF, DWG, DXF) com balões de inspeção e sair com a lista de características pronta para medir.">
+<meta property="og:title" content="Baloneamento">
+<meta property="og:description" content="Cada cota, um número. Programa gratuito de baloneamento para Windows.">
+<meta property="og:image" content="img/folha-baloneada.png">
+<link rel="icon" href="img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root { --escuro: #0b0f16; --escuro2: #10151f; --linha: #232b38; --claro: #f5f7fa; --tinta: #172536;
+        --texto: #c6d1dd; --azul: #0a6cff; --azul2: #0858d1; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; font: 16px/1.6 "DM Sans", sans-serif; color: var(--tinta); background: var(--claro); }
+a { color: inherit; }
+h1, h2, h3 { font-family: Manrope, sans-serif; font-weight: 800; margin: 0; }
+.envolve { max-width: 1180px; margin: 0 auto; padding: 0 40px; }
+
+header { position: absolute; top: 0; left: 0; right: 0; z-index: 5; color: #fff; }
+header .envolve { display: flex; align-items: center; gap: 36px; padding-top: 22px; padding-bottom: 22px; }
+.marca { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+.marca img { width: 40px; height: 40px; }
+.marca b { display: block; font: 800 25px/1 Manrope, sans-serif; letter-spacing: -.8px; }
+.marca small { display: block; font-size: 12px; font-weight: 700; color: #9fb0c4; margin-top: 3px; }
+header nav { display: flex; gap: 26px; font-size: 15px; }
+header nav a { text-decoration: none; color: #dfe6ee; }
+header nav a:hover { color: #fff; }
+.contorno { margin-left: auto; }
+
+.botao { display: inline-block; padding: 15px 22px; font-weight: 700; font-size: 15px; text-decoration: none;
+         border: 1px solid transparent; transition: background .15s, border-color .15s; }
+.botao.cheio { background: var(--azul); color: #fff; }
+.botao.cheio:hover { background: var(--azul2); }
+.botao.vazado { border-color: rgba(255,255,255,.35); color: #fff; }
+.botao.vazado:hover { border-color: #fff; }
+
+.abertura { background: var(--escuro); color: #fff; min-height: 100vh; position: relative; overflow: hidden;
+            display: flex; align-items: center; }
+.abertura .envolve { display: grid; grid-template-columns: 1fr 1.15fr; gap: 40px; align-items: center; width: 100%;
+                     padding-top: 110px; padding-bottom: 80px; }
+.abertura h1 { font-size: clamp(42px, 5.4vw, 72px); line-height: 1.02; letter-spacing: -2.4px; }
+.abertura p { color: var(--texto); font-size: 18px; max-width: 470px; margin: 22px 0 30px; }
+.abertura .acoes { display: flex; gap: 12px; flex-wrap: wrap; }
+.abertura .formatos { margin-top: 26px; color: #7f8ea3; font-size: 14px; }
+.folha { position: relative; perspective: 1600px; }
+.folha img { width: 118%; max-width: none; display: block; transform: rotateY(-16deg) rotateX(5deg) rotateZ(1deg);
+             transform-origin: left center; box-shadow: 0 40px 80px rgba(0,0,0,.6), 0 2px 0 rgba(255,255,255,.06); }
+
+.cena { background: var(--escuro); color: #fff; padding: 110px 0; border-top: 1px solid #141a24; }
+.cena:nth-of-type(odd) { background: var(--escuro2); }
+.cena .envolve { display: grid; grid-template-columns: 0.8fr 1.6fr; gap: 56px; align-items: center; }
+.cena.inverte .envolve { grid-template-columns: 1.6fr 0.8fr; }
+.cena.inverte .texto { order: 2; }
+.cena h2 { font-size: clamp(34px, 3.6vw, 48px); line-height: 1.05; letter-spacing: -1.6px; }
+.cena p { color: var(--texto); font-size: 17px; margin: 16px 0 0; }
+.cena .quadro { border: 1px solid var(--linha); background: #000; box-shadow: 0 30px 60px rgba(0,0,0,.45); }
+.cena .quadro img { display: block; width: 100%; height: auto; }
+.cena .rotulo { font-size: 13px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; color: #6f8fb9; }
+
+.roteiro { position: relative; height: 560vh; background: var(--escuro); color: #fff; border-top: 1px solid #141a24; }
+.palco { position: sticky; top: 0; height: 100vh; display: grid; grid-template-columns: 300px 1fr 290px; gap: 34px;
+         align-items: center; padding: 90px 40px 40px; max-width: 1440px; margin: 0 auto; }
+.etapa .rotulo, .tabela-cotas .rotulo { font-size: 13px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; color: #6f8fb9; }
+.etapa h2 { font-size: clamp(32px, 3.2vw, 46px); line-height: 1.05; letter-spacing: -1.6px; margin-top: 10px; min-height: 2.1em; }
+.etapa p { color: var(--texto); font-size: 17px; margin: 14px 0 0; min-height: 5.2em; }
+.etapa.troca h2, .etapa.troca p { animation: entra .45s ease both; }
+@keyframes entra { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.contador { color: #fff; font-weight: 700; margin-top: 10px; height: 1.4em; }
+.trilho { margin-top: 18px; height: 2px; background: var(--linha); }
+.trilho div { height: 100%; background: var(--azul); transform-origin: left; transform: scaleX(0); }
+.folha-quadro { position: relative; background: #fff; box-shadow: 0 40px 90px rgba(0,0,0,.6); }
+.folha-quadro svg { display: block; width: 100%; height: auto; }
+.selos { position: absolute; left: 0; right: 0; bottom: -54px; display: flex; gap: 8px; justify-content: center; opacity: 0; }
+.selos span { border: 1px solid var(--linha); color: #dfe6ee; padding: 7px 14px; font-size: 14px; font-weight: 700; background: var(--escuro2); }
+.tabela-cotas table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+.tabela-cotas th { text-align: left; color: #7f8ea3; font-weight: 700; padding: 7px 6px; border-bottom: 1px solid var(--linha); }
+.tabela-cotas td { padding: 7px 6px; border-bottom: 1px solid #1a2130; color: #dfe6ee; }
+.tabela-cotas tr { opacity: 0; transition: none; }
+.tabela-cotas td:first-child { color: #ff6b6b; font-weight: 700; }
+.tabela-cotas em { font-style: normal; color: #ff6b6b; font-size: 12px; font-weight: 700; }
+.tabela-cotas .lim { color: #556275; transition: color .4s, background .4s; }
+.roteiro.limites .tabela-cotas .lim { color: #fff; background: rgba(10,108,255,.18); }
+
+.fecho { background: var(--escuro); color: #fff; padding: 120px 0 0; text-align: center; border-top: 1px solid #141a24; }
+.fecho h2 { font-size: clamp(34px, 4vw, 52px); letter-spacing: -1.8px; }
+.fecho > .envolve > p { color: var(--texto); margin: 14px auto 0; max-width: 560px; font-size: 17px; }
+.colunas { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 60px; border-top: 1px solid var(--linha);
+           text-align: left; }
+.colunas a { display: block; padding: 26px 26px 34px; text-decoration: none; border-right: 1px solid var(--linha); }
+.colunas a:last-child { border-right: none; }
+.colunas a:hover { background: #121925; }
+.colunas h3 { font-size: 19px; display: flex; justify-content: space-between; color: #fff; }
+.colunas h3 span { color: var(--azul); font-family: "DM Sans", sans-serif; }
+.colunas p { color: var(--texto); font-size: 15px; margin: 8px 0 0; }
+
+.doacao { background: var(--escuro2); color: #fff; padding: 100px 0; border-top: 1px solid #141a24; }
+.doacao .envolve { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; }
+.doacao h2 { font-size: clamp(34px, 3.6vw, 48px); letter-spacing: -1.6px; line-height: 1.05; }
+.doacao p { color: var(--texto); font-size: 17px; margin: 16px 0 0; }
+.pix { border: 1px solid var(--linha); background: var(--escuro); padding: 26px; }
+.pix .rotulo { font-size: 13px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; color: #6f8fb9; }
+.pix .chave { display: flex; margin-top: 12px; }
+.pix code { flex: 1; font: 500 16px/1 Consolas, "Courier New", monospace; color: #fff; padding: 16px; border: 1px solid var(--linha);
+            border-right: none; overflow-wrap: anywhere; line-height: 1.4; }
+.pix button { border: none; background: var(--azul); color: #fff; font: 700 15px "DM Sans", sans-serif; padding: 0 22px; cursor: pointer; }
+.pix button:hover { background: var(--azul2); }
+.pix small { display: block; color: #7f8ea3; margin-top: 12px; font-size: 14px; }
+
+footer { background: var(--claro); color: var(--tinta); padding: 46px 0 50px; }
+footer .envolve { display: flex; justify-content: space-between; align-items: flex-end; gap: 30px; flex-wrap: wrap; }
+footer .marca b { color: var(--tinta); }
+footer .marca small { color: #5b6b80; }
+footer p { margin: 12px 0 0; color: #5b6b80; font-size: 14px; }
+footer .direita { text-align: right; font-size: 14px; color: #5b6b80; }
+footer .direita a { color: var(--tinta); }
+
+@media (max-width: 1100px) {
+  .palco { grid-template-columns: 260px 1fr; }
+  .tabela-cotas { display: none; }
+}
+@media (max-width: 900px) {
+  .palco { grid-template-columns: 1fr; align-content: center; gap: 18px; padding: 80px 22px 30px; }
+  .etapa h2 { min-height: 0; }
+  .etapa p { min-height: 0; font-size: 15px; }
+  .envolve { padding: 0 22px; }
+  header nav { display: none; }
+  .abertura .envolve, .cena .envolve, .cena.inverte .envolve, .doacao .envolve { grid-template-columns: 1fr; }
+  .cena.inverte .texto { order: 0; }
+  .folha img { width: 100%; transform: none; }
+  .colunas { grid-template-columns: 1fr 1fr; }
+  .colunas a:nth-child(2) { border-right: none; }
+  .colunas a { border-bottom: 1px solid var(--linha); }
+  footer .direita { text-align: left; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="envolve">
+    <a class="marca" href="#"><img src="img/logo.png" alt=""><span><b>Baloneamento</b><small>Balões de inspeção</small></span></a>
+    <nav><a href="#como">Como funciona</a><a href="#comecar">Baixar</a><a href="#contribuir">Contribuir</a></nav>
+    <a class="botao vazado contorno" href="https://github.com/bfukahori/baloneamento">Ver no GitHub</a>
+  </div>
+</header>
+
+<section class="abertura">
+  <div class="envolve">
+    <div>
+      <h1>Cada cota,<br>um número.</h1>
+      <p>Programa gratuito para numerar as cotas de desenhos técnicos com balões de inspeção — e sair com a lista de características pronta para medir.</p>
+      <div class="acoes">
+        <a class="botao cheio" href="https://github.com/bfukahori/baloneamento/releases/latest">Baixar para Windows</a>
+        <a class="botao vazado" href="#como">Ver como funciona</a>
+      </div>
+      <div class="formatos">Abre PDF, DWG, DXF e imagem · em português · código aberto</div>
+    </div>
+    <div class="folha"><img src="img/folha-baloneada.png" alt="Desenho técnico com as cotas numeradas por balões"></div>
+  </div>
+</section>
+
+<section class="roteiro" id="roteiro">
+  <div class="palco" id="como">
+    <div class="etapa">
+      <div class="rotulo">Como funciona · <span id="etapa-rotulo">1 de 4</span></div>
+      <h2 id="etapa-titulo">Abra o desenho.</h2>
+      <p id="etapa-texto">PDF com várias folhas, DWG, DXF ou imagem. O desenho do cliente abre como está.</p>
+      <div class="contador" id="etapa-contador"></div>
+      <div class="trilho"><div id="etapa-barra"></div></div>
+    </div>
+    <div class="folha-quadro" id="folha-quadro">
+      <svg id="folha-svg" viewBox="0 0 841.89 595.28" role="img" aria-label="Desenho técnico recebendo balões numerados">
+        <image href="img/folha-limpa.png" x="0" y="0" width="841.89" height="595.28"/>
+        <g id="folha-baloes"></g>
+      </svg>
+      <div class="selos" id="selos"><span>PDF</span><span>JPEG</span><span>DXF</span><span>DWG</span><span>Excel</span></div>
+    </div>
+    <div class="tabela-cotas">
+      <div class="rotulo">Tabela de cotas</div>
+      <table><thead><tr><th>Nº</th><th>Cota</th><th>Mín</th><th>Máx</th></tr></thead><tbody id="tabela-corpo"></tbody></table>
+    </div>
+  </div>
+</section>
+
+<section class="cena">
+  <div class="envolve">
+    <div class="texto">
+      <div class="rotulo">Editar</div>
+      <h2>Do seu jeito.</h2>
+      <p>Forma, cor, ponta, comprimento e largura da seta — para um balão, para vários ou para todos. A prévia mostra antes de aplicar.</p>
+    </div>
+    <div class="quadro"><img src="img/cena-editar.png" alt="Aba Editar com prévia do estilo do balão"></div>
+  </div>
+</section>
+
+<section class="cena inverte">
+  <div class="envolve">
+    <div class="texto">
+      <div class="rotulo">Salvar</div>
+      <h2>Sai pronto.</h2>
+      <p>PDF vetorial, imagem, DXF ou DWG com os balões — ou a lista de cotas em Excel, com colunas de medição e resultado OK/NOK.</p>
+    </div>
+    <div class="quadro"><img src="img/salvar-como-escuro.png" alt="Janela Salvar como com os formatos disponíveis"></div>
+  </div>
+</section>
+
+<section class="fecho" id="comecar">
+  <div class="envolve">
+    <h2>Menos tempo balonando.</h2>
+    <p>Instale em um minuto, sem senha de administrador. Windows 10 ou 11.</p>
+    <div class="colunas">
+      <a href="https://github.com/bfukahori/baloneamento/releases/latest"><h3>Baixar <span>→</span></h3><p>Instalador para Windows ou versão portátil, sem instalar.</p></a>
+      <a href="https://github.com/bfukahori/baloneamento/raw/main/exemplo/placa-exemplo.pdf"><h3>Testar <span>→</span></h3><p>Um desenho de exemplo com cotas para experimentar.</p></a>
+      <a href="https://github.com/bfukahori/baloneamento"><h3>Código <span>→</span></h3><p>Aberto, sob a licença AGPL-3.0. Sugestões são bem-vindas.</p></a>
+      <a href="#contribuir"><h3>Contribuir <span>→</span></h3><p>Gostou? Ajude com qualquer valor pelo PIX.</p></a>
+    </div>
+  </div>
+</section>
+
+<section class="doacao" id="contribuir">
+  <div class="envolve">
+    <div>
+      <h2>Grátis.<br>Sempre.</h2>
+      <p>Se o Baloneamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href="https://github.com/bfukahori/baloneamento/issues">Issues</a>.</p>
+    </div>
+    <div class="pix">
+      <div class="rotulo">PIX · chave aleatória</div>
+      <div class="chave"><code id="chave">cbf16329-635f-4715-8f72-00ebeb0f65e2</code><button id="copiar" type="button">Copiar</button></div>
+      <small>Cole a chave na área PIX do app do seu banco. Sem taxa, direto para o autor.</small>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="envolve">
+    <div>
+      <a class="marca" href="#"><img src="img/logo.png" alt=""><span><b>Baloneamento</b><small>Balões de inspeção</small></span></a>
+      <p>Numere, meça e entregue.</p>
+    </div>
+    <div class="direita">
+      Feito por Bruno Fukahori · <a href="https://github.com/bfukahori/baloneamento/blob/main/LICENSE">AGPL-3.0</a><br>
+      <a href="https://github.com/bfukahori/baloneamento/blob/main/AVISOS-DE-TERCEIROS.md">Componentes de terceiros</a> · logo feito com auxílio de IA
+    </div>
+  </div>
+</footer>
+
+<script src="js/animacao-dados.js"></script>
+<script src="js/animacao.js"></script>
+<script>
+document.getElementById("copiar").addEventListener("click", function () {
+  var chave = document.getElementById("chave").textContent.trim(), botao = this;
+  function pronto() { botao.textContent = "Copiado"; setTimeout(function () { botao.textContent = "Copiar"; }, 2000); }
+  if (navigator.clipboard) navigator.clipboard.writeText(chave).then(pronto, pronto);
+  else { var t = document.createElement("textarea"); t.value = chave; document.body.appendChild(t); t.select();
+         try { document.execCommand("copy"); } catch (e) {} document.body.removeChild(t); pronto(); }
+});
+</script>
+</body>
+</html>
