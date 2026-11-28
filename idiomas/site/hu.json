@@ -1,5 +1,5 @@
 {
- "Baloneamento — balões de inspeção em desenhos técnicos": "Baloneamento — ellenőrzési ballonok műszaki rajzokon",
+ "Baloneamento — balões de inspeção em desenhos técnicos": "Ballonozás — ellenőrzési ballonok műszaki rajzokon",
  "Programa gratuito para numerar as cotas de desenhos técnicos (PDF, DWG, DXF) com balões de inspeção e sair com a lista de características pronta para medir.": "Ingyenes program a műszaki rajzok (PDF, DWG, DXF) méreteinek ellenőrzési ballonokkal való számozásához, mérésre kész jellemzőlistával.",
  "Cada cota, um número. Programa gratuito de baloneamento para Windows.": "Minden méretnek egy szám. Ingyenes ballonozó program Windowsra.",
  "Balões de inspeção": "Ellenőrzési ballonok",
@@ -37,7 +37,7 @@
  "Código": "Forráskód",
  "Código aberto no GitHub. Sugestões são bem-vindas.": "Nyílt forráskód a GitHubon. A javaslatokat szívesen fogadjuk.",
  "Grátis.<br>Sempre.": "Ingyenes.<br>Mindig.",
- "Se o Baloneamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "Ha a Baloneamento időt takarít meg Önnek, bármekkora összeg segít a program fenntartásában és fejlesztésében. Hibát jelezni vagy ötletet javasolni is lehet az <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a> oldalon.",
+ "Se o Baloneamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "Ha a Ballonozás időt takarít meg Önnek, bármekkora összeg segít a program fenntartásában és fejlesztésében. Hibát jelezni vagy ötletet javasolni is lehet az <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a> oldalon.",
  "Numere, meça e entregue.": "Számozza, mérje, adja át.",
  "Feito por Bruno Fukahori": "Készítette: Bruno Fukahori",
  "Componentes de terceiros": "Harmadik féltől származó összetevők",
@@ -54,5 +54,6 @@
  "Balão {i} de {n}": "Ballon: {i} / {n}",
  "Gostou? Ajude com qualquer valor pelo GitHub Sponsors.": "Tetszik? Támogassa tetszőleges összeggel a GitHub Sponsors oldalon.",
  "Apoiar no GitHub Sponsors": "Támogatás a GitHubon",
- "Cartão de crédito, de qualquer país. Uma vez só ou todo mês.": "Bankkártya, bármely országból. Egyszeri vagy havi támogatás."
+ "Cartão de crédito, de qualquer país. Uma vez só ou todo mês.": "Bankkártya, bármely országból. Egyszeri vagy havi támogatás.",
+ "Baloneamento": "Ballonozás"
 }

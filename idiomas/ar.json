@@ -46,7 +46,7 @@
  "LibreDWG não conseguiu converter:": "تعذّر على LibreDWG التحويل:",
  "Para abrir DWG falta o conversor (pasta LibreDWG ao lado do programa ou o CADCraft).\nPDF, DXF e imagens funcionam sem ele.": "لفتح DWG يلزم المحوّل (مجلد LibreDWG بجانب البرنامج أو CADCraft).\nتعمل ملفات PDF و DXF والصور بدونه.",
  "Salvar em DWG precisa do CADCraft. Sem ele, salve em DXF (o AutoCAD abre normalmente).": "الحفظ بصيغة DWG يتطلب CADCraft. بدونه احفظ بصيغة DXF (يفتحه AutoCAD بشكل طبيعي).",
- "RELATÓRIO DE CARACTERÍSTICAS (BALONEAMENTO)": "تقرير الخصائص (BALONEAMENTO)",
+ "RELATÓRIO DE CARACTERÍSTICAS (BALONEAMENTO)": "تقرير الخصائص (ترقيم البالونات)",
  "Desenho: {nome}": "الرسم: {nome}",
  "Data: {data}": "التاريخ: {data}",
  "Inspetor:": "المفتش:",
@@ -333,7 +333,8 @@
  "BALÃO {n}": "البالون {n}",
  "Clique no vazio para pôr o balão {n}{aviso}  ·  clique num balão para selecionar  ·  arraste no vazio para selecionar vários  ·  roda = zoom": "انقر في مكان فارغ لوضع البالون {n}{aviso}  ·  انقر على بالون لتحديده  ·  اسحب في مكان فارغ لتحديد عدة بالونات  ·  العجلة = تكبير/تصغير",
  "Criar atalho na Área de Trabalho": "إنشاء اختصار على سطح المكتب",
- "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "إضافة «ترقيم البالونات باستخدام Baloneamento» إلى قائمة الزر الأيمن لملفات PDF و DWG و DXF",
- "Balonear com o Baloneamento": "ترقيم البالونات باستخدام Baloneamento",
- "Abrir o Baloneamento agora": "فتح Baloneamento الآن"
+ "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "إضافة «فتح باستخدام ترقيم البالونات» إلى قائمة الزر الأيمن لملفات PDF و DWG و DXF",
+ "Balonear com o Baloneamento": "فتح باستخدام ترقيم البالونات",
+ "Abrir o Baloneamento agora": "فتح ترقيم البالونات الآن",
+ "Baloneamento": "ترقيم البالونات"
 }

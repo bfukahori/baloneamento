@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Baloneamento — तकनीकी ड्रॉइंग पर निरीक्षण बैलून</title>
+<title>बैलूनिंग — तकनीकी ड्रॉइंग पर निरीक्षण बैलून</title>
 <meta name="description" content="तकनीकी ड्रॉइंग (PDF, DWG, DXF) के डाइमेंशन को निरीक्षण बैलून से नंबर देने और मापने के लिए तैयार विशेषता सूची पाने का मुफ़्त प्रोग्राम।">
-<meta property="og:title" content="Baloneamento">
+<meta property="og:title" content="बैलूनिंग">
 <meta property="og:description" content="हर डाइमेंशन, एक नंबर। Windows के लिए मुफ़्त बैलूनिंग प्रोग्राम।">
 <meta property="og:image" content="https://bfukahori.github.io/baloneamento/img/folha-baloneada.png">
 <link rel="alternate" hreflang="pt-BR" href="https://bfukahori.github.io/baloneamento/">
@@ -192,6 +192,8 @@ footer .direita a { color: var(--tinta); }
   .envolve { padding: 0 22px; }
   header nav { display: none; }
   header .contorno { display: none; }
+  header .marca { min-width: 0; }
+  header .marca b { font-size: 20px; overflow-wrap: anywhere; }  /* nomes compridos em alguns idiomas */
   .idioma { margin-left: auto; }
   .idioma .nome { display: none; }
   .idioma .cod { display: inline; }
@@ -210,7 +212,7 @@ footer .direita a { color: var(--tinta); }
 
 <header>
   <div class="envolve">
-    <a class="marca" href="#"><img src="../img/logo.png" alt=""><span><b>Baloneamento</b><small>निरीक्षण बैलून</small></span></a>
+    <a class="marca" href="#"><img src="../img/logo.png" alt=""><span><b>बैलूनिंग</b><small>निरीक्षण बैलून</small></span></a>
     <nav><a href="#como">यह कैसे काम करता है</a><a href="#comecar">डाउनलोड</a><a href="#contribuir">योगदान दें</a></nav>
     <a class="botao vazado contorno" href="https://github.com/bfukahori/baloneamento">GitHub पर देखें</a>
     <details class="idioma"><summary aria-label="भाषा"><span class="cod">HI</span><span class="nome">हिन्दी</span></summary><div class="lista"><a href="../" hreflang="pt-BR" lang="pt-BR" data-idioma="pt">Português</a><a href="../en/" hreflang="en" lang="en" data-idioma="en">English</a><a href="../es/" hreflang="es" lang="es" data-idioma="es">Español</a><a href="../de/" hreflang="de" lang="de" data-idioma="de">Deutsch</a><a href="../fr/" hreflang="fr" lang="fr" data-idioma="fr">Français</a><a href="../it/" hreflang="it" lang="it" data-idioma="it">Italiano</a><a href="../nl/" hreflang="nl" lang="nl" data-idioma="nl">Nederlands</a><a href="../pl/" hreflang="pl" lang="pl" data-idioma="pl">Polski</a><a href="../cs/" hreflang="cs" lang="cs" data-idioma="cs">Čeština</a><a href="../sk/" hreflang="sk" lang="sk" data-idioma="sk">Slovenčina</a><a href="../ro/" hreflang="ro" lang="ro" data-idioma="ro">Română</a><a href="../hu/" hreflang="hu" lang="hu" data-idioma="hu">Magyar</a><a href="../sv/" hreflang="sv" lang="sv" data-idioma="sv">Svenska</a><a href="../fi/" hreflang="fi" lang="fi" data-idioma="fi">Suomi</a><a href="../el/" hreflang="el" lang="el" data-idioma="el">Ελληνικά</a><a href="../ru/" hreflang="ru" lang="ru" data-idioma="ru">Русский</a><a href="../uk/" hreflang="uk" lang="uk" data-idioma="uk">Українська</a><a href="../tr/" hreflang="tr" lang="tr" data-idioma="tr">Türkçe</a><a href="../ar/" hreflang="ar" lang="ar" data-idioma="ar">العربية</a><a href="../hi/" hreflang="hi" lang="hi" class="atual" data-idioma="hi">हिन्दी</a><a href="../th/" hreflang="th" lang="th" data-idioma="th">ไทย</a><a href="../vi/" hreflang="vi" lang="vi" data-idioma="vi">Tiếng Việt</a><a href="../id/" hreflang="id" lang="id" data-idioma="id">Bahasa Indonesia</a><a href="../zh/" hreflang="zh-Hans" lang="zh-Hans" data-idioma="zh">简体中文</a><a href="../ja/" hreflang="ja" lang="ja" data-idioma="ja">日本語</a><a href="../ko/" hreflang="ko" lang="ko" data-idioma="ko">한국어</a></div></details>
@@ -294,7 +296,7 @@ footer .direita a { color: var(--tinta); }
   <div class="envolve">
     <div>
       <h2>मुफ़्त।<br>हमेशा।</h2>
-      <p>अगर Baloneamento आपका समय बचाता है, तो कोई भी राशि प्रोग्राम को बनाए रखने और बेहतर करने में मदद करती है। आप <a href="https://github.com/bfukahori/baloneamento/issues">Issues</a> में किसी त्रुटि की सूचना या कोई सुझाव भी दे सकते हैं।</p>
+      <p>अगर बैलूनिंग आपका समय बचाता है, तो कोई भी राशि प्रोग्राम को बनाए रखने और बेहतर करने में मदद करती है। आप <a href="https://github.com/bfukahori/baloneamento/issues">Issues</a> में किसी त्रुटि की सूचना या कोई सुझाव भी दे सकते हैं।</p>
     </div>
   </div>
 </section>
@@ -302,7 +304,7 @@ footer .direita a { color: var(--tinta); }
 <footer>
   <div class="envolve">
     <div>
-      <a class="marca" href="#"><img src="../img/logo.png" alt=""><span><b>Baloneamento</b><small>निरीक्षण बैलून</small></span></a>
+      <a class="marca" href="#"><img src="../img/logo.png" alt=""><span><b>बैलूनिंग</b><small>निरीक्षण बैलून</small></span></a>
       <p>नंबर दें, मापें और सौंपें।</p>
     </div>
     <div class="direita">

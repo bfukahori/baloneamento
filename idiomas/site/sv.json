@@ -1,5 +1,5 @@
 {
- "Baloneamento — balões de inspeção em desenhos técnicos": "Baloneamento — inspektionsballonger på tekniska ritningar",
+ "Baloneamento — balões de inspeção em desenhos técnicos": "Ballongmärkning — inspektionsballonger på tekniska ritningar",
  "Programa gratuito para numerar as cotas de desenhos técnicos (PDF, DWG, DXF) com balões de inspeção e sair com a lista de características pronta para medir.": "Gratisprogram som numrerar måtten på tekniska ritningar (PDF, DWG, DXF) med inspektionsballonger och ger en egenskapslista klar för mätning.",
  "Cada cota, um número. Programa gratuito de baloneamento para Windows.": "Varje mått, ett nummer. Gratis program för ballongmärkning för Windows.",
  "Balões de inspeção": "Inspektionsballonger",
@@ -37,7 +37,7 @@
  "Código": "Källkod",
  "Código aberto no GitHub. Sugestões são bem-vindas.": "Öppen källkod på GitHub. Förslag välkomnas.",
  "Grátis.<br>Sempre.": "Gratis.<br>Alltid.",
- "Se o Baloneamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "Om Baloneamento sparar tid åt dig hjälper varje belopp till att underhålla och förbättra programmet. Du kan också rapportera ett fel eller föreslå en idé under <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.",
+ "Se o Baloneamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "Om Ballongmärkning sparar tid åt dig hjälper varje belopp till att underhålla och förbättra programmet. Du kan också rapportera ett fel eller föreslå en idé under <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.",
  "Numere, meça e entregue.": "Numrera, mät och leverera.",
  "Feito por Bruno Fukahori": "Skapat av Bruno Fukahori",
  "Componentes de terceiros": "Tredjepartskomponenter",
@@ -54,5 +54,6 @@
  "Balão {i} de {n}": "Ballong {i} av {n}",
  "Gostou? Ajude com qualquer valor pelo GitHub Sponsors.": "Gillar du det? Stöd det med valfritt belopp via GitHub Sponsors.",
  "Apoiar no GitHub Sponsors": "Sponsra på GitHub",
- "Cartão de crédito, de qualquer país. Uma vez só ou todo mês.": "Kreditkort, från alla länder. En gång eller varje månad."
+ "Cartão de crédito, de qualquer país. Uma vez só ou todo mês.": "Kreditkort, från alla länder. En gång eller varje månad.",
+ "Baloneamento": "Ballongmärkning"
 }

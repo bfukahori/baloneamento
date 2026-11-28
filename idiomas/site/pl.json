@@ -1,5 +1,5 @@
 {
- "Baloneamento — balões de inspeção em desenhos técnicos": "Baloneamento — balony kontrolne na rysunkach technicznych",
+ "Baloneamento — balões de inspeção em desenhos técnicos": "Balonowanie — balony kontrolne na rysunkach technicznych",
  "Programa gratuito para numerar as cotas de desenhos técnicos (PDF, DWG, DXF) com balões de inspeção e sair com a lista de características pronta para medir.": "Darmowy program do numerowania wymiarów na rysunkach technicznych (PDF, DWG, DXF) balonami kontrolnymi, który tworzy listę charakterystyk gotową do pomiaru.",
  "Cada cota, um número. Programa gratuito de baloneamento para Windows.": "Każdy wymiar ma swój numer. Darmowy program do balonowania rysunków dla Windows.",
  "Balões de inspeção": "Balony kontrolne",
@@ -37,7 +37,7 @@
  "Código": "Kod",
  "Código aberto no GitHub. Sugestões são bem-vindas.": "Otwarty kod na GitHub. Sugestie mile widziane.",
  "Grátis.<br>Sempre.": "Za darmo.<br>Zawsze.",
- "Se o Baloneamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "Jeśli Baloneamento oszczędza Twój czas, każda kwota pomaga utrzymać i rozwijać program. Możesz też zgłosić błąd lub zaproponować pomysł w <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.",
+ "Se o Baloneamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "Jeśli Balonowanie oszczędza Twój czas, każda kwota pomaga utrzymać i rozwijać program. Możesz też zgłosić błąd lub zaproponować pomysł w <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.",
  "Numere, meça e entregue.": "Numeruj, mierz i oddawaj.",
  "Feito por Bruno Fukahori": "Autor: Bruno Fukahori",
  "Componentes de terceiros": "Komponenty firm trzecich",
@@ -54,5 +54,6 @@
  "Balão {i} de {n}": "Balon {i} z {n}",
  "Gostou? Ajude com qualquer valor pelo GitHub Sponsors.": "Podoba się? Wesprzyj dowolną kwotą przez GitHub Sponsors.",
  "Apoiar no GitHub Sponsors": "Wesprzyj na GitHub",
- "Cartão de crédito, de qualquer país. Uma vez só ou todo mês.": "Karta kredytowa, z dowolnego kraju. Jednorazowo lub co miesiąc."
+ "Cartão de crédito, de qualquer país. Uma vez só ou todo mês.": "Karta kredytowa, z dowolnego kraju. Jednorazowo lub co miesiąc.",
+ "Baloneamento": "Balonowanie"
 }

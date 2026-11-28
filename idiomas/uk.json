@@ -46,7 +46,7 @@
  "LibreDWG não conseguiu converter:": "LibreDWG не вдалося перетворити файл:",
  "Para abrir DWG falta o conversor (pasta LibreDWG ao lado do programa ou o CADCraft).\nPDF, DXF e imagens funcionam sem ele.": "Для відкриття DWG потрібен конвертер (папка LibreDWG поруч із програмою або CADCraft).\nPDF, DXF і зображення працюють без нього.",
  "Salvar em DWG precisa do CADCraft. Sem ele, salve em DXF (o AutoCAD abre normalmente).": "Для збереження в DWG потрібен CADCraft. Без нього збережіть у DXF (AutoCAD відкриє його без проблем).",
- "RELATÓRIO DE CARACTERÍSTICAS (BALONEAMENTO)": "ПЕРЕЛІК ХАРАКТЕРИСТИК (BALONEAMENTO)",
+ "RELATÓRIO DE CARACTERÍSTICAS (BALONEAMENTO)": "ПЕРЕЛІК ХАРАКТЕРИСТИК (НУМЕРАЦІЯ ВИНОСОК)",
  "Desenho: {nome}": "Креслення: {nome}",
  "Data: {data}": "Дата: {data}",
  "Inspetor:": "Контролер:",
@@ -333,7 +333,8 @@
  "BALÃO {n}": "ВИНОСКА {n}",
  "Clique no vazio para pôr o balão {n}{aviso}  ·  clique num balão para selecionar  ·  arraste no vazio para selecionar vários  ·  roda = zoom": "Клацніть на порожньому місці, щоб поставити виноску {n}{aviso}  ·  клацніть на виносці, щоб вибрати  ·  перетягніть на порожньому місці, щоб вибрати кілька  ·  коліщатко = масштаб",
  "Criar atalho na Área de Trabalho": "Створити ярлик на робочому столі",
- "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "Додати «Розставити виноски в Baloneamento» до контекстного меню PDF, DWG і DXF",
- "Balonear com o Baloneamento": "Розставити виноски в Baloneamento",
- "Abrir o Baloneamento agora": "Відкрити Baloneamento зараз"
+ "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "Додати «Відкрити в Нумерація виносок» до контекстного меню PDF, DWG і DXF",
+ "Balonear com o Baloneamento": "Відкрити в «Нумерація виносок»",
+ "Abrir o Baloneamento agora": "Запустити «Нумерація виносок» зараз",
+ "Baloneamento": "Нумерація виносок"
 }

@@ -1,5 +1,5 @@
 {
- "Baloneamento — balões de inspeção em desenhos técnicos": "Baloneamento — tarkastuspallot teknisiin piirustuksiin",
+ "Baloneamento — balões de inspeção em desenhos técnicos": "Pallotus — tarkastuspallot teknisiin piirustuksiin",
  "Programa gratuito para numerar as cotas de desenhos técnicos (PDF, DWG, DXF) com balões de inspeção e sair com a lista de características pronta para medir.": "Ilmainen ohjelma, joka numeroi teknisten piirustusten (PDF, DWG, DXF) mitat tarkastuspalloilla ja antaa mittausvalmiin ominaisuusluettelon.",
  "Cada cota, um número. Programa gratuito de baloneamento para Windows.": "Jokaiselle mitalle numero. Ilmainen pallotusohjelma Windowsille.",
  "Balões de inspeção": "Tarkastuspallot",
@@ -37,7 +37,7 @@
  "Código": "Lähdekoodi",
  "Código aberto no GitHub. Sugestões são bem-vindas.": "Avoin lähdekoodi GitHubissa. Ehdotukset ovat tervetulleita.",
  "Grátis.<br>Sempre.": "Ilmainen.<br>Aina.",
- "Se o Baloneamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "Jos Baloneamento säästää aikaasi, mikä tahansa summa auttaa ylläpitämään ja kehittämään ohjelmaa. Voit myös ilmoittaa virheestä tai ehdottaa ideaa kohdassa <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.",
+ "Se o Baloneamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "Jos Pallotus säästää aikaasi, mikä tahansa summa auttaa ylläpitämään ja kehittämään ohjelmaa. Voit myös ilmoittaa virheestä tai ehdottaa ideaa kohdassa <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.",
  "Numere, meça e entregue.": "Numeroi, mittaa ja toimita.",
  "Feito por Bruno Fukahori": "Tekijä: Bruno Fukahori",
  "Componentes de terceiros": "Kolmansien osapuolten komponentit",
@@ -54,5 +54,6 @@
  "Balão {i} de {n}": "Pallo {i} / {n}",
  "Gostou? Ajude com qualquer valor pelo GitHub Sponsors.": "Pidätkö ohjelmasta? Tue sitä haluamallasi summalla GitHub Sponsorsissa.",
  "Apoiar no GitHub Sponsors": "Tue GitHubissa",
- "Cartão de crédito, de qualquer país. Uma vez só ou todo mês.": "Luottokortti, mistä maasta tahansa. Kerran tai kuukausittain."
+ "Cartão de crédito, de qualquer país. Uma vez só ou todo mês.": "Luottokortti, mistä maasta tahansa. Kerran tai kuukausittain.",
+ "Baloneamento": "Pallotus"
 }

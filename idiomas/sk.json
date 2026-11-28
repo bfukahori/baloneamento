@@ -46,7 +46,7 @@
  "LibreDWG não conseguiu converter:": "LibreDWG nedokázal previesť:",
  "Para abrir DWG falta o conversor (pasta LibreDWG ao lado do programa ou o CADCraft).\nPDF, DXF e imagens funcionam sem ele.": "Na otvorenie DWG chýba prevodník (priečinok LibreDWG vedľa programu alebo CADCraft).\nPDF, DXF a obrázky fungujú aj bez neho.",
  "Salvar em DWG precisa do CADCraft. Sem ele, salve em DXF (o AutoCAD abre normalmente).": "Uloženie do DWG vyžaduje CADCraft. Bez neho uložte do DXF (AutoCAD ho normálne otvorí).",
- "RELATÓRIO DE CARACTERÍSTICAS (BALONEAMENTO)": "PROTOKOL ZNAKOV (BALONEAMENTO)",
+ "RELATÓRIO DE CARACTERÍSTICAS (BALONEAMENTO)": "PROTOKOL ZNAKOV (BALÓNIKOVANIE)",
  "Desenho: {nome}": "Výkres: {nome}",
  "Data: {data}": "Dátum: {data}",
  "Inspetor:": "Kontrolór:",
@@ -333,7 +333,8 @@
  "BALÃO {n}": "BALÓNIK {n}",
  "Clique no vazio para pôr o balão {n}{aviso}  ·  clique num balão para selecionar  ·  arraste no vazio para selecionar vários  ·  roda = zoom": "Kliknite do prázdna na vloženie balónika {n}{aviso}  ·  kliknite na balónik na výber  ·  ťahaním v prázdne vyberiete viac  ·  koliesko = zoom",
  "Criar atalho na Área de Trabalho": "Vytvoriť zástupcu na pracovnej ploche",
- "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "Pridať „Balónikovať v Baloneamento“ do ponuky pravého tlačidla pre PDF, DWG a DXF",
- "Balonear com o Baloneamento": "Balónikovať v Baloneamento",
- "Abrir o Baloneamento agora": "Spustiť Baloneamento teraz"
+ "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "Pridať „Otvoriť v programe Balónikovanie“ do ponuky pravého tlačidla pre PDF, DWG a DXF",
+ "Balonear com o Baloneamento": "Otvoriť v programe Balónikovanie",
+ "Abrir o Baloneamento agora": "Spustiť Balónikovanie teraz",
+ "Baloneamento": "Balónikovanie"
 }

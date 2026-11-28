@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{t:Baloneamento — balões de inspeção em desenhos técnicos}}</title>
 <meta name="description" content="{{t:Programa gratuito para numerar as cotas de desenhos técnicos (PDF, DWG, DXF) com balões de inspeção e sair com a lista de características pronta para medir.}}">
-<meta property="og:title" content="Baloneamento">
+<meta property="og:title" content="{{t:Baloneamento}}">
 <meta property="og:description" content="{{t:Cada cota, um número. Programa gratuito de baloneamento para Windows.}}">
 <meta property="og:image" content="https://bfukahori.github.io/baloneamento/img/folha-baloneada.png">
 {{alternativas}}
@@ -165,6 +165,8 @@ footer .direita a { color: var(--tinta); }
   .envolve { padding: 0 22px; }
   header nav { display: none; }
   header .contorno { display: none; }
+  header .marca { min-width: 0; }
+  header .marca b { font-size: 20px; overflow-wrap: anywhere; }  /* nomes compridos em alguns idiomas */
   .idioma { margin-left: auto; }
   .idioma .nome { display: none; }
   .idioma .cod { display: inline; }
@@ -183,7 +185,7 @@ footer .direita a { color: var(--tinta); }
 
 <header>
   <div class="envolve">
-    <a class="marca" href="#"><img src="img/logo.png" alt=""><span><b>Baloneamento</b><small>{{t:Balões de inspeção}}</small></span></a>
+    <a class="marca" href="#"><img src="img/logo.png" alt=""><span><b>{{t:Baloneamento}}</b><small>{{t:Balões de inspeção}}</small></span></a>
     <nav><a href="#como">{{t:Como funciona}}</a><a href="#comecar">{{t:Baixar}}</a><a href="#contribuir">{{t:Contribuir}}</a></nav>
     <a class="botao vazado contorno" href="https://github.com/bfukahori/baloneamento">{{t:Ver no GitHub}}</a>
     {{seletor}}
@@ -278,7 +280,7 @@ footer .direita a { color: var(--tinta); }
 <footer>
   <div class="envolve">
     <div>
-      <a class="marca" href="#"><img src="img/logo.png" alt=""><span><b>Baloneamento</b><small>{{t:Balões de inspeção}}</small></span></a>
+      <a class="marca" href="#"><img src="img/logo.png" alt=""><span><b>{{t:Baloneamento}}</b><small>{{t:Balões de inspeção}}</small></span></a>
       <p>{{t:Numere, meça e entregue.}}</p>
     </div>
     <div class="direita">

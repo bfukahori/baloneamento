@@ -1,5 +1,5 @@
 {
- "Baloneamento — balões de inspeção em desenhos técnicos": "Baloneamento — 기술 도면용 검사 벌룬",
+ "Baloneamento — balões de inspeção em desenhos técnicos": "벌루닝 — 기술 도면용 검사 벌룬",
  "Programa gratuito para numerar as cotas de desenhos técnicos (PDF, DWG, DXF) com balões de inspeção e sair com a lista de características pronta para medir.": "기술 도면(PDF, DWG, DXF)의 치수에 검사 벌룬으로 번호를 매기고, 바로 측정할 수 있는 특성 목록을 만들어 주는 무료 프로그램.",
  "Cada cota, um número. Programa gratuito de baloneamento para Windows.": "치수마다 번호 하나. Windows용 무료 벌루닝 프로그램.",
  "Balões de inspeção": "검사 벌룬",
@@ -37,7 +37,7 @@
  "Código": "코드",
  "Código aberto no GitHub. Sugestões são bem-vindas.": "GitHub에 공개된 오픈 소스. 제안을 환영합니다.",
  "Grátis.<br>Sempre.": "무료.<br>언제나.",
- "Se o Baloneamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "Baloneamento가 시간을 절약해 준다면, 어떤 금액이든 프로그램 유지와 개선에 도움이 됩니다. 오류 신고나 아이디어 제안도 <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>에 남겨 주세요.",
+ "Se o Baloneamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "벌루닝이 시간을 절약해 준다면, 어떤 금액이든 프로그램 유지와 개선에 도움이 됩니다. 오류 신고나 아이디어 제안도 <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>에 남겨 주세요.",
  "Numere, meça e entregue.": "번호 매기고, 측정하고, 제출하세요.",
  "Feito por Bruno Fukahori": "제작: Bruno Fukahori",
  "Componentes de terceiros": "타사 구성 요소",
@@ -54,5 +54,6 @@
  "Balão {i} de {n}": "벌룬 {i} / {n}",
  "Gostou? Ajude com qualquer valor pelo GitHub Sponsors.": "마음에 드셨나요? GitHub Sponsors로 원하는 금액만큼 후원해 주세요.",
  "Apoiar no GitHub Sponsors": "GitHub에서 후원하기",
- "Cartão de crédito, de qualquer país. Uma vez só ou todo mês.": "신용카드, 모든 국가에서 가능. 한 번 또는 매월."
+ "Cartão de crédito, de qualquer país. Uma vez só ou todo mês.": "신용카드, 모든 국가에서 가능. 한 번 또는 매월.",
+ "Baloneamento": "벌루닝"
 }

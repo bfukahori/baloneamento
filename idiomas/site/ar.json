@@ -1,5 +1,5 @@
 {
- "Baloneamento — balões de inspeção em desenhos técnicos": "Baloneamento — بالونات الفحص على الرسومات الفنية",
+ "Baloneamento — balões de inspeção em desenhos técnicos": "ترقيم البالونات — بالونات الفحص على الرسومات الفنية",
  "Programa gratuito para numerar as cotas de desenhos técnicos (PDF, DWG, DXF) com balões de inspeção e sair com a lista de características pronta para medir.": "برنامج مجاني لترقيم أبعاد الرسومات الفنية (PDF و DWG و DXF) ببالونات الفحص والحصول على قائمة الخصائص جاهزة للقياس.",
  "Cada cota, um número. Programa gratuito de baloneamento para Windows.": "لكل بُعد رقم. برنامج مجاني لترقيم البالونات على Windows.",
  "Balões de inspeção": "بالونات الفحص",
@@ -37,7 +37,7 @@
  "Código": "الشيفرة",
  "Código aberto no GitHub. Sugestões são bem-vindas.": "شيفرة مفتوحة المصدر على GitHub. الاقتراحات مرحّب بها.",
  "Grátis.<br>Sempre.": "مجاني.<br>دائمًا.",
- "Se o Baloneamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "إذا كان Baloneamento يوفّر وقتك، فأي مبلغ يساعد على صيانة البرنامج وتحسينه. يمكنك أيضًا الإبلاغ عن خطأ أو اقتراح فكرة في <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.",
+ "Se o Baloneamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "إذا كان ترقيم البالونات يوفّر وقتك، فأي مبلغ يساعد على صيانة البرنامج وتحسينه. يمكنك أيضًا الإبلاغ عن خطأ أو اقتراح فكرة في <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.",
  "Numere, meça e entregue.": "رقّم، قِس، وسلّم.",
  "Feito por Bruno Fukahori": "من تطوير Bruno Fukahori",
  "Componentes de terceiros": "مكونات من جهات خارجية",
@@ -54,5 +54,6 @@
  "Balão {i} de {n}": "البالون {i} من {n}",
  "Gostou? Ajude com qualquer valor pelo GitHub Sponsors.": "هل أعجبك؟ ادعمه بأي مبلغ عبر GitHub Sponsors.",
  "Apoiar no GitHub Sponsors": "ادعم على GitHub",
- "Cartão de crédito, de qualquer país. Uma vez só ou todo mês.": "بطاقة ائتمان، من أي دولة. مرة واحدة أو كل شهر."
+ "Cartão de crédito, de qualquer país. Uma vez só ou todo mês.": "بطاقة ائتمان، من أي دولة. مرة واحدة أو كل شهر.",
+ "Baloneamento": "ترقيم البالونات"
 }

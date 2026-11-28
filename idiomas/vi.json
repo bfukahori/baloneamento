@@ -46,7 +46,7 @@
  "LibreDWG não conseguiu converter:": "LibreDWG không chuyển đổi được:",
  "Para abrir DWG falta o conversor (pasta LibreDWG ao lado do programa ou o CADCraft).\nPDF, DXF e imagens funcionam sem ele.": "Để mở DWG cần bộ chuyển đổi (thư mục LibreDWG bên cạnh chương trình hoặc CADCraft).\nPDF, DXF và ảnh vẫn mở được khi không có nó.",
  "Salvar em DWG precisa do CADCraft. Sem ele, salve em DXF (o AutoCAD abre normalmente).": "Lưu sang DWG cần CADCraft. Nếu không có, hãy lưu sang DXF (AutoCAD mở bình thường).",
- "RELATÓRIO DE CARACTERÍSTICAS (BALONEAMENTO)": "BÁO CÁO ĐẶC TÍNH (BALONEAMENTO)",
+ "RELATÓRIO DE CARACTERÍSTICAS (BALONEAMENTO)": "BÁO CÁO ĐẶC TÍNH (ĐÁNH SỐ BÓNG)",
  "Desenho: {nome}": "Bản vẽ: {nome}",
  "Data: {data}": "Ngày: {data}",
  "Inspetor:": "Người kiểm tra:",
@@ -333,7 +333,8 @@
  "BALÃO {n}": "BÓNG {n}",
  "Clique no vazio para pôr o balão {n}{aviso}  ·  clique num balão para selecionar  ·  arraste no vazio para selecionar vários  ·  roda = zoom": "Nhấp chỗ trống để đặt bóng {n}{aviso}  ·  nhấp vào bóng để chọn  ·  kéo ở chỗ trống để chọn nhiều  ·  con lăn = thu phóng",
  "Criar atalho na Área de Trabalho": "Tạo lối tắt trên Màn hình nền",
- "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "Thêm \"Đánh số bóng bằng Baloneamento\" vào menu chuột phải của PDF, DWG và DXF",
- "Balonear com o Baloneamento": "Đánh số bóng bằng Baloneamento",
- "Abrir o Baloneamento agora": "Mở Baloneamento ngay"
+ "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "Thêm \"Mở bằng Đánh số bóng\" vào menu chuột phải của PDF, DWG và DXF",
+ "Balonear com o Baloneamento": "Mở bằng Đánh số bóng",
+ "Abrir o Baloneamento agora": "Mở Đánh số bóng ngay",
+ "Baloneamento": "Đánh số bóng"
 }

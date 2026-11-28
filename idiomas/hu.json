@@ -333,7 +333,8 @@
  "BALÃO {n}": "BALLON {n}",
  "Clique no vazio para pôr o balão {n}{aviso}  ·  clique num balão para selecionar  ·  arraste no vazio para selecionar vários  ·  roda = zoom": "Kattintson üres helyre a ballon elhelyezéséhez: {n}{aviso}  ·  kattintson egy ballonra a kijelöléshez  ·  húzzon üres helyen több kijelöléséhez  ·  görgő = nagyítás",
  "Criar atalho na Área de Trabalho": "Parancsikon létrehozása az asztalon",
- "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "„Ballonozás a Baloneamento programmal” a PDF, DWG és DXF fájlok jobb gombos menüjében",
- "Balonear com o Baloneamento": "Ballonozás a Baloneamento programmal",
- "Abrir o Baloneamento agora": "A Baloneamento indítása most"
+ "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "„Megnyitás a Ballonozás programmal” a PDF, DWG és DXF fájlok jobb gombos menüjében",
+ "Balonear com o Baloneamento": "Megnyitás a Ballonozás programmal",
+ "Abrir o Baloneamento agora": "A Ballonozás indítása most",
+ "Baloneamento": "Ballonozás"
 }

@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Baloneamento — 기술 도면용 검사 벌룬</title>
+<title>벌루닝 — 기술 도면용 검사 벌룬</title>
 <meta name="description" content="기술 도면(PDF, DWG, DXF)의 치수에 검사 벌룬으로 번호를 매기고, 바로 측정할 수 있는 특성 목록을 만들어 주는 무료 프로그램.">
-<meta property="og:title" content="Baloneamento">
+<meta property="og:title" content="벌루닝">
 <meta property="og:description" content="치수마다 번호 하나. Windows용 무료 벌루닝 프로그램.">
 <meta property="og:image" content="https://bfukahori.github.io/baloneamento/img/folha-baloneada.png">
 <link rel="alternate" hreflang="pt-BR" href="https://bfukahori.github.io/baloneamento/">
@@ -192,6 +192,8 @@ footer .direita a { color: var(--tinta); }
   .envolve { padding: 0 22px; }
   header nav { display: none; }
   header .contorno { display: none; }
+  header .marca { min-width: 0; }
+  header .marca b { font-size: 20px; overflow-wrap: anywhere; }  /* nomes compridos em alguns idiomas */
   .idioma { margin-left: auto; }
   .idioma .nome { display: none; }
   .idioma .cod { display: inline; }
@@ -210,7 +212,7 @@ footer .direita a { color: var(--tinta); }
 
 <header>
   <div class="envolve">
-    <a class="marca" href="#"><img src="../img/logo.png" alt=""><span><b>Baloneamento</b><small>검사 벌룬</small></span></a>
+    <a class="marca" href="#"><img src="../img/logo.png" alt=""><span><b>벌루닝</b><small>검사 벌룬</small></span></a>
     <nav><a href="#como">작동 방식</a><a href="#comecar">다운로드</a><a href="#contribuir">기여하기</a></nav>
     <a class="botao vazado contorno" href="https://github.com/bfukahori/baloneamento">GitHub에서 보기</a>
     <details class="idioma"><summary aria-label="언어"><span class="cod">KO</span><span class="nome">한국어</span></summary><div class="lista"><a href="../" hreflang="pt-BR" lang="pt-BR" data-idioma="pt">Português</a><a href="../en/" hreflang="en" lang="en" data-idioma="en">English</a><a href="../es/" hreflang="es" lang="es" data-idioma="es">Español</a><a href="../de/" hreflang="de" lang="de" data-idioma="de">Deutsch</a><a href="../fr/" hreflang="fr" lang="fr" data-idioma="fr">Français</a><a href="../it/" hreflang="it" lang="it" data-idioma="it">Italiano</a><a href="../nl/" hreflang="nl" lang="nl" data-idioma="nl">Nederlands</a><a href="../pl/" hreflang="pl" lang="pl" data-idioma="pl">Polski</a><a href="../cs/" hreflang="cs" lang="cs" data-idioma="cs">Čeština</a><a href="../sk/" hreflang="sk" lang="sk" data-idioma="sk">Slovenčina</a><a href="../ro/" hreflang="ro" lang="ro" data-idioma="ro">Română</a><a href="../hu/" hreflang="hu" lang="hu" data-idioma="hu">Magyar</a><a href="../sv/" hreflang="sv" lang="sv" data-idioma="sv">Svenska</a><a href="../fi/" hreflang="fi" lang="fi" data-idioma="fi">Suomi</a><a href="../el/" hreflang="el" lang="el" data-idioma="el">Ελληνικά</a><a href="../ru/" hreflang="ru" lang="ru" data-idioma="ru">Русский</a><a href="../uk/" hreflang="uk" lang="uk" data-idioma="uk">Українська</a><a href="../tr/" hreflang="tr" lang="tr" data-idioma="tr">Türkçe</a><a href="../ar/" hreflang="ar" lang="ar" data-idioma="ar">العربية</a><a href="../hi/" hreflang="hi" lang="hi" data-idioma="hi">हिन्दी</a><a href="../th/" hreflang="th" lang="th" data-idioma="th">ไทย</a><a href="../vi/" hreflang="vi" lang="vi" data-idioma="vi">Tiếng Việt</a><a href="../id/" hreflang="id" lang="id" data-idioma="id">Bahasa Indonesia</a><a href="../zh/" hreflang="zh-Hans" lang="zh-Hans" data-idioma="zh">简体中文</a><a href="../ja/" hreflang="ja" lang="ja" data-idioma="ja">日本語</a><a href="../ko/" hreflang="ko" lang="ko" class="atual" data-idioma="ko">한국어</a></div></details>
@@ -294,7 +296,7 @@ footer .direita a { color: var(--tinta); }
   <div class="envolve">
     <div>
       <h2>무료.<br>언제나.</h2>
-      <p>Baloneamento가 시간을 절약해 준다면, 어떤 금액이든 프로그램 유지와 개선에 도움이 됩니다. 오류 신고나 아이디어 제안도 <a href="https://github.com/bfukahori/baloneamento/issues">Issues</a>에 남겨 주세요.</p>
+      <p>벌루닝이 시간을 절약해 준다면, 어떤 금액이든 프로그램 유지와 개선에 도움이 됩니다. 오류 신고나 아이디어 제안도 <a href="https://github.com/bfukahori/baloneamento/issues">Issues</a>에 남겨 주세요.</p>
     </div>
   </div>
 </section>
@@ -302,7 +304,7 @@ footer .direita a { color: var(--tinta); }
 <footer>
   <div class="envolve">
     <div>
-      <a class="marca" href="#"><img src="../img/logo.png" alt=""><span><b>Baloneamento</b><small>검사 벌룬</small></span></a>
+      <a class="marca" href="#"><img src="../img/logo.png" alt=""><span><b>벌루닝</b><small>검사 벌룬</small></span></a>
       <p>번호 매기고, 측정하고, 제출하세요.</p>
     </div>
     <div class="direita">

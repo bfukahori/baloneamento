@@ -1,5 +1,5 @@
 {
- "Baloneamento — balões de inspeção em desenhos técnicos": "Baloneamento — kontrolní balónky na technických výkresech",
+ "Baloneamento — balões de inspeção em desenhos técnicos": "Balónkování — kontrolní balónky na technických výkresech",
  "Programa gratuito para numerar as cotas de desenhos técnicos (PDF, DWG, DXF) com balões de inspeção e sair com a lista de características pronta para medir.": "Bezplatný program pro číslování kót na technických výkresech (PDF, DWG, DXF) kontrolními balónky, jehož výstupem je seznam znaků připravený k měření.",
  "Cada cota, um número. Programa gratuito de baloneamento para Windows.": "Každá kóta, jedno číslo. Bezplatný program pro balónkování výkresů pro Windows.",
  "Balões de inspeção": "Kontrolní balónky",
@@ -37,7 +37,7 @@
  "Código": "Kód",
  "Código aberto no GitHub. Sugestões são bem-vindas.": "Otevřený kód na GitHubu. Návrhy jsou vítány.",
  "Grátis.<br>Sempre.": "Zdarma.<br>Navždy.",
- "Se o Baloneamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "Pokud vám Baloneamento šetří čas, jakákoli částka pomůže program udržovat a vylepšovat. Můžete také nahlásit chybu nebo navrhnout nápad v <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.",
+ "Se o Baloneamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "Pokud vám Balónkování šetří čas, jakákoli částka pomůže program udržovat a vylepšovat. Můžete také nahlásit chybu nebo navrhnout nápad v <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.",
  "Numere, meça e entregue.": "Očíslujte, změřte a odevzdejte.",
  "Feito por Bruno Fukahori": "Vytvořil Bruno Fukahori",
  "Componentes de terceiros": "Komponenty třetích stran",
@@ -54,5 +54,6 @@
  "Balão {i} de {n}": "Balónek {i} z {n}",
  "Gostou? Ajude com qualquer valor pelo GitHub Sponsors.": "Líbí se vám? Podpořte ho libovolnou částkou přes GitHub Sponsors.",
  "Apoiar no GitHub Sponsors": "Podpořit na GitHubu",
- "Cartão de crédito, de qualquer país. Uma vez só ou todo mês.": "Platební karta, z jakékoli země. Jednorázově nebo měsíčně."
+ "Cartão de crédito, de qualquer país. Uma vez só ou todo mês.": "Platební karta, z jakékoli země. Jednorázově nebo měsíčně.",
+ "Baloneamento": "Balónkování"
 }

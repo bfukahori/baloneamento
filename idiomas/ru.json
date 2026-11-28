@@ -46,7 +46,7 @@
  "LibreDWG não conseguiu converter:": "LibreDWG не удалось преобразовать файл:",
  "Para abrir DWG falta o conversor (pasta LibreDWG ao lado do programa ou o CADCraft).\nPDF, DXF e imagens funcionam sem ele.": "Для открытия DWG нужен конвертер (папка LibreDWG рядом с программой или CADCraft).\nPDF, DXF и изображения работают без него.",
  "Salvar em DWG precisa do CADCraft. Sem ele, salve em DXF (o AutoCAD abre normalmente).": "Для сохранения в DWG нужен CADCraft. Без него сохраните в DXF (AutoCAD откроет его без проблем).",
- "RELATÓRIO DE CARACTERÍSTICAS (BALONEAMENTO)": "ПЕРЕЧЕНЬ ХАРАКТЕРИСТИК (BALONEAMENTO)",
+ "RELATÓRIO DE CARACTERÍSTICAS (BALONEAMENTO)": "ПЕРЕЧЕНЬ ХАРАКТЕРИСТИК (НУМЕРАЦИЯ ВЫНОСОК)",
  "Desenho: {nome}": "Чертёж: {nome}",
  "Data: {data}": "Дата: {data}",
  "Inspetor:": "Контролёр:",
@@ -333,7 +333,8 @@
  "BALÃO {n}": "ВЫНОСКА {n}",
  "Clique no vazio para pôr o balão {n}{aviso}  ·  clique num balão para selecionar  ·  arraste no vazio para selecionar vários  ·  roda = zoom": "Щёлкните по пустому месту, чтобы поставить выноску {n}{aviso}  ·  щёлкните по выноске, чтобы выбрать  ·  перетащите по пустому месту, чтобы выбрать несколько  ·  колесо = масштаб",
  "Criar atalho na Área de Trabalho": "Создать ярлык на рабочем столе",
- "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "Добавить «Расставить выноски в Baloneamento» в контекстное меню PDF, DWG и DXF",
- "Balonear com o Baloneamento": "Расставить выноски в Baloneamento",
- "Abrir o Baloneamento agora": "Открыть Baloneamento сейчас"
+ "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "Добавить «Открыть в Нумерация выносок» в контекстное меню PDF, DWG и DXF",
+ "Balonear com o Baloneamento": "Открыть в «Нумерация выносок»",
+ "Abrir o Baloneamento agora": "Запустить «Нумерация выносок» сейчас",
+ "Baloneamento": "Нумерация выносок"
 }

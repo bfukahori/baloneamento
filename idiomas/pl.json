@@ -46,7 +46,7 @@
  "LibreDWG não conseguiu converter:": "LibreDWG nie mógł przekonwertować:",
  "Para abrir DWG falta o conversor (pasta LibreDWG ao lado do programa ou o CADCraft).\nPDF, DXF e imagens funcionam sem ele.": "Do otwarcia DWG brakuje konwertera (folder LibreDWG obok programu lub CADCraft).\nPDF, DXF i obrazy działają bez niego.",
  "Salvar em DWG precisa do CADCraft. Sem ele, salve em DXF (o AutoCAD abre normalmente).": "Zapis do DWG wymaga CADCraft. Bez niego zapisz w DXF (AutoCAD otworzy go normalnie).",
- "RELATÓRIO DE CARACTERÍSTICAS (BALONEAMENTO)": "RAPORT CHARAKTERYSTYK (BALONEAMENTO)",
+ "RELATÓRIO DE CARACTERÍSTICAS (BALONEAMENTO)": "RAPORT CHARAKTERYSTYK (BALONOWANIE)",
  "Desenho: {nome}": "Rysunek: {nome}",
  "Data: {data}": "Data: {data}",
  "Inspetor:": "Kontroler:",
@@ -333,7 +333,8 @@
  "BALÃO {n}": "BALON {n}",
  "Clique no vazio para pôr o balão {n}{aviso}  ·  clique num balão para selecionar  ·  arraste no vazio para selecionar vários  ·  roda = zoom": "Kliknij w puste miejsce, aby wstawić balon {n}{aviso}  ·  kliknij balon, aby go zaznaczyć  ·  przeciągnij w pustym miejscu, aby zaznaczyć kilka  ·  kółko = zoom",
  "Criar atalho na Área de Trabalho": "Utwórz skrót na pulpicie",
- "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "Dodaj „Balonuj w Baloneamento” do menu prawego przycisku dla PDF, DWG i DXF",
- "Balonear com o Baloneamento": "Balonuj w Baloneamento",
- "Abrir o Baloneamento agora": "Uruchom Baloneamento teraz"
+ "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "Dodaj „Otwórz w programie Balonowanie” do menu prawego przycisku dla PDF, DWG i DXF",
+ "Balonear com o Baloneamento": "Otwórz w programie Balonowanie",
+ "Abrir o Baloneamento agora": "Uruchom Balonowanie teraz",
+ "Baloneamento": "Balonowanie"
 }

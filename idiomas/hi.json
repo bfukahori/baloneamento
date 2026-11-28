@@ -46,7 +46,7 @@
  "LibreDWG não conseguiu converter:": "LibreDWG रूपांतरित नहीं कर सका:",
  "Para abrir DWG falta o conversor (pasta LibreDWG ao lado do programa ou o CADCraft).\nPDF, DXF e imagens funcionam sem ele.": "DWG खोलने के लिए कनवर्टर चाहिए (प्रोग्राम के पास LibreDWG फ़ोल्डर या CADCraft)।\nPDF, DXF और छवियाँ इसके बिना भी खुलती हैं।",
  "Salvar em DWG precisa do CADCraft. Sem ele, salve em DXF (o AutoCAD abre normalmente).": "DWG में सहेजने के लिए CADCraft चाहिए। उसके बिना DXF में सहेजें (AutoCAD इसे सामान्य रूप से खोलता है)।",
- "RELATÓRIO DE CARACTERÍSTICAS (BALONEAMENTO)": "विशेषता रिपोर्ट (BALONEAMENTO)",
+ "RELATÓRIO DE CARACTERÍSTICAS (BALONEAMENTO)": "विशेषता रिपोर्ट (बैलूनिंग)",
  "Desenho: {nome}": "ड्रॉइंग: {nome}",
  "Data: {data}": "दिनांक: {data}",
  "Inspetor:": "निरीक्षक:",
@@ -333,7 +333,8 @@
  "BALÃO {n}": "बैलून {n}",
  "Clique no vazio para pôr o balão {n}{aviso}  ·  clique num balão para selecionar  ·  arraste no vazio para selecionar vários  ·  roda = zoom": "बैलून {n}{aviso} लगाने के लिए खाली जगह पर क्लिक करें  ·  चुनने के लिए बैलून पर क्लिक करें  ·  कई चुनने के लिए खाली जगह पर खींचें  ·  व्हील = ज़ूम",
  "Criar atalho na Área de Trabalho": "डेस्कटॉप पर शॉर्टकट बनाएँ",
- "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "PDF, DWG और DXF के दायाँ-क्लिक मेनू में \"Baloneamento से बैलूनिंग करें\" जोड़ें",
- "Balonear com o Baloneamento": "Baloneamento से बैलूनिंग करें",
- "Abrir o Baloneamento agora": "Baloneamento अभी खोलें"
+ "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "PDF, DWG और DXF के दायाँ-क्लिक मेनू में \"बैलूनिंग में खोलें\" जोड़ें",
+ "Balonear com o Baloneamento": "बैलूनिंग में खोलें",
+ "Abrir o Baloneamento agora": "बैलूनिंग अभी खोलें",
+ "Baloneamento": "बैलूनिंग"
 }

@@ -333,7 +333,8 @@
  "BALÃO {n}": "BALON {n}",
  "Clique no vazio para pôr o balão {n}{aviso}  ·  clique num balão para selecionar  ·  arraste no vazio para selecionar vários  ·  roda = zoom": "Boş alana tıklayın: balon {n}{aviso}  ·  seçmek için bir balona tıklayın  ·  birden fazla seçmek için boş alanda sürükleyin  ·  tekerlek = yakınlaştırma",
  "Criar atalho na Área de Trabalho": "Masaüstüne kısayol oluştur",
- "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "PDF, DWG ve DXF sağ tık menüsüne \"Baloneamento ile balonla\" ekle",
- "Balonear com o Baloneamento": "Baloneamento ile balonla",
- "Abrir o Baloneamento agora": "Baloneamento'yu şimdi aç"
+ "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "PDF, DWG ve DXF sağ tık menüsüne \"Balonlama ile aç\" ekle",
+ "Balonear com o Baloneamento": "Balonlama ile aç",
+ "Abrir o Baloneamento agora": "Balonlama'yı şimdi aç",
+ "Baloneamento": "Balonlama"
 }

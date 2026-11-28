@@ -333,7 +333,8 @@
  "BALÃO {n}": "BULLE {n}",
  "Clique no vazio para pôr o balão {n}{aviso}  ·  clique num balão para selecionar  ·  arraste no vazio para selecionar vários  ·  roda = zoom": "Cliquez dans le vide pour placer la bulle {n}{aviso}  ·  cliquez sur une bulle pour la sélectionner  ·  glissez dans le vide pour en sélectionner plusieurs  ·  molette = zoom",
  "Criar atalho na Área de Trabalho": "Créer un raccourci sur le Bureau",
- "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "Ajouter « Buller avec Baloneamento » au clic droit des PDF, DWG et DXF",
- "Balonear com o Baloneamento": "Buller avec Baloneamento",
- "Abrir o Baloneamento agora": "Ouvrir Baloneamento maintenant"
+ "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "Ajouter « Ouvrir avec Bullage » au clic droit des PDF, DWG et DXF",
+ "Balonear com o Baloneamento": "Ouvrir avec Bullage",
+ "Abrir o Baloneamento agora": "Ouvrir Bullage maintenant",
+ "Baloneamento": "Bullage"
 }

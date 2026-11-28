@@ -1,5 +1,5 @@
 {
- "Baloneamento — balões de inspeção em desenhos técnicos": "Baloneamento — globos de inspección en planos técnicos",
+ "Baloneamento — balões de inspeção em desenhos técnicos": "Globeado — globos de inspección en planos técnicos",
  "Programa gratuito para numerar as cotas de desenhos técnicos (PDF, DWG, DXF) com balões de inspeção e sair com a lista de características pronta para medir.": "Programa gratuito para numerar las cotas de planos técnicos (PDF, DWG, DXF) con globos de inspección y obtener la lista de características lista para medir.",
  "Cada cota, um número. Programa gratuito de baloneamento para Windows.": "Cada cota, un número. Programa gratuito de globeado para Windows.",
  "Balões de inspeção": "Globos de inspección",
@@ -37,7 +37,7 @@
  "Código": "Código",
  "Código aberto no GitHub. Sugestões são bem-vindas.": "Código abierto en GitHub. Las sugerencias son bienvenidas.",
  "Grátis.<br>Sempre.": "Gratis.<br>Siempre.",
- "Se o Baloneamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "Si Baloneamento le ahorra tiempo, cualquier aporte ayuda a mantener y mejorar el programa. También puede informar de un error o sugerir una idea en <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.",
+ "Se o Baloneamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "Si Globeado le ahorra tiempo, cualquier aporte ayuda a mantener y mejorar el programa. También puede informar de un error o sugerir una idea en <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.",
  "Numere, meça e entregue.": "Numere, mida y entregue.",
  "Feito por Bruno Fukahori": "Hecho por Bruno Fukahori",
  "Componentes de terceiros": "Componentes de terceros",
@@ -54,5 +54,6 @@
  "Balão {i} de {n}": "Globo {i} de {n}",
  "Gostou? Ajude com qualquer valor pelo GitHub Sponsors.": "¿Te gusta? Apoya con cualquier monto a través de GitHub Sponsors.",
  "Apoiar no GitHub Sponsors": "Patrocinar en GitHub",
- "Cartão de crédito, de qualquer país. Uma vez só ou todo mês.": "Tarjeta de crédito, desde cualquier país. Una sola vez o cada mes."
+ "Cartão de crédito, de qualquer país. Uma vez só ou todo mês.": "Tarjeta de crédito, desde cualquier país. Una sola vez o cada mes.",
+ "Baloneamento": "Globeado"
 }

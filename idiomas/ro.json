@@ -333,7 +333,8 @@
  "BALÃO {n}": "BALONUL {n}",
  "Clique no vazio para pôr o balão {n}{aviso}  ·  clique num balão para selecionar  ·  arraste no vazio para selecionar vários  ·  roda = zoom": "Clic în gol pentru a plasa balonul {n}{aviso}  ·  clic pe un balon pentru a-l selecta  ·  trageți în gol pentru a selecta mai multe  ·  rotiță = zoom",
  "Criar atalho na Área de Trabalho": "Creează o comandă rapidă pe Desktop",
- "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "Adaugă „Balonează cu Baloneamento” în meniul clic dreapta pentru PDF, DWG și DXF",
- "Balonear com o Baloneamento": "Balonează cu Baloneamento",
- "Abrir o Baloneamento agora": "Deschide Baloneamento acum"
+ "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "Adaugă „Deschide cu Balonare” în meniul clic dreapta pentru PDF, DWG și DXF",
+ "Balonear com o Baloneamento": "Deschide cu Balonare",
+ "Abrir o Baloneamento agora": "Deschide Balonare acum",
+ "Baloneamento": "Balonare"
 }

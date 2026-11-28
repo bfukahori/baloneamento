@@ -333,7 +333,8 @@
  "BALÃO {n}": "ΜΠΑΛΟΝΙ {n}",
  "Clique no vazio para pôr o balão {n}{aviso}  ·  clique num balão para selecionar  ·  arraste no vazio para selecionar vários  ·  roda = zoom": "Κλικ σε κενό σημείο για να τοποθετήσετε το μπαλόνι {n}{aviso}  ·  κλικ σε μπαλόνι για επιλογή  ·  σύρσιμο σε κενό σημείο για πολλαπλή επιλογή  ·  ροδέλα = ζουμ",
  "Criar atalho na Área de Trabalho": "Δημιουργία συντόμευσης στην Επιφάνεια εργασίας",
- "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "Προσθήκη «Μπαλόνια με το Baloneamento» στο μενού δεξιού κλικ για PDF, DWG και DXF",
- "Balonear com o Baloneamento": "Μπαλόνια με το Baloneamento",
- "Abrir o Baloneamento agora": "Άνοιγμα του Baloneamento τώρα"
+ "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "Προσθήκη «Άνοιγμα με Αρίθμηση με μπαλόνια» στο μενού δεξιού κλικ για PDF, DWG και DXF",
+ "Balonear com o Baloneamento": "Άνοιγμα με «Αρίθμηση με μπαλόνια»",
+ "Abrir o Baloneamento agora": "Εκκίνηση του «Αρίθμηση με μπαλόνια» τώρα",
+ "Baloneamento": "Αρίθμηση με μπαλόνια"
 }

@@ -333,7 +333,8 @@
  "BALÃO {n}": "벌룬 {n}",
  "Clique no vazio para pôr o balão {n}{aviso}  ·  clique num balão para selecionar  ·  arraste no vazio para selecionar vários  ·  roda = zoom": "빈 곳을 클릭하여 벌룬 {n}{aviso} 배치  ·  벌룬을 클릭하여 선택  ·  빈 곳에서 드래그하여 여러 개 선택  ·  휠 = 확대/축소",
  "Criar atalho na Área de Trabalho": "바탕 화면에 바로 가기 만들기",
- "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "PDF, DWG, DXF의 오른쪽 클릭 메뉴에 \"Baloneamento로 벌루닝\" 추가",
- "Balonear com o Baloneamento": "Baloneamento로 벌루닝",
- "Abrir o Baloneamento agora": "지금 Baloneamento 열기"
+ "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "PDF, DWG, DXF의 오른쪽 클릭 메뉴에 \"벌루닝으로 열기\" 추가",
+ "Balonear com o Baloneamento": "벌루닝으로 열기",
+ "Abrir o Baloneamento agora": "지금 벌루닝 열기",
+ "Baloneamento": "벌루닝"
 }

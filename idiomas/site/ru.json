@@ -1,5 +1,5 @@
 {
- "Baloneamento — balões de inspeção em desenhos técnicos": "Baloneamento — контрольные выноски на технических чертежах",
+ "Baloneamento — balões de inspeção em desenhos técnicos": "Нумерация выносок — контрольные выноски на технических чертежах",
  "Programa gratuito para numerar as cotas de desenhos técnicos (PDF, DWG, DXF) com balões de inspeção e sair com a lista de características pronta para medir.": "Бесплатная программа для нумерации размеров на технических чертежах (PDF, DWG, DXF) контрольными выносками — с готовым перечнем характеристик для измерения.",
  "Cada cota, um número. Programa gratuito de baloneamento para Windows.": "Каждому размеру — свой номер. Бесплатная программа для расстановки выносок для Windows.",
  "Balões de inspeção": "Контрольные выноски",
@@ -37,7 +37,7 @@
  "Código": "Код",
  "Código aberto no GitHub. Sugestões são bem-vindas.": "Открытый исходный код на GitHub. Предложения приветствуются.",
  "Grátis.<br>Sempre.": "Бесплатно.<br>Всегда.",
- "Se o Baloneamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "Если Baloneamento экономит ваше время, любая сумма поможет поддерживать и улучшать программу. Также можно сообщить об ошибке или предложить идею в разделе <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.",
+ "Se o Baloneamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "Если «Нумерация выносок» экономит ваше время, любая сумма поможет поддерживать и улучшать программу. Также можно сообщить об ошибке или предложить идею в разделе <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.",
  "Numere, meça e entregue.": "Пронумеруйте, измерьте, сдайте.",
  "Feito por Bruno Fukahori": "Разработчик: Bruno Fukahori",
  "Componentes de terceiros": "Сторонние компоненты",
@@ -54,5 +54,6 @@
  "Balão {i} de {n}": "Выноска {i} из {n}",
  "Gostou? Ajude com qualquer valor pelo GitHub Sponsors.": "Нравится? Поддержите любой суммой через GitHub Sponsors.",
  "Apoiar no GitHub Sponsors": "Поддержать на GitHub",
- "Cartão de crédito, de qualquer país. Uma vez só ou todo mês.": "Банковская карта, из любой страны. Разово или ежемесячно."
+ "Cartão de crédito, de qualquer país. Uma vez só ou todo mês.": "Банковская карта, из любой страны. Разово или ежемесячно.",
+ "Baloneamento": "Нумерация выносок"
 }

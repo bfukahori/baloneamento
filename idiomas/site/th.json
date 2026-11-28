@@ -1,5 +1,5 @@
 {
- "Baloneamento — balões de inspeção em desenhos técnicos": "Baloneamento — บอลลูนตรวจสอบบนแบบงานวิศวกรรม",
+ "Baloneamento — balões de inspeção em desenhos técnicos": "การทำบอลลูน — บอลลูนตรวจสอบบนแบบงานวิศวกรรม",
  "Programa gratuito para numerar as cotas de desenhos técnicos (PDF, DWG, DXF) com balões de inspeção e sair com a lista de características pronta para medir.": "โปรแกรมฟรีสำหรับใส่หมายเลขมิติในแบบงานวิศวกรรม (PDF, DWG, DXF) ด้วยบอลลูนตรวจสอบ และได้รายการคุณลักษณะที่พร้อมวัดทันที",
  "Cada cota, um número. Programa gratuito de baloneamento para Windows.": "หนึ่งมิติ หนึ่งหมายเลข โปรแกรมทำบอลลูนฟรีสำหรับ Windows",
  "Balões de inspeção": "บอลลูนตรวจสอบ",
@@ -37,7 +37,7 @@
  "Código": "โค้ด",
  "Código aberto no GitHub. Sugestões são bem-vindas.": "โอเพนซอร์สบน GitHub ยินดีรับข้อเสนอแนะ",
  "Grátis.<br>Sempre.": "ฟรี<br>ตลอดไป",
- "Se o Baloneamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "หาก Baloneamento ช่วยประหยัดเวลาของคุณ ทุกจำนวนเงินช่วยดูแลและพัฒนาโปรแกรมต่อไปได้ คุณยังสามารถแจ้งข้อผิดพลาดหรือเสนอไอเดียได้ที่ <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>",
+ "Se o Baloneamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "หาก การทำบอลลูน ช่วยประหยัดเวลาของคุณ ทุกจำนวนเงินช่วยดูแลและพัฒนาโปรแกรมต่อไปได้ คุณยังสามารถแจ้งข้อผิดพลาดหรือเสนอไอเดียได้ที่ <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>",
  "Numere, meça e entregue.": "ใส่หมายเลข วัด และส่งมอบ",
  "Feito por Bruno Fukahori": "สร้างโดย Bruno Fukahori",
  "Componentes de terceiros": "ส่วนประกอบจากบุคคลที่สาม",
@@ -54,5 +54,6 @@
  "Balão {i} de {n}": "บอลลูน {i} จาก {n}",
  "Gostou? Ajude com qualquer valor pelo GitHub Sponsors.": "ชอบไหม? สนับสนุนได้ทุกจำนวนผ่าน GitHub Sponsors",
  "Apoiar no GitHub Sponsors": "สนับสนุนบน GitHub",
- "Cartão de crédito, de qualquer país. Uma vez só ou todo mês.": "บัตรเครดิต จากทุกประเทศ ครั้งเดียวหรือรายเดือน"
+ "Cartão de crédito, de qualquer país. Uma vez só ou todo mês.": "บัตรเครดิต จากทุกประเทศ ครั้งเดียวหรือรายเดือน",
+ "Baloneamento": "การทำบอลลูน"
 }

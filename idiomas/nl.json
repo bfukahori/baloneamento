@@ -333,7 +333,8 @@
  "BALÃO {n}": "BALLON {n}",
  "Clique no vazio para pôr o balão {n}{aviso}  ·  clique num balão para selecionar  ·  arraste no vazio para selecionar vários  ·  roda = zoom": "Klik op een lege plek om ballon {n}{aviso} te plaatsen  ·  klik op een ballon om te selecteren  ·  sleep op een lege plek om meerdere te selecteren  ·  wiel = zoom",
  "Criar atalho na Área de Trabalho": "Snelkoppeling op het bureaublad maken",
- "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "\"Ballonneren met Baloneamento\" toevoegen aan het rechtermuisknopmenu van PDF, DWG en DXF",
- "Balonear com o Baloneamento": "Ballonneren met Baloneamento",
- "Abrir o Baloneamento agora": "Baloneamento nu openen"
+ "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "\"Openen met Ballonneren\" toevoegen aan het rechtermuisknopmenu van PDF, DWG en DXF",
+ "Balonear com o Baloneamento": "Openen met Ballonneren",
+ "Abrir o Baloneamento agora": "Ballonneren nu openen",
+ "Baloneamento": "Ballonneren"
 }

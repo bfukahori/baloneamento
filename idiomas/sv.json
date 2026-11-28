@@ -333,7 +333,8 @@
  "BALÃO {n}": "BALLONG {n}",
  "Clique no vazio para pôr o balão {n}{aviso}  ·  clique num balão para selecionar  ·  arraste no vazio para selecionar vários  ·  roda = zoom": "Klicka på en tom yta för att sätta ballong {n}{aviso}  ·  klicka på en ballong för att markera  ·  dra på en tom yta för att markera flera  ·  hjul = zoom",
  "Criar atalho na Área de Trabalho": "Skapa genväg på skrivbordet",
- "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "Lägg till \"Ballongmärk med Baloneamento\" i högerklicksmenyn för PDF, DWG och DXF",
- "Balonear com o Baloneamento": "Ballongmärk med Baloneamento",
- "Abrir o Baloneamento agora": "Öppna Baloneamento nu"
+ "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "Lägg till \"Öppna med Ballongmärkning\" i högerklicksmenyn för PDF, DWG och DXF",
+ "Balonear com o Baloneamento": "Öppna med Ballongmärkning",
+ "Abrir o Baloneamento agora": "Öppna Ballongmärkning nu",
+ "Baloneamento": "Ballongmärkning"
 }

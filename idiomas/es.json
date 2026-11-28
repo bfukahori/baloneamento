@@ -333,7 +333,8 @@
  "BALÃO {n}": "GLOBO {n}",
  "Clique no vazio para pôr o balão {n}{aviso}  ·  clique num balão para selecionar  ·  arraste no vazio para selecionar vários  ·  roda = zoom": "Clic en vacío para poner el globo {n}{aviso}  ·  clic en un globo para seleccionarlo  ·  arrastre en vacío para seleccionar varios  ·  rueda = zoom",
  "Criar atalho na Área de Trabalho": "Crear acceso directo en el escritorio",
- "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "Añadir \"Globear con Baloneamento\" al menú del botón derecho de PDF, DWG y DXF",
- "Balonear com o Baloneamento": "Globear con Baloneamento",
- "Abrir o Baloneamento agora": "Abrir Baloneamento ahora"
+ "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "Añadir \"Abrir con Globeado\" al menú del botón derecho de PDF, DWG y DXF",
+ "Balonear com o Baloneamento": "Abrir con Globeado",
+ "Abrir o Baloneamento agora": "Abrir Globeado ahora",
+ "Baloneamento": "Globeado"
 }

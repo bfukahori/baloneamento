@@ -333,7 +333,8 @@
  "BALÃO {n}": "バルーン {n}",
  "Clique no vazio para pôr o balão {n}{aviso}  ·  clique num balão para selecionar  ·  arraste no vazio para selecionar vários  ·  roda = zoom": "空白をクリックしてバルーン {n}{aviso} を配置  ·  バルーンをクリックで選択  ·  空白をドラッグで複数選択  ·  ホイール = ズーム",
  "Criar atalho na Área de Trabalho": "デスクトップにショートカットを作成",
- "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "PDF、DWG、DXF の右クリック メニューに「Baloneamento でバルーニング」を追加",
- "Balonear com o Baloneamento": "Baloneamento でバルーニング",
- "Abrir o Baloneamento agora": "今すぐ Baloneamento を開く"
+ "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "PDF、DWG、DXF の右クリック メニューに「バルーニングで開く」を追加",
+ "Balonear com o Baloneamento": "バルーニングで開く",
+ "Abrir o Baloneamento agora": "今すぐバルーニングを開く",
+ "Baloneamento": "バルーニング"
 }

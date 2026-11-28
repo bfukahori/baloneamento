@@ -1,5 +1,5 @@
 {
- "Baloneamento — balões de inspeção em desenhos técnicos": "Baloneamento — контрольні виноски на технічних кресленнях",
+ "Baloneamento — balões de inspeção em desenhos técnicos": "Нумерація виносок — контрольні виноски на технічних кресленнях",
  "Programa gratuito para numerar as cotas de desenhos técnicos (PDF, DWG, DXF) com balões de inspeção e sair com a lista de características pronta para medir.": "Безкоштовна програма для нумерації розмірів на технічних кресленнях (PDF, DWG, DXF) контрольними виносками — з готовим переліком характеристик для вимірювання.",
  "Cada cota, um número. Programa gratuito de baloneamento para Windows.": "Кожному розміру — свій номер. Безкоштовна програма для розставлення виносок для Windows.",
  "Balões de inspeção": "Контрольні виноски",
@@ -37,7 +37,7 @@
  "Código": "Код",
  "Código aberto no GitHub. Sugestões são bem-vindas.": "Відкритий код на GitHub. Пропозиції вітаються.",
  "Grátis.<br>Sempre.": "Безкоштовно.<br>Завжди.",
- "Se o Baloneamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "Якщо Baloneamento заощаджує ваш час, будь-яка сума допоможе підтримувати й покращувати програму. Також можна повідомити про помилку або запропонувати ідею в розділі <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.",
+ "Se o Baloneamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "Якщо «Нумерація виносок» заощаджує ваш час, будь-яка сума допоможе підтримувати й покращувати програму. Також можна повідомити про помилку або запропонувати ідею в розділі <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.",
  "Numere, meça e entregue.": "Пронумеруйте, виміряйте, здайте.",
  "Feito por Bruno Fukahori": "Розробник: Bruno Fukahori",
  "Componentes de terceiros": "Сторонні компоненти",
@@ -54,5 +54,6 @@
  "Balão {i} de {n}": "Виноска {i} з {n}",
  "Gostou? Ajude com qualquer valor pelo GitHub Sponsors.": "Подобається? Підтримайте будь-якою сумою через GitHub Sponsors.",
  "Apoiar no GitHub Sponsors": "Підтримати на GitHub",
- "Cartão de crédito, de qualquer país. Uma vez só ou todo mês.": "Банківська картка, з будь-якої країни. Разово або щомісяця."
+ "Cartão de crédito, de qualquer país. Uma vez só ou todo mês.": "Банківська картка, з будь-якої країни. Разово або щомісяця.",
+ "Baloneamento": "Нумерація виносок"
 }

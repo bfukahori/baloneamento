@@ -1,5 +1,5 @@
 {
- "Baloneamento — balões de inspeção em desenhos técnicos": "Baloneamento — balon inspeksi pada gambar teknik",
+ "Baloneamento — balões de inspeção em desenhos técnicos": "Penomoran Balon — balon inspeksi pada gambar teknik",
  "Programa gratuito para numerar as cotas de desenhos técnicos (PDF, DWG, DXF) com balões de inspeção e sair com a lista de características pronta para medir.": "Program gratis untuk menomori dimensi gambar teknik (PDF, DWG, DXF) dengan balon inspeksi dan menghasilkan daftar karakteristik yang siap diukur.",
  "Cada cota, um número. Programa gratuito de baloneamento para Windows.": "Setiap dimensi, satu nomor. Program ballooning gratis untuk Windows.",
  "Balões de inspeção": "Balon inspeksi",
@@ -37,7 +37,7 @@
  "Código": "Kode",
  "Código aberto no GitHub. Sugestões são bem-vindas.": "Sumber terbuka di GitHub. Saran sangat diterima.",
  "Grátis.<br>Sempre.": "Gratis.<br>Selamanya.",
- "Se o Baloneamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "Jika Baloneamento menghemat waktu Anda, berapa pun nilainya membantu memelihara dan meningkatkan program ini. Anda juga dapat melaporkan kesalahan atau mengusulkan ide di <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.",
+ "Se o Baloneamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "Jika Penomoran Balon menghemat waktu Anda, berapa pun nilainya membantu memelihara dan meningkatkan program ini. Anda juga dapat melaporkan kesalahan atau mengusulkan ide di <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.",
  "Numere, meça e entregue.": "Nomori, ukur, dan serahkan.",
  "Feito por Bruno Fukahori": "Dibuat oleh Bruno Fukahori",
  "Componentes de terceiros": "Komponen pihak ketiga",
@@ -54,5 +54,6 @@
  "Balão {i} de {n}": "Balon {i} dari {n}",
  "Gostou? Ajude com qualquer valor pelo GitHub Sponsors.": "Suka? Dukung dengan nominal berapa pun melalui GitHub Sponsors.",
  "Apoiar no GitHub Sponsors": "Dukung di GitHub",
- "Cartão de crédito, de qualquer país. Uma vez só ou todo mês.": "Kartu kredit, dari negara mana pun. Sekali atau setiap bulan."
+ "Cartão de crédito, de qualquer país. Uma vez só ou todo mês.": "Kartu kredit, dari negara mana pun. Sekali atau setiap bulan.",
+ "Baloneamento": "Penomoran Balon"
 }

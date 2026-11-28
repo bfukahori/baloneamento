@@ -46,7 +46,7 @@
  "LibreDWG não conseguiu converter:": "LibreDWG tidak dapat mengonversi:",
  "Para abrir DWG falta o conversor (pasta LibreDWG ao lado do programa ou o CADCraft).\nPDF, DXF e imagens funcionam sem ele.": "Untuk membuka DWG diperlukan konverter (folder LibreDWG di samping program atau CADCraft).\nPDF, DXF, dan gambar dapat dibuka tanpanya.",
  "Salvar em DWG precisa do CADCraft. Sem ele, salve em DXF (o AutoCAD abre normalmente).": "Menyimpan ke DWG memerlukan CADCraft. Tanpanya, simpan ke DXF (AutoCAD membukanya seperti biasa).",
- "RELATÓRIO DE CARACTERÍSTICAS (BALONEAMENTO)": "LAPORAN KARAKTERISTIK (BALONEAMENTO)",
+ "RELATÓRIO DE CARACTERÍSTICAS (BALONEAMENTO)": "LAPORAN KARAKTERISTIK (PENOMORAN BALON)",
  "Desenho: {nome}": "Gambar: {nome}",
  "Data: {data}": "Tanggal: {data}",
  "Inspetor:": "Inspektor:",
@@ -333,7 +333,8 @@
  "BALÃO {n}": "BALON {n}",
  "Clique no vazio para pôr o balão {n}{aviso}  ·  clique num balão para selecionar  ·  arraste no vazio para selecionar vários  ·  roda = zoom": "Klik di area kosong untuk memasang balon {n}{aviso}  ·  klik balon untuk memilih  ·  seret di area kosong untuk memilih beberapa  ·  roda = zoom",
  "Criar atalho na Área de Trabalho": "Buat pintasan di Desktop",
- "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "Tambahkan \"Beri balon dengan Baloneamento\" ke menu klik kanan PDF, DWG, dan DXF",
- "Balonear com o Baloneamento": "Beri balon dengan Baloneamento",
- "Abrir o Baloneamento agora": "Buka Baloneamento sekarang"
+ "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "Tambahkan \"Buka dengan Penomoran Balon\" ke menu klik kanan PDF, DWG, dan DXF",
+ "Balonear com o Baloneamento": "Buka dengan Penomoran Balon",
+ "Abrir o Baloneamento agora": "Buka Penomoran Balon sekarang",
+ "Baloneamento": "Penomoran Balon"
 }

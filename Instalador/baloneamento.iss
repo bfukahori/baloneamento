@@ -10,9 +10,9 @@
 
 [Setup]
 AppId={{4E5595EF-D2D1-4007-9CC5-B97B736F4109}
-AppName=Baloneamento
+AppName={cm:NomePrograma}
 AppVersion={#Versao}
-AppVerName=Baloneamento {#Versao}
+AppVerName={cm:NomePrograma} {#Versao}
 AppPublisher=Bruno Fukahori
 AppPublisherURL=https://github.com/bfukahori/baloneamento
 AppSupportURL=https://github.com/bfukahori/baloneamento/issues
@@ -27,7 +27,7 @@ OutputDir=Saida
 OutputBaseFilename=Instalar-Baloneamento
 SetupIconFile=..\Ícone\baloneamento.ico
 UninstallDisplayIcon={app}\Baloneamento.exe
-UninstallDisplayName=Baloneamento
+UninstallDisplayName={cm:NomePrograma}
 WizardStyle=modern
 WizardImageFile=assistente_grande.bmp,assistente_grande_2x.bmp
 WizardSmallImageFile=assistente_pequeno.bmp,assistente_pequeno_2x.bmp
@@ -50,8 +50,8 @@ Source: "..\AVISOS-DE-TERCEIROS.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\exemplo\placa-exemplo.pdf"; DestDir: "{app}\Exemplo"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\Baloneamento"; Filename: "{app}\Baloneamento.exe"
-Name: "{autodesktop}\Baloneamento"; Filename: "{app}\Baloneamento.exe"; Tasks: atalho
+Name: "{autoprograms}\{cm:NomePrograma}"; Filename: "{app}\Baloneamento.exe"
+Name: "{autodesktop}\{cm:NomePrograma}"; Filename: "{app}\Baloneamento.exe"; Tasks: atalho
 
 [Registry]
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.pdf\shell\Baloneamento"; ValueType: string; ValueData: "{cm:Verbo}"; Flags: uninsdeletekey; Tasks: menu

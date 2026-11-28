@@ -333,7 +333,8 @@
  "BALÃO {n}": "BALLOON {n}",
  "Clique no vazio para pôr o balão {n}{aviso}  ·  clique num balão para selecionar  ·  arraste no vazio para selecionar vários  ·  roda = zoom": "Clic su un'area vuota per inserire il balloon {n}{aviso}  ·  clic su un balloon per selezionarlo  ·  trascina su un'area vuota per selezionarne più di uno  ·  rotellina = zoom",
  "Criar atalho na Área de Trabalho": "Crea collegamento sul desktop",
- "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "Aggiungi \"Ballona con Baloneamento\" al menu del tasto destro di PDF, DWG e DXF",
- "Balonear com o Baloneamento": "Ballona con Baloneamento",
- "Abrir o Baloneamento agora": "Apri Baloneamento ora"
+ "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "Aggiungi \"Apri con Ballonatura\" al menu del tasto destro di PDF, DWG e DXF",
+ "Balonear com o Baloneamento": "Apri con Ballonatura",
+ "Abrir o Baloneamento agora": "Apri Ballonatura ora",
+ "Baloneamento": "Ballonatura"
 }

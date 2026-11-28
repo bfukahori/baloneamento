@@ -333,7 +333,8 @@
  "BALÃO {n}": "气泡 {n}",
  "Clique no vazio para pôr o balão {n}{aviso}  ·  clique num balão para selecionar  ·  arraste no vazio para selecionar vários  ·  roda = zoom": "单击空白处放置气泡 {n}{aviso}  ·  单击气泡以选择  ·  在空白处拖动可多选  ·  滚轮 = 缩放",
  "Criar atalho na Área de Trabalho": "在桌面创建快捷方式",
- "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "在 PDF、DWG 和 DXF 的右键菜单中添加“用 Baloneamento 气泡标注”",
- "Balonear com o Baloneamento": "用 Baloneamento 气泡标注",
- "Abrir o Baloneamento agora": "立即打开 Baloneamento"
+ "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "在 PDF、DWG 和 DXF 的右键菜单中添加“用气泡标注打开”",
+ "Balonear com o Baloneamento": "用气泡标注打开",
+ "Abrir o Baloneamento agora": "立即打开气泡标注",
+ "Baloneamento": "气泡标注"
 }

@@ -333,7 +333,8 @@
  "BALÃO {n}": "บอลลูน {n}",
  "Clique no vazio para pôr o balão {n}{aviso}  ·  clique num balão para selecionar  ·  arraste no vazio para selecionar vários  ·  roda = zoom": "คลิกที่ว่างเพื่อใส่บอลลูน {n}{aviso}  ·  คลิกที่บอลลูนเพื่อเลือก  ·  ลากในที่ว่างเพื่อเลือกหลายรายการ  ·  ล้อเมาส์ = ซูม",
  "Criar atalho na Área de Trabalho": "สร้างทางลัดบนเดสก์ท็อป",
- "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "เพิ่ม \"ทำบอลลูนด้วย Baloneamento\" ในเมนูคลิกขวาของ PDF, DWG และ DXF",
- "Balonear com o Baloneamento": "ทำบอลลูนด้วย Baloneamento",
- "Abrir o Baloneamento agora": "เปิด Baloneamento ตอนนี้"
+ "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "เพิ่ม \"เปิดด้วยการทำบอลลูน\" ในเมนูคลิกขวาของ PDF, DWG และ DXF",
+ "Balonear com o Baloneamento": "เปิดด้วยการทำบอลลูน",
+ "Abrir o Baloneamento agora": "เปิดการทำบอลลูนตอนนี้",
+ "Baloneamento": "การทำบอลลูน"
 }

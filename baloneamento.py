@@ -1740,7 +1740,7 @@ class TelaInicial(QWidget):
         self.marca = QLabel()
         self.marca.setAlignment(Qt.AlignCenter)
         v.addWidget(self.marca)
-        self.titulo = QLabel("BALONEAMENTO")
+        self.titulo = QLabel(tr("Baloneamento").upper())  # o nome do programa acompanha o idioma
         self.titulo.setObjectName("titulo")
         self.titulo.setAlignment(Qt.AlignCenter)
         self.brilho = QGraphicsDropShadowEffect(self.titulo)
@@ -2295,7 +2295,7 @@ class Janela(QMainWindow):
         self.hist, self.ih, self.ultima_marca, self.estilo_copiado = [], -1, None, None
         self._tab_ocupada = self._sincronizando = False
         self.compacto, self.larguras = False, {}
-        self.setWindowTitle("Baloneamento")
+        self.setWindowTitle(tr("Baloneamento"))
         self.setAcceptDrops(True)
         self.visor = Visor(self)
         self.inicio = TelaInicial(self)
@@ -2410,7 +2410,7 @@ class Janela(QMainWindow):
         h.setSpacing(0)
         self.marca = QLabel()
         h.addWidget(self.marca)
-        nome = QLabel("BALONEAMENTO")
+        nome = QLabel(tr("Baloneamento").upper())
         nome.setObjectName("marca")
         f = QFont("Segoe UI", 11, QFont.Black)
         f.setLetterSpacing(QFont.AbsoluteSpacing, 3)
@@ -2856,7 +2856,7 @@ class Janela(QMainWindow):
             novo = self.em_segundo_plano(tr("Abrindo {nome}…", nome=caminho.name), Desenho, caminho)
         except Exception as erro:
             QApplication.restoreOverrideCursor()
-            QMessageBox.critical(self, "Baloneamento", tr("Não consegui abrir {nome}:", nome=caminho.name) + f"\n{erro}")
+            QMessageBox.critical(self, tr("Baloneamento"), tr("Não consegui abrir {nome}:", nome=caminho.name) + f"\n{erro}")
             return
         QApplication.restoreOverrideCursor()
         if self.desenho:
@@ -2906,7 +2906,7 @@ class Janela(QMainWindow):
         self.saida, self.alterado = None, False
         self.rot_arquivo.clear()
         self.rot_zoom.clear()
-        self.setWindowTitle("Baloneamento")
+        self.setWindowTitle(tr("Baloneamento"))
         self.inicio.atualizar()
         self.centro.setCurrentWidget(self.inicio)
         self.habilitar()
@@ -2924,7 +2924,7 @@ class Janela(QMainWindow):
         """Arquivo já salvo e com mudanças depois disso: pergunta se grava antes (os balões em si nunca se perdem)."""
         if not (self.desenho and self.saida and self.alterado):
             return True
-        r = QMessageBox.question(self, "Baloneamento", tr("Salvar as alterações em {nome}?", nome=Path(self.saida["destino"]).name),
+        r = QMessageBox.question(self, tr("Baloneamento"), tr("Salvar as alterações em {nome}?", nome=Path(self.saida["destino"]).name),
                                  QMessageBox.Save | QMessageBox.Discard | QMessageBox.Cancel, QMessageBox.Save)
         if r == QMessageBox.Cancel:
             return False
@@ -2939,7 +2939,7 @@ class Janela(QMainWindow):
         self.rot_arquivo.setText(f"{nome}{destino}{marca}   ")
         self.rot_arquivo.setToolTip(tr("Salvar (Ctrl+S) grava em:") + f"\n{self.saida['destino']}" if self.saida else
                                     tr("O 1º Salvar pergunta onde gravar"))
-        self.setWindowTitle(f"Baloneamento — {nome}{' *' if self.alterado else ''}")
+        self.setWindowTitle(f"{tr('Baloneamento')} — {nome}{' *' if self.alterado else ''}")
 
     def projeto(self):
         h = hashlib.md5(str(self.desenho.caminho.resolve()).lower().encode()).hexdigest()[:6]
@@ -3572,7 +3572,7 @@ class Janela(QMainWindow):
             antes = IDIOMA[0]
             self.cfg.setValue("idioma", v["idioma"])
             carregar_idioma(v["idioma"])  # a pergunta já sai no idioma novo
-            agora = QMessageBox.question(self, "Baloneamento", tr("O idioma muda quando o programa reinicia. Reiniciar agora?"),
+            agora = QMessageBox.question(self, tr("Baloneamento"), tr("O idioma muda quando o programa reinicia. Reiniciar agora?"),
                                          QMessageBox.Yes | QMessageBox.No, QMessageBox.Yes) == QMessageBox.Yes
             carregar_idioma(antes)  # até reiniciar, a tela segue toda no idioma de antes
             if agora and self.pode_fechar():

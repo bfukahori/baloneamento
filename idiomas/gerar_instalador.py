@@ -10,7 +10,7 @@ INNO = {"pt": "BrazilianPortuguese", "en": "Default", "es": "Spanish", "de": "Ge
         "nl": "Dutch", "pl": "Polish", "cs": "Czech", "sk": "Slovak", "hu": "Hungarian", "sv": "Swedish", "fi": "Finnish",
         "ru": "Russian", "uk": "Ukrainian", "tr": "Turkish", "ar": "Arabic", "th": "Thai", "zh": "ChineseSimplified",
         "ja": "Japanese", "ko": "Korean"}
-MENSAGENS = {"Atalho": "Criar atalho na Área de Trabalho",
+MENSAGENS = {"NomePrograma": "Baloneamento", "Atalho": "Criar atalho na Área de Trabalho",
              "Menu": "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF",
              "Verbo": "Balonear com o Baloneamento",
              "AbrirAgora": "Abrir o Baloneamento agora"}

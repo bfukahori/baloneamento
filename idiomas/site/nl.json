@@ -1,5 +1,5 @@
 {
- "Baloneamento — balões de inspeção em desenhos técnicos": "Baloneamento — inspectieballonnen op technische tekeningen",
+ "Baloneamento — balões de inspeção em desenhos técnicos": "Ballonneren — inspectieballonnen op technische tekeningen",
  "Programa gratuito para numerar as cotas de desenhos técnicos (PDF, DWG, DXF) com balões de inspeção e sair com a lista de características pronta para medir.": "Gratis programma om de maten van technische tekeningen (PDF, DWG, DXF) te nummeren met inspectieballonnen en direct een meetklare kenmerkenlijst te krijgen.",
  "Cada cota, um número. Programa gratuito de baloneamento para Windows.": "Elke maat een nummer. Gratis ballonneerprogramma voor Windows.",
  "Balões de inspeção": "Inspectieballonnen",
@@ -37,7 +37,7 @@
  "Código": "Code",
  "Código aberto no GitHub. Sugestões são bem-vindas.": "Open source op GitHub. Suggesties zijn welkom.",
  "Grátis.<br>Sempre.": "Gratis.<br>Altijd.",
- "Se o Baloneamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "Als Baloneamento u tijd bespaart, helpt elk bedrag om het programma te onderhouden en te verbeteren. U kunt ook een fout melden of een idee voorstellen via <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.",
+ "Se o Baloneamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "Als Ballonneren u tijd bespaart, helpt elk bedrag om het programma te onderhouden en te verbeteren. U kunt ook een fout melden of een idee voorstellen via <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.",
  "Numere, meça e entregue.": "Nummeren, meten en leveren.",
  "Feito por Bruno Fukahori": "Gemaakt door Bruno Fukahori",
  "Componentes de terceiros": "Componenten van derden",
@@ -54,5 +54,6 @@
  "Balão {i} de {n}": "Ballon {i} van {n}",
  "Gostou? Ajude com qualquer valor pelo GitHub Sponsors.": "Bevalt het? Steun het met elk bedrag via GitHub Sponsors.",
  "Apoiar no GitHub Sponsors": "Sponsor op GitHub",
- "Cartão de crédito, de qualquer país. Uma vez só ou todo mês.": "Creditcard, vanuit elk land. Eenmalig of maandelijks."
+ "Cartão de crédito, de qualquer país. Uma vez só ou todo mês.": "Creditcard, vanuit elk land. Eenmalig of maandelijks.",
+ "Baloneamento": "Ballonneren"
 }
