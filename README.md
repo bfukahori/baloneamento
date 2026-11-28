@@ -88,6 +88,8 @@ cbf16329-635f-4715-8f72-00ebeb0f65e2
 
 Copie a chave e cole na área PIX do app do seu banco — não tem taxa e vai direto para o autor.
 
+De fora do Brasil? Use o [GitHub Sponsors](https://github.com/sponsors/bfukahori) — cartão de crédito, de qualquer país.
+
 Também dá para ajudar sem dinheiro: avise de erros e dê ideias em [Issues](../../issues), ou envie melhorias por *pull request*.
 
 ## Para desenvolvedores
