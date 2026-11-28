@@ -134,7 +134,7 @@ footer .direita a { color: var(--tinta); }
   .com-filme .palco::before { background: linear-gradient(90deg, rgba(11,15,22,.94) 0, rgba(11,15,22,.6) 30%, rgba(11,15,22,0) 50%); }
 }
 @media (max-width: 900px) {
-  .palco { grid-template-columns: 1fr; align-content: center; gap: 18px; padding: 80px 22px 30px; }
+  .palco { grid-template-columns: minmax(0, 1fr); align-content: center; gap: 18px; padding: 80px 22px 30px; }
   .etapa h2 { min-height: 0; }
   .etapa p { min-height: 0; font-size: 15px; }
   .com-filme .palco { align-content: start; }
