@@ -141,6 +141,18 @@ def pagina(codigo, todos):
     return falta
 
 
+def sitemap():
+    """docs/sitemap.xml para o Google e o Bing: uma entrada por idioma, cada uma listando as outras versões."""
+    caminho = lambda c: URL if c == "pt" else f"{URL}{c}/"  # noqa: E731
+    alternativas = "".join(f'\n    <xhtml:link rel="alternate" hreflang="{LANG.get(c, c)}" href="{caminho(c)}"/>' for c in IDIOMAS)
+    alternativas += f'\n    <xhtml:link rel="alternate" hreflang="x-default" href="{caminho("en")}"/>'
+    hoje = __import__("datetime").date.today().isoformat()
+    urls = "".join(f"\n  <url>\n    <loc>{caminho(c)}</loc>\n    <lastmod>{hoje}</lastmod>{alternativas}\n  </url>" for c in IDIOMAS)
+    (DOCS / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n'
+                                      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
+                                      f'xmlns:xhtml="http://www.w3.org/1999/xhtml">{urls}\n</urlset>\n', encoding="utf-8")
+
+
 def main():
     if "--modelo" in sys.argv:
         (SITE / "_textos.json").write_text(json.dumps(textos(), ensure_ascii=False, indent=1), encoding="utf-8")
@@ -148,6 +160,7 @@ def main():
         return
     if not SPONSORS_ATIVO:
         print("aviso: GitHub Sponsors desligado; as páginas em outros idiomas saem sem botão de doação")
+    sitemap()
     for codigo in IDIOMAS:
         falta = pagina(codigo, IDIOMAS)
         if falta:
