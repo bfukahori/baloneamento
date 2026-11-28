@@ -7,7 +7,35 @@
 <meta name="description" content="Programa gratuito para numerar as cotas de desenhos técnicos (PDF, DWG, DXF) com balões de inspeção e sair com a lista de características pronta para medir.">
 <meta property="og:title" content="Baloneamento">
 <meta property="og:description" content="Cada cota, um número. Programa gratuito de baloneamento para Windows.">
-<meta property="og:image" content="img/folha-baloneada.png">
+<meta property="og:image" content="https://bfukahori.github.io/baloneamento/img/folha-baloneada.png">
+<link rel="alternate" hreflang="pt-BR" href="https://bfukahori.github.io/baloneamento/">
+<link rel="alternate" hreflang="en" href="https://bfukahori.github.io/baloneamento/en/">
+<link rel="alternate" hreflang="es" href="https://bfukahori.github.io/baloneamento/es/">
+<link rel="alternate" hreflang="de" href="https://bfukahori.github.io/baloneamento/de/">
+<link rel="alternate" hreflang="fr" href="https://bfukahori.github.io/baloneamento/fr/">
+<link rel="alternate" hreflang="it" href="https://bfukahori.github.io/baloneamento/it/">
+<link rel="alternate" hreflang="nl" href="https://bfukahori.github.io/baloneamento/nl/">
+<link rel="alternate" hreflang="pl" href="https://bfukahori.github.io/baloneamento/pl/">
+<link rel="alternate" hreflang="cs" href="https://bfukahori.github.io/baloneamento/cs/">
+<link rel="alternate" hreflang="sk" href="https://bfukahori.github.io/baloneamento/sk/">
+<link rel="alternate" hreflang="ro" href="https://bfukahori.github.io/baloneamento/ro/">
+<link rel="alternate" hreflang="hu" href="https://bfukahori.github.io/baloneamento/hu/">
+<link rel="alternate" hreflang="sv" href="https://bfukahori.github.io/baloneamento/sv/">
+<link rel="alternate" hreflang="fi" href="https://bfukahori.github.io/baloneamento/fi/">
+<link rel="alternate" hreflang="el" href="https://bfukahori.github.io/baloneamento/el/">
+<link rel="alternate" hreflang="ru" href="https://bfukahori.github.io/baloneamento/ru/">
+<link rel="alternate" hreflang="uk" href="https://bfukahori.github.io/baloneamento/uk/">
+<link rel="alternate" hreflang="tr" href="https://bfukahori.github.io/baloneamento/tr/">
+<link rel="alternate" hreflang="ar" href="https://bfukahori.github.io/baloneamento/ar/">
+<link rel="alternate" hreflang="hi" href="https://bfukahori.github.io/baloneamento/hi/">
+<link rel="alternate" hreflang="th" href="https://bfukahori.github.io/baloneamento/th/">
+<link rel="alternate" hreflang="vi" href="https://bfukahori.github.io/baloneamento/vi/">
+<link rel="alternate" hreflang="id" href="https://bfukahori.github.io/baloneamento/id/">
+<link rel="alternate" hreflang="zh-Hans" href="https://bfukahori.github.io/baloneamento/zh/">
+<link rel="alternate" hreflang="ja" href="https://bfukahori.github.io/baloneamento/ja/">
+<link rel="alternate" hreflang="ko" href="https://bfukahori.github.io/baloneamento/ko/">
+<link rel="alternate" hreflang="x-default" href="https://bfukahori.github.io/baloneamento/en/">
+<link rel="canonical" href="https://bfukahori.github.io/baloneamento/">
 <link rel="icon" href="img/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -32,6 +60,24 @@ header nav { display: flex; gap: 26px; font-size: 15px; }
 header nav a { text-decoration: none; color: #dfe6ee; }
 header nav a:hover { color: #fff; }
 .contorno { margin-left: auto; }
+.idioma { position: relative; font-size: 14px; }
+.idioma summary { list-style: none; cursor: pointer; padding: 14px 16px; border: 1px solid rgba(255,255,255,.35); font-weight: 700;
+                  display: flex; gap: 8px; align-items: center; }
+.idioma summary::-webkit-details-marker { display: none; }
+.idioma summary:hover, .idioma[open] summary { border-color: #fff; }
+.idioma summary::after { content: ""; width: 7px; height: 7px; border: solid #cfd8e3; border-width: 0 2px 2px 0; transform: rotate(45deg) translateY(-2px); }
+.idioma .cod { display: none; }
+.idioma .lista { position: absolute; right: 0; top: calc(100% + 6px); background: var(--escuro2); border: 1px solid var(--linha);
+                 display: grid; grid-template-columns: repeat(2, minmax(150px, 1fr)); padding: 8px; z-index: 20;
+                 box-shadow: 0 20px 50px rgba(0,0,0,.5); }
+.idioma .lista a { padding: 8px 12px; text-decoration: none; color: #dfe6ee; white-space: nowrap; }
+.idioma .lista a:hover { background: #18202d; color: #fff; }
+.idioma .lista a.atual { color: #fff; box-shadow: inset 2px 0 0 var(--azul); }
+.aviso-idioma { position: fixed; left: 16px; bottom: 16px; z-index: 30; background: var(--escuro2); color: #fff; border: 1px solid var(--linha);
+                box-shadow: 0 20px 50px rgba(0,0,0,.5); display: flex; align-items: center; gap: 4px; font-size: 15px; max-width: calc(100vw - 32px); }
+.aviso-idioma a { padding: 13px 16px; text-decoration: none; font-weight: 700; }
+.aviso-idioma a:hover { color: #9cc4ff; }
+.aviso-idioma button { background: none; border: none; color: #7f8ea3; font-size: 20px; padding: 10px 14px; cursor: pointer; }
 
 .botao { display: inline-block; padding: 15px 22px; font-weight: 700; font-size: 15px; text-decoration: none;
          border: 1px solid transparent; transition: background .15s, border-color .15s; }
@@ -51,6 +97,8 @@ header nav a:hover { color: #fff; }
 .folha { position: relative; perspective: 1600px; }
 .folha img { width: 118%; max-width: none; display: block; transform: rotateY(-16deg) rotateX(5deg) rotateZ(1deg);
              transform-origin: left center; box-shadow: 0 40px 80px rgba(0,0,0,.6), 0 2px 0 rgba(255,255,255,.06); }
+
+[dir="rtl"] .folha img { transform: rotateY(16deg) rotateX(5deg) rotateZ(-1deg); transform-origin: right center; }
 
 .cena { background: var(--escuro); color: #fff; padding: 110px 0; border-top: 1px solid #141a24; }
 .cena:nth-of-type(odd) { background: var(--escuro2); }
@@ -119,6 +167,8 @@ header nav a:hover { color: #fff; }
 .pix button { border: none; background: var(--azul); color: #fff; font: 700 15px "DM Sans", sans-serif; padding: 0 22px; cursor: pointer; }
 .pix button:hover { background: var(--azul2); }
 .pix small { display: block; color: #7f8ea3; margin-top: 12px; font-size: 14px; }
+.sponsors .botao { margin-top: 12px; }
+.pix > .sponsors:not(:first-child) { margin-top: 24px; padding-top: 22px; border-top: 1px solid var(--linha); }
 
 footer { background: var(--claro); color: var(--tinta); padding: 46px 0 50px; }
 footer .envolve { display: flex; justify-content: space-between; align-items: flex-end; gap: 30px; flex-wrap: wrap; }
@@ -141,6 +191,9 @@ footer .direita a { color: var(--tinta); }
   .com-filme .palco::before { background: linear-gradient(180deg, rgba(11,15,22,.94) 0, rgba(11,15,22,.75) 34%, rgba(11,15,22,0) 55%); }
   .envolve { padding: 0 22px; }
   header nav { display: none; }
+  .idioma .nome { display: none; }
+  .idioma .cod { display: inline; }
+  .idioma summary { padding: 12px 12px; }
   .abertura .envolve, .cena .envolve, .cena.inverte .envolve, .doacao .envolve { grid-template-columns: 1fr; }
   .cena.inverte .texto { order: 0; }
   .folha img { width: 100%; transform: none; }
@@ -158,6 +211,7 @@ footer .direita a { color: var(--tinta); }
     <a class="marca" href="#"><img src="img/logo.png" alt=""><span><b>Baloneamento</b><small>Balões de inspeção</small></span></a>
     <nav><a href="#como">Como funciona</a><a href="#comecar">Baixar</a><a href="#contribuir">Contribuir</a></nav>
     <a class="botao vazado contorno" href="https://github.com/bfukahori/baloneamento">Ver no GitHub</a>
+    <details class="idioma"><summary aria-label="Idioma"><span class="cod">PT</span><span class="nome">Português</span></summary><div class="lista"><a href="" hreflang="pt-BR" lang="pt-BR" class="atual" data-idioma="pt">Português</a><a href="en/" hreflang="en" lang="en" data-idioma="en">English</a><a href="es/" hreflang="es" lang="es" data-idioma="es">Español</a><a href="de/" hreflang="de" lang="de" data-idioma="de">Deutsch</a><a href="fr/" hreflang="fr" lang="fr" data-idioma="fr">Français</a><a href="it/" hreflang="it" lang="it" data-idioma="it">Italiano</a><a href="nl/" hreflang="nl" lang="nl" data-idioma="nl">Nederlands</a><a href="pl/" hreflang="pl" lang="pl" data-idioma="pl">Polski</a><a href="cs/" hreflang="cs" lang="cs" data-idioma="cs">Čeština</a><a href="sk/" hreflang="sk" lang="sk" data-idioma="sk">Slovenčina</a><a href="ro/" hreflang="ro" lang="ro" data-idioma="ro">Română</a><a href="hu/" hreflang="hu" lang="hu" data-idioma="hu">Magyar</a><a href="sv/" hreflang="sv" lang="sv" data-idioma="sv">Svenska</a><a href="fi/" hreflang="fi" lang="fi" data-idioma="fi">Suomi</a><a href="el/" hreflang="el" lang="el" data-idioma="el">Ελληνικά</a><a href="ru/" hreflang="ru" lang="ru" data-idioma="ru">Русский</a><a href="uk/" hreflang="uk" lang="uk" data-idioma="uk">Українська</a><a href="tr/" hreflang="tr" lang="tr" data-idioma="tr">Türkçe</a><a href="ar/" hreflang="ar" lang="ar" data-idioma="ar">العربية</a><a href="hi/" hreflang="hi" lang="hi" data-idioma="hi">हिन्दी</a><a href="th/" hreflang="th" lang="th" data-idioma="th">ไทย</a><a href="vi/" hreflang="vi" lang="vi" data-idioma="vi">Tiếng Việt</a><a href="id/" hreflang="id" lang="id" data-idioma="id">Bahasa Indonesia</a><a href="zh/" hreflang="zh-Hans" lang="zh-Hans" data-idioma="zh">简体中文</a><a href="ja/" hreflang="ja" lang="ja" data-idioma="ja">日本語</a><a href="ko/" hreflang="ko" lang="ko" data-idioma="ko">한국어</a></div></details>
   </div>
 </header>
 
@@ -170,7 +224,7 @@ footer .direita a { color: var(--tinta); }
         <a class="botao cheio" href="https://github.com/bfukahori/baloneamento/releases/latest">Baixar para Windows</a>
         <a class="botao vazado" href="#como">Ver como funciona</a>
       </div>
-      <div class="formatos">Abre PDF, DWG, DXF e imagem · em português · código aberto</div>
+      <div class="formatos">Abre PDF, DWG, DXF e imagem · em 26 idiomas · código aberto</div>
     </div>
     <div class="folha"><img src="img/folha-baloneada.png" alt="Desenho técnico com as cotas numeradas por balões"></div>
   </div>
@@ -228,7 +282,7 @@ footer .direita a { color: var(--tinta); }
     <div class="colunas">
       <a href="https://github.com/bfukahori/baloneamento/releases/latest"><h3>Baixar <span>→</span></h3><p>Instalador para Windows ou versão portátil, sem instalar.</p></a>
       <a href="https://github.com/bfukahori/baloneamento/raw/main/exemplo/placa-exemplo.pdf"><h3>Testar <span>→</span></h3><p>Um desenho de exemplo com cotas para experimentar.</p></a>
-      <a href="https://github.com/bfukahori/baloneamento"><h3>Código <span>→</span></h3><p>Aberto, sob a licença AGPL-3.0. Sugestões são bem-vindas.</p></a>
+      <a href="https://github.com/bfukahori/baloneamento"><h3>Código <span>→</span></h3><p>Código aberto no GitHub. Sugestões são bem-vindas.</p></a>
       <a href="#contribuir"><h3>Contribuir <span>→</span></h3><p>Gostou? Ajude com qualquer valor pelo PIX.</p></a>
     </div>
   </div>
@@ -244,6 +298,7 @@ footer .direita a { color: var(--tinta); }
       <div class="rotulo">PIX · chave aleatória</div>
       <div class="chave"><code id="chave">cbf16329-635f-4715-8f72-00ebeb0f65e2</code><button id="copiar" type="button">Copiar</button></div>
       <small>Cole a chave na área PIX do app do seu banco. Sem taxa, direto para o autor.</small>
+
     </div>
   </div>
 </section>
@@ -255,23 +310,56 @@ footer .direita a { color: var(--tinta); }
       <p>Numere, meça e entregue.</p>
     </div>
     <div class="direita">
-      Feito por Bruno Fukahori · <a href="https://github.com/bfukahori/baloneamento/blob/main/LICENSE">AGPL-3.0</a><br>
-      <a href="https://github.com/bfukahori/baloneamento/blob/main/AVISOS-DE-TERCEIROS.md">Componentes de terceiros</a> · logo feito com auxílio de IA
+      Feito por Bruno Fukahori<br>
+      <a href="https://github.com/bfukahori/baloneamento/blob/main/AVISOS-DE-TERCEIROS.md">Componentes de terceiros</a>
     </div>
   </div>
 </footer>
 
+<script>var TEXTOS = {"Abra o desenho.": "Abra o desenho.", "PDF com várias folhas, DWG, DXF ou imagem. O desenho do cliente abre como está.": "PDF com várias folhas, DWG, DXF ou imagem. O desenho do cliente abre como está.", "Clique no vazio.<br>Clique na cota.": "Clique no vazio.<br>Clique na cota.", "O primeiro clique põe o balão com o próximo número. O segundo fixa a ponta da seta exatamente na cota.": "O primeiro clique põe o balão com o próximo número. O segundo fixa a ponta da seta exatamente na cota.", "A cota vira linha.": "A cota vira linha.", "Quando o PDF tem o texto da cota, ela vai sozinha para a tabela — com mínimo e máximo calculados.": "Quando o PDF tem o texto da cota, ela vai sozinha para a tabela — com mínimo e máximo calculados.", "Pronto para medir.": "Pronto para medir.", "Salve o desenho baloneado e a lista de cotas em Excel, com colunas de medição e resultado OK/NOK.": "Salve o desenho baloneado e a lista de cotas em Excel, com colunas de medição e resultado OK/NOK.", "{i} de {n}": "{i} de {n}", "Balão {i} de {n}": "Balão {i} de {n}", "Copiar": "Copiar", "Copiado": "Copiado", "__sep": ","}, BASE = "";</script>
 <script src="js/animacao-dados.js"></script>
 <script src="js/filme-dados.js"></script>
 <script src="js/animacao.js"></script>
 <script>
-document.getElementById("copiar").addEventListener("click", function () {
+var botaoCopiar = document.getElementById("copiar");
+if (botaoCopiar) botaoCopiar.addEventListener("click", function () {
   var chave = document.getElementById("chave").textContent.trim(), botao = this;
-  function pronto() { botao.textContent = "Copiado"; setTimeout(function () { botao.textContent = "Copiar"; }, 2000); }
+  function pronto() { botao.textContent = TEXTOS["Copiado"] || "Copiado"; setTimeout(function () { botao.textContent = TEXTOS["Copiar"] || "Copiar"; }, 2000); }
   if (navigator.clipboard) navigator.clipboard.writeText(chave).then(pronto, pronto);
   else { var t = document.createElement("textarea"); t.value = chave; document.body.appendChild(t); t.select();
          try { document.execCommand("copy"); } catch (e) {} document.body.removeChild(t); pronto(); }
 });
+</script>
+<script>
+(function () {
+  var LINGUAS = {"pt": ["", "Ver esta página em Português"], "en": ["en/", "View this page in English"], "es": ["es/", "Ver esta página en Español"], "de": ["de/", "Diese Seite auf Deutsch ansehen"], "fr": ["fr/", "Voir cette page en Français"], "it": ["it/", "Visualizza questa pagina in Italiano"], "nl": ["nl/", "Bekijk deze pagina in het Nederlands"], "pl": ["pl/", "Wyświetl tę stronę w języku: Polski"], "cs": ["cs/", "Zobrazit tuto stránku v jazyce: Čeština"], "sk": ["sk/", "Zobraziť túto stránku v jazyku: Slovenčina"], "ro": ["ro/", "Vezi această pagină în Română"], "hu": ["hu/", "Az oldal megtekintése ezen a nyelven: Magyar"], "sv": ["sv/", "Visa den här sidan på Svenska"], "fi": ["fi/", "Näytä tämä sivu kielellä: Suomi"], "el": ["el/", "Δείτε αυτή τη σελίδα στα Ελληνικά"], "ru": ["ru/", "Открыть эту страницу на языке: Русский"], "uk": ["uk/", "Переглянути цю сторінку мовою: Українська"], "tr": ["tr/", "Bu sayfayı Türkçe olarak görüntüle"], "ar": ["ar/", "عرض هذه الصفحة باللغة: العربية"], "hi": ["hi/", "यह पेज हिन्दी में देखें"], "th": ["th/", "ดูหน้านี้เป็นภาษาไทย"], "vi": ["vi/", "Xem trang này bằng Tiếng Việt"], "id": ["id/", "Lihat halaman ini dalam Bahasa Indonesia"], "zh": ["zh/", "查看本页的简体中文版本"], "ja": ["ja/", "このページを日本語で見る"], "ko": ["ko/", "이 페이지를 한국어로 보기"]}, AQUI = "pt";
+  function visto() { try { localStorage.setItem("idioma-visto", "1"); } catch (e) {} }
+  document.querySelectorAll(".idioma .lista a").forEach(function (a) { a.addEventListener("click", visto); });
+  try { if (localStorage.getItem("idioma-visto")) return; } catch (e) {}
+  var pedidos = (navigator.languages || [navigator.language || ""]).map(function (l) { return l.toLowerCase().split("-")[0]; });
+  for (var i = 0; i < pedidos.length; i++) {
+    var l = pedidos[i];
+    if (l === AQUI) return;
+    if (LINGUAS[l]) {
+      var caixa = document.createElement("div");
+      caixa.className = "aviso-idioma";
+      caixa.lang = l;
+      var a = document.createElement("a");
+      a.href = BASE + LINGUAS[l][0];
+      a.textContent = LINGUAS[l][1] + " →";
+      a.addEventListener("click", visto);
+      var x = document.createElement("button");
+      x.type = "button";
+      x.setAttribute("aria-label", "Fechar");
+      x.textContent = "×";
+      x.addEventListener("click", function () { visto(); caixa.remove(); });
+      caixa.appendChild(a);
+      caixa.appendChild(x);
+      document.body.appendChild(caixa);
+      return;
+    }
+  }
+})();
 </script>
 </body>
 </html>

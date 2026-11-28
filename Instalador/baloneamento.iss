@@ -5,7 +5,7 @@
   #define Fonte "..\dist\Baloneamento"
 #endif
 #ifndef Versao
-  #define Versao "1.0.0"
+  #define Versao "1.1.0"
 #endif
 
 [Setup]
@@ -34,13 +34,13 @@ WizardSmallImageFile=assistente_pequeno.bmp,assistente_pequeno_2x.bmp
 Compression=lzma2/ultra64
 SolidCompression=yes
 CloseApplications=yes
+ShowLanguageDialog=auto
 
-[Languages]
-Name: "ptbr"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
+#include "idiomas.iss"
 
 [Tasks]
-Name: "atalho"; Description: "Criar atalho na Área de Trabalho"
-Name: "menu"; Description: "Pôr ""Balonear com o Baloneamento"" no botão direito de PDF, DWG e DXF"
+Name: "atalho"; Description: "{cm:Atalho}"
+Name: "menu"; Description: "{cm:Menu}"
 
 [Files]
 Source: "{#Fonte}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -54,15 +54,15 @@ Name: "{autoprograms}\Baloneamento"; Filename: "{app}\Baloneamento.exe"
 Name: "{autodesktop}\Baloneamento"; Filename: "{app}\Baloneamento.exe"; Tasks: atalho
 
 [Registry]
-Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.pdf\shell\Baloneamento"; ValueType: string; ValueData: "Balonear com o Baloneamento"; Flags: uninsdeletekey; Tasks: menu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.pdf\shell\Baloneamento"; ValueType: string; ValueData: "{cm:Verbo}"; Flags: uninsdeletekey; Tasks: menu
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.pdf\shell\Baloneamento"; ValueType: string; ValueName: "Icon"; ValueData: """{app}\Baloneamento.exe"",0"; Tasks: menu
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.pdf\shell\Baloneamento\command"; ValueType: string; ValueData: """{app}\Baloneamento.exe"" ""%1"""; Tasks: menu
-Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.dwg\shell\Baloneamento"; ValueType: string; ValueData: "Balonear com o Baloneamento"; Flags: uninsdeletekey; Tasks: menu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.dwg\shell\Baloneamento"; ValueType: string; ValueData: "{cm:Verbo}"; Flags: uninsdeletekey; Tasks: menu
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.dwg\shell\Baloneamento"; ValueType: string; ValueName: "Icon"; ValueData: """{app}\Baloneamento.exe"",0"; Tasks: menu
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.dwg\shell\Baloneamento\command"; ValueType: string; ValueData: """{app}\Baloneamento.exe"" ""%1"""; Tasks: menu
-Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.dxf\shell\Baloneamento"; ValueType: string; ValueData: "Balonear com o Baloneamento"; Flags: uninsdeletekey; Tasks: menu
+Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.dxf\shell\Baloneamento"; ValueType: string; ValueData: "{cm:Verbo}"; Flags: uninsdeletekey; Tasks: menu
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.dxf\shell\Baloneamento"; ValueType: string; ValueName: "Icon"; ValueData: """{app}\Baloneamento.exe"",0"; Tasks: menu
 Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.dxf\shell\Baloneamento\command"; ValueType: string; ValueData: """{app}\Baloneamento.exe"" ""%1"""; Tasks: menu
 
 [Run]
-Filename: "{app}\Baloneamento.exe"; Description: "Abrir o Baloneamento agora"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Baloneamento.exe"; Description: "{cm:AbrirAgora}"; Flags: nowait postinstall skipifsilent

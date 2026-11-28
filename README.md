@@ -7,7 +7,7 @@
 <p align="center">
   <b>Numere as cotas de desenhos técnicos com balões em poucos cliques.</b><br>
   Abre PDF, DWG, DXF e imagem · monta a lista de características · exporta o desenho baloneado.<br>
-  Grátis, em português e de código aberto.
+  Grátis, em 26 idiomas e de código aberto.
 </p>
 
 <p align="center">
@@ -40,6 +40,8 @@ Fazer isso à mão no PDF ou no CAD é lento e fácil de errar. **O Baloneamento
 - **Editar é simples**: clique no balão para selecionar, arraste para mover, duplo clique muda o número, Ctrl+Z desfaz. Renumerar e inserir número no meio da sequência.
 - **Navegação rápida**: zoom no ponto do mouse; segurando **Ctrl** aparece um mapa da folha para ir direto a qualquer canto.
 - **Nunca perde o trabalho**: o projeto é salvo sozinho; reabrir o desenho continua de onde parou.
+- **26 idiomas**: português, inglês, espanhol, alemão, francês, italiano, chinês, japonês, coreano e mais — escolha em Configurações.
+- **Configurações** (Ctrl+,): formato, resolução e pasta padrão do Salvar, número inicial, leitura automática da cota, colunas de medição e casas decimais da lista Excel, navegador no Ctrl e confirmação ao excluir.
 - **Tema claro e escuro**, janela que se ajusta à tela e atalhos de teclado (F1).
 
 \* Abrir DWG funciona em qualquer máquina (usa o LibreDWG, que vai junto). Salvar em DWG precisa do programa CADCraft instalado; sem ele, salve em DXF, que o AutoCAD abre normalmente.
@@ -96,16 +98,18 @@ python baloneamento.py               # roda o programa
 python exemplo/gerar_exemplo.py      # recria o desenho de exemplo
 python exemplo/posicionar_baloes.py  # acha lugar para os balões sem nenhuma seta cruzar o desenho
 python exemplo/gerar_animacao.py     # dados do roteiro animado do site
+python idiomas/conferir.py           # confere as traduções do programa e do site
+python idiomas/gerar_site.py         # gera o site em todos os idiomas (docs/ e docs/xx/)
 ```
+
+Os textos ficam em português no código; cada idioma é um arquivo `idiomas/xx.json` (programa) e `idiomas/site/xx.json` (site),
+no formato `{"texto em português": "tradução"}`. Correções de tradução são bem-vindas por *pull request*.
 
 O filme do site é renderizado no Blender (Cycles, versão 2.93 a 5.x): `exemplo/montar_kit_filme.py` monta um kit
 para rodar em qualquer computador e `exemplo/instalar_quadros.py` põe os quadros prontos em `docs/img/filme/`.
 
 O instalador é gerado por `construir.ps1` (PyInstaller + Inno Setup 7). Veja os comentários no script.
 
-## Licença
+Componentes de terceiros: [AVISOS-DE-TERCEIROS.md](AVISOS-DE-TERCEIROS.md).
 
-[GNU AGPL-3.0](LICENSE) — pode usar, copiar e modificar à vontade; quem distribuir uma versão modificada precisa manter o código aberto.
-Componentes de terceiros e suas licenças: [AVISOS-DE-TERCEIROS.md](AVISOS-DE-TERCEIROS.md).
-
-Feito por **Bruno Fukahori**. O logo foi criado com auxílio de IA (Google Gemini).
+Feito por **Bruno Fukahori**.

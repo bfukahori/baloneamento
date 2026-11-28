@@ -12,7 +12,6 @@ Uso: python baloneamento.py [arquivo]
 """
 import copy
 import ctypes
-import datetime
 import hashlib
 import json
 import math
@@ -27,7 +26,7 @@ import time
 from pathlib import Path
 
 import pymupdf
-from PySide6.QtCore import QEvent, QEventLoop, QLibraryInfo, QLocale, QPointF, QRectF, QSettings, QSize, Qt, QTimer, QTranslator
+from PySide6.QtCore import QEvent, QEventLoop, QLibraryInfo, QDate, QLocale, QPointF, QProcess, QRectF, QSettings, QSize, Qt, QTimer, QTranslator
 from PySide6.QtGui import (
     QAction, QActionGroup, QBrush, QColor, QCursor, QFont, QFontMetricsF, QGuiApplication, QIcon, QImage, QKeySequence,
     QLinearGradient, QPageLayout,
@@ -61,7 +60,7 @@ ESPECIAIS = ["", "CC (crítica)", "SC (significativa)", "Segurança"]
 ESTILO_PADRAO = {"forma": "Círculo", "diametro": 7.0, "numero": 3.5, "contorno": 0.35, "ponta": "Seta cheia", "seta": 3.0,
                  "largura_seta": 2.0, "linha": 0.35,
                  "tipo_linha": "Contínua", "cor": "#d00000", "cor_numero": "#d00000", "preenchido": True, "cor_fundo": "#ffffff"}
-FILTRO = "Desenhos (*.pdf *.dwg *.dxf *.png *.jpg *.jpeg *.tif *.tiff *.bmp *.webp);;Todos os arquivos (*.*)"
+EXTENSOES = "*.pdf *.dwg *.dxf *.png *.jpg *.jpeg *.tif *.tiff *.bmp *.webp"
 # formato: (nome, descrição, ícone, tipo)
 FORMATOS = {
     "pdf": ("PDF", "Vetorial. Para enviar, imprimir e arquivar.", 0xEA90, "vetor"),
@@ -75,6 +74,54 @@ FORMATOS = {
     "dxf": ("DXF", "CAD aberto, qualquer programa.", 0xE8FD, "cad"),
     "xlsx": ("Excel", "Lista de cotas com mín/máx e OK/NOK.", 0xE9F9, "lista"),
 }
+
+# ---------------------------------------------------------------- idiomas
+# O programa é escrito em português; cada idioma é um arquivo idiomas/xx.json {"texto em português": "tradução"}.
+# Formas, pontas, tipos etc. ficam gravados em português nos projetos e só são traduzidos na hora de mostrar.
+
+IDIOMAS = {"pt": "Português", "en": "English", "es": "Español", "de": "Deutsch", "fr": "Français", "it": "Italiano",
+           "nl": "Nederlands", "pl": "Polski", "cs": "Čeština", "sk": "Slovenčina", "ro": "Română", "hu": "Magyar",
+           "sv": "Svenska", "fi": "Suomi", "el": "Ελληνικά", "ru": "Русский", "uk": "Українська", "tr": "Türkçe",
+           "ar": "العربية", "hi": "हिन्दी", "th": "ไทย", "vi": "Tiếng Việt", "id": "Bahasa Indonesia",
+           "zh": "简体中文", "ja": "日本語", "ko": "한국어"}
+LOCAL_QT = {"pt": "pt_BR", "zh": "zh_CN"}  # nome do idioma para o Qt (botões padrão, datas, vírgula decimal)
+TXT = {}
+IDIOMA = ["pt"]
+
+
+def tr(texto, **kw):
+    """Texto no idioma escolhido; {campos} são preenchidos depois (se a tradução errar um campo, vale o português)."""
+    t = TXT.get(texto) or texto
+    if not kw:
+        return t
+    try:
+        return t.format(**kw)
+    except (KeyError, IndexError, ValueError):
+        return texto.format(**kw)
+
+
+def local():
+    return QLocale(LOCAL_QT.get(IDIOMA[0], IDIOMA[0]))
+
+
+def idioma_do_sistema():
+    codigo = QLocale.system().name().split("_")[0]
+    return codigo if codigo in IDIOMAS else "en"
+
+
+def carregar_idioma(codigo):
+    codigo = codigo if codigo in IDIOMAS else "pt"
+    IDIOMA[0] = codigo
+    TXT.clear()
+    arquivo = PASTA / "idiomas" / f"{codigo}.json"
+    if codigo != "pt" and arquivo.exists():
+        TXT.update(json.loads(arquivo.read_text(encoding="utf-8")))
+
+
+# opções da janela Configurações (o tipo do padrão é o tipo guardado)
+PADROES = {"formato_padrao": "pdf", "dpi_padrao": 300, "qualidade_padrao": 92, "lembrar_pasta": True, "numero_inicial": 1,
+           "ler_cota": True, "raio_cota": 7.0, "tipo_padrao": "Dimensional", "medicoes": 5, "casas": 0, "separador": "auto",
+           "navegador_ctrl": True, "qtd_recentes": 10, "confirmar_excluir": False}
 
 # ---------------------------------------------------------------- temas
 
@@ -254,7 +301,7 @@ class Desenho:
         elif ext == ".pdf":
             doc = pymupdf.open(self.caminho)
             if doc.needs_pass and not doc.authenticate(""):
-                raise RuntimeError("PDF protegido por senha.")
+                raise RuntimeError(tr("PDF protegido por senha."))
         else:
             img = pymupdf.open(self.caminho)
             doc = pymupdf.open("pdf", img.convert_to_pdf())
@@ -332,19 +379,19 @@ def disponivel(f):
     """(pode, motivo): se esta máquina consegue gravar o formato."""
     tipo = FORMATOS[f][3]
     if f == "dwg" and not CADCRAFT.exists():  # o LibreDWG abre DWG, mas ainda não grava DWG direito
-        return False, "salvar em DWG precisa do CADCraft; sem ele, use DXF (o AutoCAD abre)"
+        return False, tr("salvar em DWG precisa do CADCraft; sem ele, use DXF (o AutoCAD abre)")
     if tipo == "imagem":
         from PySide6.QtGui import QImageWriter
         nome = {"jpg": "jpeg", "tif": "tiff"}.get(f, f).encode()
         if nome not in {bytes(x) for x in QImageWriter.supportedImageFormats()}:
-            return False, "esta máquina não grava esse tipo de imagem"
+            return False, tr("esta máquina não grava esse tipo de imagem")
     try:
         if tipo == "cad":
             import ezdxf  # noqa: F401
         if tipo == "lista":
             import openpyxl  # noqa: F401
     except ImportError:
-        return False, "falta um componente do programa para esse formato"
+        return False, tr("falta um componente do programa para esse formato")
     return True, ""
 
 
@@ -356,19 +403,19 @@ def rodar(cmd, nome, **kw):
         return subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=LIMITE_CONVERSAO,
                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), **kw)
     except subprocess.TimeoutExpired:
-        raise RuntimeError(f"{nome} passou de {LIMITE_CONVERSAO // 60} minutos e foi interrompido.") from None
+        raise RuntimeError(tr("{nome} passou de {minutos} minutos e foi interrompido.", nome=nome, minutos=LIMITE_CONVERSAO // 60)) from None
 
 
 def cad(*args):
-    r = rodar([str(CADCRAFT), *map(str, args)], "O CADCraft")
+    r = rodar([str(CADCRAFT), *map(str, args)], "CADCraft")
     if r.returncode:
         raise RuntimeError("CADCraft:\n" + r.stdout + r.stderr)
 
 
 def libredwg(programa, origem, destino):
-    r = rodar([str(LIBREDWG / programa), "-y", "-o", str(destino), str(origem)], "O LibreDWG", cwd=str(LIBREDWG))
+    r = rodar([str(LIBREDWG / programa), "-y", "-o", str(destino), str(origem)], "LibreDWG", cwd=str(LIBREDWG))
     if r.returncode or not Path(destino).exists() or Path(destino).stat().st_size == 0:
-        raise RuntimeError("LibreDWG não conseguiu converter:\n" + (r.stderr or r.stdout)[-1500:])
+        raise RuntimeError(tr("LibreDWG não conseguiu converter:") + "\n" + (r.stderr or r.stdout)[-1500:])
 
 
 def conversor_dwg():
@@ -383,13 +430,13 @@ def dwg_para_dxf(origem, destino):
     elif quem == "libredwg":
         libredwg("dwg2dxf.exe", origem, destino)
     else:
-        raise RuntimeError("Para abrir DWG falta o conversor (pasta LibreDWG ao lado do programa ou o CADCraft).\n"
-                           "PDF, DXF e imagens funcionam sem ele.")
+        raise RuntimeError(tr("Para abrir DWG falta o conversor (pasta LibreDWG ao lado do programa ou o CADCraft).\n"
+                              "PDF, DXF e imagens funcionam sem ele."))
 
 
 def dxf_para_dwg(origem, destino):
     if not CADCRAFT.exists():  # o dxf2dwg do LibreDWG 0.13.3 gera DWG vazio para outros programas: não usar
-        raise RuntimeError("Salvar em DWG precisa do CADCraft. Sem ele, salve em DXF (o AutoCAD abre normalmente).")
+        raise RuntimeError(tr("Salvar em DWG precisa do CADCraft. Sem ele, salve em DXF (o AutoCAD abre normalmente)."))
     cad("convert", origem, destino)
 
 
@@ -425,8 +472,11 @@ def limites(cota, tol):
     return None, None
 
 
-def numero_br(v):
-    return "" if v is None else f"{v:.4f}".rstrip("0").rstrip(".").replace(".", ",")
+def numero_br(v, sep=",", casas=0):
+    """Número para mostrar: casas=0 tira os zeros à direita (até 4 casas)."""
+    if v is None:
+        return ""
+    return (f"{v:.{casas}f}" if casas else f"{v:.4f}".rstrip("0").rstrip(".")).replace(".", sep)
 
 
 # ---------------------------------------------------------------- estilo e geometria do balão (a mesma na tela e no arquivo)
@@ -668,26 +718,27 @@ def pdf_para_dxf(doc_pdf, paginas, pasta_imagens, nome):
     return dxf, mapas
 
 
-def gravar_excel(destino, baloes, desenho):
-    """Relatório de características: nº, cota, tolerância, mín/máx, tipo, especial e 5 medições com resultado."""
+def gravar_excel(destino, baloes, desenho, medicoes=5, casas=0):
+    """Relatório de características: nº, cota, tolerância, mín/máx, tipo, especial e as medições com resultado."""
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
     from openpyxl.utils import get_column_letter
 
     wb = Workbook()
     ws = wb.active
-    ws.title = "Cotas"
+    ws.title = re.sub(r"[\[\]:*?/\\]", "", tr("Cotas"))[:31] or "Cotas"
     fino = Side(style="thin", color="8A96AD")
     borda = Border(left=fino, right=fino, top=fino, bottom=fino)
-    ws["A1"] = "RELATÓRIO DE CARACTERÍSTICAS (BALONEAMENTO)"
+    ws["A1"] = tr("RELATÓRIO DE CARACTERÍSTICAS (BALONEAMENTO)")
     ws["A1"].font = Font(bold=True, size=14, color="0A3D91")
-    ws["A2"] = f"Desenho: {desenho.name}"
-    ws["A3"] = f"Data: {datetime.date.today():%d/%m/%Y}"
-    ws["H2"] = "Inspetor:"
-    ws["H3"] = "Instrumento:"
-    cab = ["Nº", "Folha", "Característica / cota", "Tolerância", "Mín", "Máx", "Tipo", "Especial",
-           "Medição 1", "Medição 2", "Medição 3", "Medição 4", "Medição 5", "Resultado", "Observação"]
-    larguras = [6, 7, 30, 14, 9, 9, 16, 14, 11, 11, 11, 11, 11, 11, 30]
+    ws["A2"] = tr("Desenho: {nome}", nome=desenho.name)
+    ws["A3"] = tr("Data: {data}", data=local().toString(QDate.currentDate(), QLocale.ShortFormat))
+    ws["H2"] = tr("Inspetor:")
+    ws["H3"] = tr("Instrumento:")
+    cab = ([tr(c) for c in ("Nº", "Folha", "Característica / cota", "Tolerância", "Mín", "Máx", "Tipo", "Especial")]
+           + [tr("Medição {n}", n=k) for k in range(1, medicoes + 1)] + [tr("Resultado"), tr("Observação")])
+    larguras = [6, 7, 30, 14, 9, 9, 16, 14] + [11] * medicoes + [11, 30]
+    c_res, c_obs = 9 + medicoes, 10 + medicoes
     lin0 = 5
     for c, (txt, w) in enumerate(zip(cab, larguras), 1):
         cel = ws.cell(lin0, c, txt)
@@ -698,23 +749,24 @@ def gravar_excel(destino, baloes, desenho):
         ws.column_dimensions[get_column_letter(c)].width = w
     for i, d in enumerate(sorted(baloes, key=lambda b: (b["n"], b["pag"])), lin0 + 1):
         mn, mx = limites(d.get("cota", ""), d.get("tol", ""))
-        valores = [d["n"], d["pag"] + 1, d.get("cota", ""), d.get("tol", ""), mn, mx, d.get("tipo", "Dimensional"), d.get("especial", "")]
+        valores = [d["n"], d["pag"] + 1, d.get("cota", ""), d.get("tol", ""), mn, mx, tr(d.get("tipo", "Dimensional")),
+                   tr(d.get("especial", ""))]
         for c, v in enumerate(valores, 1):
             ws.cell(i, c, v)
-        med = f"I{i}:M{i}"
+        med = f"I{i}:{get_column_letter(8 + medicoes)}{i}"
         if mn is not None and mx is not None:
-            ws.cell(i, 14, f'=IF(COUNT({med})=0,"",IF(AND(MIN({med})>=E{i},MAX({med})<=F{i}),"OK","NOK"))')
+            ws.cell(i, c_res, f'=IF(COUNT({med})=0,"",IF(AND(MIN({med})>=E{i},MAX({med})<=F{i}),"OK","NOK"))')
         elif mx is not None:
-            ws.cell(i, 14, f'=IF(COUNT({med})=0,"",IF(MAX({med})<=F{i},"OK","NOK"))')
+            ws.cell(i, c_res, f'=IF(COUNT({med})=0,"",IF(MAX({med})<=F{i},"OK","NOK"))')
         elif mn is not None:
-            ws.cell(i, 14, f'=IF(COUNT({med})=0,"",IF(MIN({med})>=E{i},"OK","NOK"))')
-        ws.cell(i, 15, d.get("obs", ""))
-        for c in range(1, 16):
+            ws.cell(i, c_res, f'=IF(COUNT({med})=0,"",IF(MIN({med})>=E{i},"OK","NOK"))')
+        ws.cell(i, c_obs, d.get("obs", ""))
+        for c in range(1, c_obs + 1):
             cel = ws.cell(i, c)
             cel.border = borda
-            cel.alignment = Alignment(horizontal="left" if c in (3, 7, 8, 15) else "center", vertical="center")
+            cel.alignment = Alignment(horizontal="left" if c in (3, 7, 8, c_obs) else "center", vertical="center")
             if c in (5, 6):
-                cel.number_format = "0.0###"
+                cel.number_format = "0." + "0" * casas if casas else "0.0###"
         if d.get("especial"):
             ws.cell(i, 8).font = Font(bold=True, color="C00000")
     ws.freeze_panes = ws.cell(lin0 + 1, 3)
@@ -893,20 +945,20 @@ def icone(codigo):
 MARCA_AZUL, MARCA_CIANO, MARCA_ESCURO = "#0a6cff", "#00c2ff", "#0b2e6b"
 
 
-LOGO_IA = PASTA / "Ícone" / "logo.png"  # logo feito no Gemini (círculo branco recortado, fundo transparente)
+LOGO_IMG = PASTA / "Ícone" / "logo.png"  # círculo branco recortado, fundo transparente
 _LOGO = {}
 
 
 def imagem_logo():
     if "img" not in _LOGO:
-        img = QImage(str(LOGO_IA)) if LOGO_IA.exists() else QImage()
+        img = QImage(str(LOGO_IMG)) if LOGO_IMG.exists() else QImage()
         _LOGO["img"] = None if img.isNull() else img
     return _LOGO["img"]
 
 
 def desenhar_marca(p, s):
     """Marca do programa num quadrado de lado s: círculo branco, balão com o 1 e a seta apontando uma cota.
-    De 32 px para cima usa a imagem feita por IA; menor que isso, o desenho simples (a imagem vira uma bolinha)."""
+    De 32 px para cima usa a imagem do logo; menor que isso, o desenho simples (a imagem vira uma bolinha)."""
     p.setRenderHint(QPainter.Antialiasing)
     if s > 24 and imagem_logo():
         p.setRenderHint(QPainter.SmoothPixmapTransform)
@@ -1134,12 +1186,12 @@ class Navegador(QWidget):
         f.setBold(True)
         p.setFont(f)
         p.setPen(QColor(T["destaque"]))
-        p.drawText(QRectF(self.MARGEM, 4, self.width(), self.TOPO - 6), Qt.AlignVCenter, "NAVEGADOR")
+        p.drawText(QRectF(self.MARGEM, 4, self.width(), self.TOPO - 6), Qt.AlignVCenter, tr("NAVEGADOR"))
         f.setBold(False)
         p.setFont(f)
         p.setPen(QColor(T["apagado"]))
         p.drawText(QRectF(0, 4, self.width() - self.MARGEM, self.TOPO - 6), Qt.AlignVCenter | Qt.AlignRight,
-                   "clique ou arraste · roda = zoom")
+                   tr("clique ou arraste · roda = zoom"))
         x0, y0 = self.MARGEM, self.TOPO
         p.drawPixmap(x0, y0, self.miniatura)
         for d in self.v.j.baloes:  # balões como pontinhos
@@ -1320,7 +1372,7 @@ class Visor(QGraphicsView):
 
     def _olhar_ctrl(self):
         """Ctrl seguro com o mouse sobre o desenho abre o navegador, mesmo antes de clicar na janela."""
-        seguro = ctrl_seguro()
+        seguro = ctrl_seguro() and self.j.op["navegador_ctrl"]
         if seguro == self.nav.ctrl_apertado:
             return
         if seguro:
@@ -1397,15 +1449,15 @@ class Visor(QGraphicsView):
         if id(it.d) not in self.j.sel:
             self.j.selecionar([it.d])
         m = QMenu(self)
-        m.addAction(icone(0xE8AC), f"Mudar o número ({it.d['n']})…", lambda: self.j.mudar_numero(it.d))
-        m.addAction(icone(0xE72C), "Refazer a seta", lambda: self.refazer_seta(it.d))
-        m.addAction(icone(0xE9F9), "Editar a cota na tabela", lambda: self.j.editar_na_tabela(it.d))
+        m.addAction(icone(0xE8AC), tr("Mudar o número ({n})…", n=it.d["n"]), lambda: self.j.mudar_numero(it.d))
+        m.addAction(icone(0xE72C), tr("Refazer a seta"), lambda: self.refazer_seta(it.d))
+        m.addAction(icone(0xE9F9), tr("Editar a cota na tabela"), lambda: self.j.editar_na_tabela(it.d))
         m.addSeparator()
-        m.addAction(icone(0xE8C8), "Copiar estilo", self.j.copiar_estilo)
-        m.addAction(icone(0xE77F), "Colar estilo", self.j.colar_estilo).setEnabled(bool(self.j.estilo_copiado))
-        m.addAction(icone(0xE777), "Voltar ao estilo padrão", self.j.restaurar_estilo)
+        m.addAction(icone(0xE8C8), tr("Copiar estilo"), self.j.copiar_estilo)
+        m.addAction(icone(0xE77F), tr("Colar estilo"), self.j.colar_estilo).setEnabled(bool(self.j.estilo_copiado))
+        m.addAction(icone(0xE777), tr("Voltar ao estilo padrão"), self.j.restaurar_estilo)
         m.addSeparator()
-        m.addAction(icone(0xE74D), "Excluir", self.j.excluir)
+        m.addAction(icone(0xE74D), tr("Excluir"), self.j.excluir)
         m.exec(onde)
 
     def mover_selecao(self, dx, dy):
@@ -1593,7 +1645,7 @@ class Grupo(QFrame):
         self.linha = QHBoxLayout()
         self.linha.setSpacing(4)
         v.addLayout(self.linha, 1)
-        t = QLabel(titulo.upper())
+        t = QLabel(tr(titulo).upper())
         t.setObjectName("tituloGrupo")
         t.setAlignment(Qt.AlignCenter)
         v.addWidget(t)
@@ -1625,9 +1677,9 @@ def campo(rotulo, w, largura=74):
     h = QHBoxLayout(caixa)
     h.setContentsMargins(0, 0, 0, 0)
     h.setSpacing(4)
-    r = QLabel(rotulo)
+    r = QLabel(tr(rotulo))
     r.setObjectName("rotulo")
-    r.setFixedWidth(largura)
+    r.setMinimumWidth(largura)
     h.addWidget(r)
     h.addWidget(w, 1)
     return caixa
@@ -1656,7 +1708,7 @@ def pagina_faixa(*grupos):
 
 
 class Opcoes(QStyledItemDelegate):
-    """Célula da tabela com lista de opções (pode digitar outra)."""
+    """Célula da tabela com lista de opções traduzidas (pode digitar outra)."""
 
     def __init__(self, opcoes, pai):
         super().__init__(pai)
@@ -1665,7 +1717,7 @@ class Opcoes(QStyledItemDelegate):
     def createEditor(self, pai, opcao, indice):
         c = QComboBox(pai)
         c.setEditable(True)
-        c.addItems(self.opcoes)
+        c.addItems([tr(o) for o in self.opcoes])
         return c
 
     def setEditorData(self, editor, indice):
@@ -1696,13 +1748,13 @@ class TelaInicial(QWidget):
         self.brilho.setOffset(0, 0)
         self.titulo.setGraphicsEffect(self.brilho)
         v.addWidget(self.titulo)
-        sub = QLabel("Numeração de cotas em desenhos técnicos  ·  PDF  ·  DWG  ·  DXF  ·  imagem")
+        sub = QLabel(tr("Numeração de cotas em desenhos técnicos  ·  PDF  ·  DWG  ·  DXF  ·  imagem"))
         sub.setObjectName("subtitulo")
         sub.setAlignment(Qt.AlignCenter)
         sub.setWordWrap(True)
         v.addWidget(sub)
         v.addSpacing(26)
-        self.abrir = QPushButton("  ABRIR DESENHO")
+        self.abrir = QPushButton("  " + tr("ABRIR DESENHO"))
         self.abrir.setObjectName("primario")
         self.abrir.setIconSize(QSize(20, 20))
         self.abrir.setCursor(Qt.PointingHandCursor)
@@ -1712,7 +1764,7 @@ class TelaInicial(QWidget):
         linha.addWidget(self.abrir)
         linha.addStretch()
         v.addLayout(linha)
-        dica = QLabel("ou arraste o arquivo para esta janela  ·  Ctrl+O  ·  F1 mostra os atalhos")
+        dica = QLabel(tr("ou arraste o arquivo para esta janela  ·  Ctrl+O  ·  F1 mostra os atalhos"))
         dica.setObjectName("dica")
         dica.setAlignment(Qt.AlignCenter)
         v.addWidget(dica)
@@ -1751,9 +1803,9 @@ class TelaInicial(QWidget):
             if w:
                 w.hide()
                 w.deleteLater()
-        lista = [c for c in self.j.recentes() if Path(c).exists()][:6]
+        lista = [c for c in self.j.recentes() if Path(c).exists()][:min(6, self.j.op["qtd_recentes"])]
         if lista:
-            t = QLabel("RECENTES")
+            t = QLabel(tr("RECENTES"))
             t.setObjectName("tituloGrupo")
             self.recentes.addWidget(t)
         for c in lista:
@@ -1800,14 +1852,14 @@ class Aguarde(QDialog):
 
     def atualizar(self):
         s = int(time.monotonic() - self.inicio)
-        self.tempo.setText(f"{s} s  ·  pode demorar em desenhos grandes" if s >= 2 else "")
+        self.tempo.setText(tr("{s} s  ·  pode demorar em desenhos grandes", s=s) if s >= 2 else "")
 
 
 class DialogoSalvar(QDialog):
     def __init__(self, janela, formato="pdf", anterior=None):
         super().__init__(janela)
         self.j = janela
-        self.setWindowTitle("Salvar como")
+        self.setWindowTitle(tr("Salvar como"))
         self.resize(min(940, int(janela.width() * 0.92)), min(600, int(janela.height() * 0.9)))
         h = QHBoxLayout(self)
         h.setContentsMargins(16, 16, 16, 16)
@@ -1821,11 +1873,12 @@ class DialogoSalvar(QDialog):
         self.lista.setIconSize(QSize(28, 28))
         for chave, (nome, desc, ic, _) in FORMATOS.items():
             pode, motivo = disponivel(chave)
-            it = QListWidgetItem(icone(ic), f"{nome}\n{desc}" if pode else f"{nome}  (indisponível)\n{motivo[0].upper()}{motivo[1:]}.")
+            it = QListWidgetItem(icone(ic), f"{nome}\n{tr(desc)}" if pode else
+                                 tr("{nome}  (indisponível)", nome=nome) + f"\n{motivo[0].upper()}{motivo[1:]}.")
             it.setData(Qt.UserRole, chave)
             if not pode:  # só dá para escolher o que esta máquina consegue gravar
                 it.setFlags(it.flags() & ~Qt.ItemIsEnabled & ~Qt.ItemIsSelectable)
-                it.setToolTip(f"Indisponível: {motivo}.")
+                it.setToolTip(tr("Indisponível: {motivo}.", motivo=motivo))
             self.lista.addItem(it)
         h.addWidget(self.lista, 2)
         painel = QFrame()
@@ -1845,10 +1898,8 @@ class DialogoSalvar(QDialog):
         vi = QVBoxLayout(self.caixa_imagem)
         vi.setContentsMargins(0, 6, 0, 0)
         self.dpi = QComboBox()
-        for rot, val in (("150 dpi · rascunho", 150), ("200 dpi · normal", 200), ("300 dpi · alta (impressão)", 300),
-                         ("600 dpi · máxima", 600), ("Personalizado…", 0)):
-            self.dpi.addItem(rot, val)
-        self.dpi.setCurrentIndex(2)
+        for rot, val in DPIS:
+            self.dpi.addItem(tr(rot), val)
         self.dpi_livre = QSpinBox()
         self.dpi_livre.setRange(50, 1200)
         self.dpi_livre.setValue(300)
@@ -1883,10 +1934,11 @@ class DialogoSalvar(QDialog):
         self.caixa_folhas = QWidget()
         vf = QVBoxLayout(self.caixa_folhas)
         vf.setContentsMargins(0, 0, 0, 0)
-        r = QLabel("FOLHAS")
+        r = QLabel(tr("FOLHAS"))
         r.setObjectName("tituloGrupo")
         vf.addWidget(r)
-        self.f_todas, self.f_atual, self.f_baloes = QRadioButton("Todas"), QRadioButton("Só a folha atual"), QRadioButton("Só as que têm balão")
+        self.f_todas, self.f_atual, self.f_baloes = (QRadioButton(tr("Todas")), QRadioButton(tr("Só a folha atual")),
+                                                     QRadioButton(tr("Só as que têm balão")))
         self.f_todas.setChecked(True)
         linha = QHBoxLayout()
         for w in (self.f_todas, self.f_atual, self.f_baloes):
@@ -1897,11 +1949,11 @@ class DialogoSalvar(QDialog):
         v.addWidget(self.caixa_folhas)
         v.addStretch()
 
-        r = QLabel("SALVAR EM")
+        r = QLabel(tr("SALVAR EM"))
         r.setObjectName("tituloGrupo")
         v.addWidget(r)
         self.destino = QLineEdit()
-        procurar = QPushButton("Procurar…")
+        procurar = QPushButton(tr("Procurar…"))
         procurar.clicked.connect(self._procurar)
         linha = QHBoxLayout()
         linha.addWidget(self.destino, 1)
@@ -1909,9 +1961,9 @@ class DialogoSalvar(QDialog):
         v.addLayout(linha)
         botoes = QHBoxLayout()
         botoes.addStretch()
-        cancelar = QPushButton("Cancelar")
+        cancelar = QPushButton(tr("Cancelar"))
         cancelar.clicked.connect(self.reject)
-        salvar = QPushButton("  SALVAR")
+        salvar = QPushButton("  " + tr("SALVAR"))
         salvar.setObjectName("primario")
         salvar.setIcon(QIcon(glifo(0xE74E, T["sobre"])))
         salvar.clicked.connect(self.accept)
@@ -1920,16 +1972,17 @@ class DialogoSalvar(QDialog):
         v.addLayout(botoes)
         h.addWidget(painel, 3)
 
+        base = anterior or {"dpi": janela.op["dpi_padrao"], "qualidade": janela.op["qualidade_padrao"]}
         if anterior:  # volta com o que foi usado da última vez
             self.destino.setText(str(anterior["destino"]))
-            i = self.dpi.findData(anterior.get("dpi"))
-            if i >= 0:
-                self.dpi.setCurrentIndex(i)
-            else:
-                self.dpi.setCurrentIndex(self.dpi.count() - 1)
-                self.dpi_livre.setValue(anterior.get("dpi", 300))
-            self.qualidade.setValue(anterior.get("qualidade", 92))
             {"atual": self.f_atual, "baloes": self.f_baloes}.get(anterior.get("folhas"), self.f_todas).setChecked(True)
+        i = self.dpi.findData(base.get("dpi", 300))
+        if i >= 0:
+            self.dpi.setCurrentIndex(i)
+        else:
+            self.dpi.setCurrentIndex(self.dpi.count() - 1)
+            self.dpi_livre.setValue(base.get("dpi", 300))
+        self.qualidade.setValue(base.get("qualidade", 92))
         if not disponivel(formato)[0]:
             formato = next(f for f in FORMATOS if disponivel(f)[0])
         self.lista.currentRowChanged.connect(self._formato)
@@ -1948,28 +2001,30 @@ class DialogoSalvar(QDialog):
     def _formato(self, _):
         f = self.formato()
         nome, desc, _, tipo = FORMATOS[f]
-        self.titulo.setText(f"Salvar como {nome}")
-        self.desc.setText(desc)
+        self.titulo.setText(tr("Salvar como {formato}", formato=nome))
+        self.desc.setText(tr(desc))
         self.caixa_imagem.setVisible(tipo == "imagem")
         self.caixa_folhas.setVisible(tipo != "lista")
         self.campo_q.setVisible(f in ("jpg", "webp"))
         notas = {
-            "cad": ("Os balões entram no DWG original, na camada BALOES, nas coordenadas reais do desenho."
-                    if self.j.desenho.cad else
-                    "O original é PDF/imagem: linhas e textos viram entidades de CAD em mm (conversão aproximada). "
-                    "Folha escaneada vai como imagem de fundo, salva ao lado do arquivo."),
-            "imagem": "Com várias folhas, sai um arquivo por folha (… - folha 2, folha 3…).",
-            "vetor": "Os balões saem em vetor: dá para ampliar sem perder nitidez." + (" Uma página SVG por folha." if f == "svg" else ""),
-            "lista": "Sai uma linha por balão, com Mín/Máx calculados da tolerância e o resultado OK/NOK automático ao digitar as medições.",
+            "cad": tr("Os balões entram no DWG original, na camada BALOES, nas coordenadas reais do desenho.")
+                   if self.j.desenho.cad else
+                   tr("O original é PDF/imagem: linhas e textos viram entidades de CAD em mm (conversão aproximada). "
+                      "Folha escaneada vai como imagem de fundo, salva ao lado do arquivo."),
+            "imagem": tr("Com várias folhas, sai um arquivo por folha (… - folha 2, folha 3…)."),
+            "vetor": tr("Os balões saem em vetor: dá para ampliar sem perder nitidez.")
+                     + (" " + tr("Uma página SVG por folha.") if f == "svg" else ""),
+            "lista": tr("Sai uma linha por balão, com Mín/Máx calculados da tolerância e o resultado OK/NOK automático ao digitar as medições."),
         }
         self.nota.setText(notas[tipo])
         atual = Path(self.destino.text()) if self.destino.text() else None
         base = Path(str(atual)[:-len(atual.suffix)]) if atual and atual.suffix else atual
         if not base:
-            base = Path(self.j.cfg.value("pasta_saida", str(SAIDA))) / f"{self.j.desenho.caminho.stem} - BALONEADO"
-        base = Path(str(base).replace(" - COTAS", " - BALONEADO"))
+            base = Path(self.j.cfg.value("pasta_saida", str(SAIDA))) / f"{self.j.desenho.caminho.stem} - {tr('BALONEADO')}"
+        baloneado, cotas = f" - {tr('BALONEADO')}", f" - {tr('COTAS')}"
+        base = Path(str(base).replace(cotas, baloneado))
         if f == "xlsx":
-            base = Path(str(base).replace(" - BALONEADO", " - COTAS"))
+            base = Path(str(base).replace(baloneado, cotas))
         self.destino.setText(f"{base}.{f}")
         self._estimar()
 
@@ -1986,11 +2041,11 @@ class DialogoSalvar(QDialog):
         pg = self.j.desenho.doc[self.paginas()[0]].rect
         dpi = self.dpi_escolhido()
         w, h = int(pg.width / 72 * dpi), int(pg.height / 72 * dpi)
-        self.estimativa.setText(f"Tamanho da imagem: {w} × {h} pixels ({w * h / 1e6:.0f} megapixels)")
+        self.estimativa.setText(tr("Tamanho da imagem: {w} × {h} pixels ({mp} megapixels)", w=w, h=h, mp=f"{w * h / 1e6:.0f}"))
 
     def _procurar(self):
         f = self.formato()
-        c, _ = QFileDialog.getSaveFileName(self, "Salvar como", self.destino.text(), f"{FORMATOS[f][0]} (*.{f})")
+        c, _ = QFileDialog.getSaveFileName(self, tr("Salvar como"), self.destino.text(), f"{FORMATOS[f][0]} (*.{f})")
         if c:
             self.destino.setText(c)
 
@@ -2000,6 +2055,208 @@ class DialogoSalvar(QDialog):
             caminho = Path(f"{caminho}.{self.formato()}")
         return {"formato": self.formato(), "destino": caminho, "folhas": self.folhas(), "paginas": self.paginas(),
                 "dpi": self.dpi_escolhido(), "qualidade": self.qualidade.value()}
+
+
+DPIS = [("150 dpi · rascunho", 150), ("200 dpi · normal", 200), ("300 dpi · alta (impressão)", 300), ("600 dpi · máxima", 600),
+        ("Personalizado…", 0)]
+
+
+# ---------------------------------------------------------------- configurações
+
+class DialogoConfig(QDialog):
+    """Configurações do programa: seções à esquerda, opções à direita. Vale ao clicar em OK."""
+
+    SECOES = [("Geral", 0xE713), ("Salvar", 0xE74E), ("Balões novos", "balao"), ("Lista Excel", 0xE9F9), ("Comportamento", 0xE7EF)]
+
+    def __init__(self, janela):
+        super().__init__(janela)
+        self.j = janela
+        self.setWindowTitle(tr("Configurações"))
+        self.resize(min(820, int(janela.width() * 0.9)), min(560, int(janela.height() * 0.9)))
+        h = QHBoxLayout(self)
+        h.setContentsMargins(16, 16, 16, 16)
+        h.setSpacing(14)
+        self.secoes = QListWidget()
+        self.secoes.setObjectName("formatos")
+        self.secoes.setFixedWidth(210)
+        self.secoes.setIconSize(QSize(22, 22))
+        for nome, ic in self.SECOES:
+            self.secoes.addItem(QListWidgetItem(icone(ic), tr(nome)))
+        h.addWidget(self.secoes)
+        direita = QVBoxLayout()
+        self.paginas = QStackedWidget()
+        direita.addWidget(self.paginas, 1)
+        botoes = QHBoxLayout()
+        restaurar = QPushButton(tr("Restaurar padrões"))
+        restaurar.setToolTip(tr("Volta todas as opções desta janela ao padrão (o estilo dos balões não muda)"))
+        restaurar.clicked.connect(self.restaurar)
+        botoes.addWidget(restaurar)
+        botoes.addStretch()
+        cancelar = QPushButton(tr("Cancelar"))
+        cancelar.clicked.connect(self.reject)
+        ok = QPushButton("  OK  ")
+        ok.setObjectName("primario")
+        ok.clicked.connect(self.accept)
+        botoes.addWidget(cancelar)
+        botoes.addWidget(ok)
+        direita.addLayout(botoes)
+        h.addLayout(direita, 1)
+        self.secoes.currentRowChanged.connect(self.paginas.setCurrentIndex)
+        self.w = {}
+        op = janela.op
+
+        # Geral
+        p = self._pagina("Geral")
+        self.w["idioma"] = QComboBox()
+        for codigo, nome in IDIOMAS.items():
+            self.w["idioma"].addItem(nome, codigo)
+        p.addWidget(self._linha("Idioma", self.w["idioma"], "O programa reinicia no idioma escolhido."))
+        self.w["tema"] = QComboBox()
+        self.w["tema"].addItem(tr("Escuro"), "escuro")
+        self.w["tema"].addItem(tr("Claro"), "claro")
+        p.addWidget(self._linha("Tema", self.w["tema"]))
+        p.addStretch()
+
+        # Salvar
+        p = self._pagina("Salvar")
+        self.w["formato_padrao"] = QComboBox()
+        for chave, (nome, desc, _, _) in FORMATOS.items():
+            self.w["formato_padrao"].addItem(f"{nome}  ·  {tr(desc)}", chave)
+        p.addWidget(self._linha("Formato padrão", self.w["formato_padrao"], "Usado no 1º Salvar de cada desenho."))
+        self.w["dpi_padrao"] = QComboBox()
+        for rot, val in DPIS[:-1]:
+            self.w["dpi_padrao"].addItem(tr(rot), val)
+        p.addWidget(self._linha("Resolução das imagens", self.w["dpi_padrao"]))
+        self.w["qualidade_padrao"] = QSpinBox()
+        self.w["qualidade_padrao"].setRange(40, 100)
+        self.w["qualidade_padrao"].setSuffix(" %")
+        p.addWidget(self._linha("Qualidade JPEG / WebP", self.w["qualidade_padrao"]))
+        self.w["pasta_saida"] = QLineEdit()
+        procurar = QPushButton(tr("Procurar…"))
+        procurar.clicked.connect(self._procurar_pasta)
+        caixa = QWidget()
+        hl = QHBoxLayout(caixa)
+        hl.setContentsMargins(0, 0, 0, 0)
+        hl.addWidget(self.w["pasta_saida"], 1)
+        hl.addWidget(procurar)
+        p.addWidget(self._linha("Pasta padrão", caixa))
+        self.w["lembrar_pasta"] = QCheckBox(tr("Usar a última pasta onde salvei"))
+        p.addWidget(self.w["lembrar_pasta"])
+        p.addStretch()
+
+        # Balões novos
+        p = self._pagina("Balões novos")
+        self.w["numero_inicial"] = QSpinBox()
+        self.w["numero_inicial"].setRange(1, 9999)
+        p.addWidget(self._linha("Número inicial", self.w["numero_inicial"], "Primeiro número de um desenho novo."))
+        self.w["ler_cota"] = QCheckBox(tr("Ler a cota do PDF sozinho ao fixar a seta"))
+        p.addWidget(self.w["ler_cota"])
+        self.w["raio_cota"] = numero_mm(1, 30, 0.5)
+        p.addWidget(self._linha("Distância para achar a cota", self.w["raio_cota"],
+                                "Até que distância da ponta da seta o texto da cota é procurado."))
+        self.w["tipo_padrao"] = QComboBox()
+        for t in TIPOS:
+            self.w["tipo_padrao"].addItem(tr(t), t)
+        p.addWidget(self._linha("Tipo da característica", self.w["tipo_padrao"]))
+        p.addStretch()
+
+        # Lista Excel
+        p = self._pagina("Lista Excel")
+        self.w["medicoes"] = QSpinBox()
+        self.w["medicoes"].setRange(1, 10)
+        p.addWidget(self._linha("Colunas de medição", self.w["medicoes"]))
+        self.w["casas"] = QComboBox()
+        self.w["casas"].addItem(tr("Automático (até 4)"), 0)
+        for k in range(1, 5):
+            self.w["casas"].addItem(str(k), k)
+        p.addWidget(self._linha("Casas decimais de Mín / Máx", self.w["casas"]))
+        self.w["separador"] = QComboBox()
+        self.w["separador"].addItem(tr("Do idioma"), "auto")
+        self.w["separador"].addItem(tr("Vírgula (25,4)"), ",")
+        self.w["separador"].addItem(tr("Ponto (25.4)"), ".")
+        p.addWidget(self._linha("Separador decimal na tabela", self.w["separador"]))
+        p.addStretch()
+
+        # Comportamento
+        p = self._pagina("Comportamento")
+        self.w["navegador_ctrl"] = QCheckBox(tr("Mostrar o navegador ao segurar o Ctrl"))
+        p.addWidget(self.w["navegador_ctrl"])
+        self.w["confirmar_excluir"] = QCheckBox(tr("Perguntar antes de excluir balões"))
+        p.addWidget(self.w["confirmar_excluir"])
+        self.w["qtd_recentes"] = QSpinBox()
+        self.w["qtd_recentes"].setRange(0, 20)
+        p.addWidget(self._linha("Arquivos recentes na lista", self.w["qtd_recentes"]))
+        p.addStretch()
+
+        valores = dict(op, idioma=IDIOMA[0], tema=janela.cfg.value("tema", "escuro"),
+                       pasta_saida=janela.cfg.value("pasta_saida", str(SAIDA)))
+        self._mostrar(valores)
+        self.secoes.setCurrentRow(0)
+
+    def _pagina(self, titulo):
+        w = QFrame()
+        w.setObjectName("opcoes")
+        v = QVBoxLayout(w)
+        v.setContentsMargins(18, 16, 18, 16)
+        v.setSpacing(12)
+        t = QLabel(tr(titulo))
+        t.setObjectName("tituloDlg")
+        v.addWidget(t)
+        self.paginas.addWidget(w)
+        return v
+
+    @staticmethod
+    def _linha(rotulo, w, dica=None):
+        caixa = QWidget()
+        v = QVBoxLayout(caixa)
+        v.setContentsMargins(0, 0, 0, 0)
+        v.setSpacing(3)
+        r = QLabel(tr(rotulo))
+        r.setObjectName("rotulo")
+        v.addWidget(r)
+        if isinstance(w, (QSpinBox, QDoubleSpinBox)):
+            w.setMaximumWidth(140)
+        v.addWidget(w)
+        if dica:
+            d = QLabel(tr(dica))
+            d.setObjectName("dica")
+            d.setWordWrap(True)
+            v.addWidget(d)
+        return caixa
+
+    def _procurar_pasta(self):
+        c = QFileDialog.getExistingDirectory(self, tr("Pasta padrão"), self.w["pasta_saida"].text())
+        if c:
+            self.w["pasta_saida"].setText(c)
+
+    def _mostrar(self, valores):
+        for k, w in self.w.items():
+            v = valores.get(k)
+            if isinstance(w, QComboBox):
+                i = w.findData(v)
+                w.setCurrentIndex(max(i, 0))
+            elif isinstance(w, QCheckBox):
+                w.setChecked(bool(v))
+            elif isinstance(w, (QSpinBox, QDoubleSpinBox)):
+                w.setValue(v)
+            elif isinstance(w, QLineEdit):
+                w.setText(str(v))
+
+    def restaurar(self):
+        self._mostrar(dict(PADROES, idioma=idioma_do_sistema(), tema="escuro", pasta_saida=str(SAIDA)))
+
+    def valores(self):
+        r = {}
+        for k, w in self.w.items():
+            if isinstance(w, QComboBox):
+                r[k] = w.currentData()
+            elif isinstance(w, QCheckBox):
+                r[k] = w.isChecked()
+            elif isinstance(w, (QSpinBox, QDoubleSpinBox)):
+                r[k] = w.value()
+            elif isinstance(w, QLineEdit):
+                r[k] = w.text().strip()
+        return r
 
 
 # ---------------------------------------------------------------- janela
@@ -2017,7 +2274,7 @@ ATALHOS = [
     ("Selecionar vários", "arrastar no vazio"), ("Mover o selecionado", "setas (Shift = 5 mm)"),
     ("Mudar número", "F2 ou duplo clique"), ("Refazer a seta", "R"), ("Excluir", "Delete"),
     ("Copiar / colar estilo", "Ctrl+Shift+C / Ctrl+Shift+V"), ("Tabela de cotas", "Ctrl+T"), ("Esconder a faixa", "Ctrl+F1"),
-    ("Tema claro / escuro", "Ctrl+Shift+L"), ("Tela cheia", "F11"),
+    ("Tema claro / escuro", "Ctrl+Shift+L"), ("Tela cheia", "F11"), ("Configurações", "Ctrl+,"),
 ]
 
 
@@ -2025,9 +2282,11 @@ class Janela(QMainWindow):
     def __init__(self):
         super().__init__()
         self.cfg = QSettings("Baloneamento", "Baloneamento")
-        self.traducao = QTranslator(self)  # botões padrão do Qt em português (Cancelar, Sim, Não…)
-        if self.traducao.load(QLocale("pt_BR"), "qtbase", "_", QLibraryInfo.path(QLibraryInfo.TranslationsPath)):
+        self.traducao = QTranslator(self)  # botões padrão do Qt no idioma escolhido (Cancelar, Sim, Não…)
+        if self.traducao.load(local(), "qtbase", "_", QLibraryInfo.path(QLibraryInfo.TranslationsPath)):
             QApplication.installTranslator(self.traducao)
+        self.op = {}
+        self.ler_opcoes()
         T.update(TEMAS.get(self.cfg.value("tema", "escuro"), TEMAS["escuro"]))
         self.estilo = estilo_completo(json.loads(self.cfg.value("estilo", "{}")))
         self.desenho = self.saida = None  # saida: arquivo e formato do último Salvar
@@ -2065,6 +2324,7 @@ class Janela(QMainWindow):
 
     # --- ações (os mesmos comandos servem para a faixa, o menu do botão direito e os atalhos)
     def _acao(self, nome, texto, ic, func, atalho=None, dica=None, checavel=False):
+        texto, dica = tr(texto), tr(dica) if dica else None
         a = QAction(texto, self)
         a.setData(ic)
         if atalho:
@@ -2127,10 +2387,11 @@ class Janela(QMainWindow):
         A("recolher", "Esconder a faixa", 0xE70E, self.recolher_faixa, "Ctrl+F1", "Esconde ou mostra a faixa de botões (mais espaço para o desenho)")
         A("cheia", "Tela cheia", 0xE740, self.tela_cheia, "F11", "Tela cheia")
         A("ajuda", "Atalhos", 0xE897, self.ajuda, "F1", "Atalhos do teclado")
+        A("config", "Configurações", 0xE713, self.configuracoes, "Ctrl+,", "Idioma, tema, padrões de salvar, balões e lista Excel")
         A("esc", "Cancelar", 0xE711, self._esc, "Esc")
         for nome, curto in (("copiar", "Copiar"), ("colar", "Colar"), ("restaurar", "Padrão"), ("igualar", "Igualar"),
                             ("tudo", "Todos"), ("nada", "Nenhum"), ("numero", "Nº"), ("seta", "Seta")):
-            self.a[nome].setIconText(curto)  # nome curto no botão da faixa; o completo fica na dica
+            self.a[nome].setIconText(tr(curto))  # nome curto no botão da faixa; o completo fica na dica
 
     def _esc(self):
         if self.visor.pendente:
@@ -2159,11 +2420,11 @@ class Janela(QMainWindow):
         self.abas = QButtonGroup(self)
         for i, texto in enumerate(("ARQUIVO", "INÍCIO", "EDITAR", "EXIBIR")):
             b = QToolButton()
-            b.setText(texto)
+            b.setText(tr(texto))
             b.setObjectName("aba")
             b.setCheckable(True)
             b.setCursor(Qt.PointingHandCursor)
-            b.setToolTip("Duplo clique esconde ou mostra a faixa")
+            b.setToolTip(tr("Duplo clique esconde ou mostra a faixa"))
             b.installEventFilter(self)
             self.abas.addButton(b, i)
             h.addWidget(b)
@@ -2173,7 +2434,7 @@ class Janela(QMainWindow):
         self.rot_arquivo.setObjectName("arquivo")
         h.addWidget(self.rot_arquivo)
         h.addSpacing(10)
-        for nome_acao in ("tema", "recolher", "ajuda"):
+        for nome_acao in ("tema", "config", "recolher", "ajuda"):
             b = QToolButton()
             b.setDefaultAction(self.a[nome_acao])
             b.setObjectName("topo")
@@ -2201,15 +2462,17 @@ class Janela(QMainWindow):
         g2.add(botao(a["dwg"], False), botao(a["dxf"], False), botao(a["excel"], False))
         g3 = Grupo("Imprimir")
         g3.add(botao(a["imprimir"]))
-        info = QLabel("O trabalho é guardado sozinho:\nreabrir o mesmo desenho continua\nde onde parou.")
+        info = QLabel(tr("O trabalho é guardado sozinho:\nreabrir o mesmo desenho continua\nde onde parou."))
         info.setObjectName("rotulo")
         g4 = Grupo("Projeto")
         g4.add(info)
-        arquivo = pagina_faixa(g1, g2, g3, g4)
+        g5 = Grupo("Programa")
+        g5.add(botao(a["config"]))
+        arquivo = pagina_faixa(g1, g2, g3, g4, g5)
 
         # INÍCIO
         g1 = Grupo("Mouse")
-        dica = QLabel("Clique no vazio: põe balão\nClique no balão: seleciona e arrasta\nArraste no vazio: seleciona vários")
+        dica = QLabel(tr("Clique no vazio: põe balão\nClique no balão: seleciona e arrasta\nArraste no vazio: seleciona vários"))
         dica.setObjectName("rotulo")
         g1.add(dica)
         g2 = Grupo("Numeração")
@@ -2234,10 +2497,11 @@ class Janela(QMainWindow):
         # EDITAR
         self.ctl = {}
         g0 = Grupo("Aplicar em")
-        self.r_sel, self.r_todos, self.r_novos = QRadioButton("Selecionados"), QRadioButton("Todos os balões"), QRadioButton("Só os próximos")
-        self.r_sel.setToolTip("Muda só os balões selecionados")
-        self.r_todos.setToolTip("Muda todos os balões, inclusive os que tinham estilo próprio, e os próximos")
-        self.r_novos.setToolTip("Os balões que já existem ficam como estão; muda só os que você ainda vai colocar")
+        self.r_sel, self.r_todos, self.r_novos = (QRadioButton(tr("Selecionados")), QRadioButton(tr("Todos os balões")),
+                                                  QRadioButton(tr("Só os próximos")))
+        self.r_sel.setToolTip(tr("Muda só os balões selecionados"))
+        self.r_todos.setToolTip(tr("Muda todos os balões, inclusive os que tinham estilo próprio, e os próximos"))
+        self.r_novos.setToolTip(tr("Os balões que já existem ficam como estão; muda só os que você ainda vai colocar"))
         self.r_todos.setChecked(True)
         for r in (self.r_sel, self.r_todos, self.r_novos):
             r.toggled.connect(lambda v: v and self.sincronizar_controles())
@@ -2247,7 +2511,7 @@ class Janela(QMainWindow):
         self.previa.setObjectName("previa")
         self.previa.setAlignment(Qt.AlignCenter)
         self.previa.setFixedSize(112, 70)
-        self.rot_previa = QLabel("Como está")
+        self.rot_previa = QLabel(tr("Como está"))
         self.rot_previa.setObjectName("rotulo")
         self.rot_previa.setAlignment(Qt.AlignCenter)
         caixa = QWidget()
@@ -2262,17 +2526,17 @@ class Janela(QMainWindow):
         self.ctl["diametro"] = numero_mm(3, 30, 0.5)
         self.ctl["numero"] = numero_mm(1, 15, 0.5)
         self.ctl["contorno"] = numero_mm(0.1, 2, 0.05, 2)
-        self.ctl["contorno"].setToolTip("Espessura da linha do balão")
+        self.ctl["contorno"].setToolTip(tr("Espessura da linha do balão"))
         gb.add(campo("Forma", self.ctl["forma"], 66), campo("Tamanho", self.ctl["diametro"], 66), campo("Nº (altura)", self.ctl["numero"], 66))
         gs = Grupo("Seta")
         self.ctl["ponta"] = self._combo(PONTAS, "ponta")
         self.ctl["seta"] = numero_mm(0.5, 20, 0.5)
-        self.ctl["seta"].setToolTip("Comprimento da ponta da seta")
+        self.ctl["seta"].setToolTip(tr("Comprimento da ponta da seta"))
         self.ctl["largura_seta"] = numero_mm(0.3, 15, 0.25, 2)
-        self.ctl["largura_seta"].setToolTip("Abertura da ponta da seta (no Ponto, é o diâmetro)")
+        self.ctl["largura_seta"].setToolTip(tr("Abertura da ponta da seta (no Ponto, é o diâmetro)"))
         self.ctl["tipo_linha"] = self._combo(LINHAS, "tipo_linha")
         self.ctl["linha"] = numero_mm(0.1, 2, 0.05, 2)
-        self.ctl["linha"].setToolTip("Espessura da linha da seta")
+        self.ctl["linha"].setToolTip(tr("Espessura da linha da seta"))
         gs.add(campo("Ponta", self.ctl["ponta"], 62), campo("Linha", self.ctl["tipo_linha"], 62), campo("Espessura", self.ctl["linha"], 62))
         gs.add(campo("Comprimento", self.ctl["seta"], 80), campo("Largura", self.ctl["largura_seta"], 80))
         gc = Grupo("Cores e contorno")
@@ -2286,9 +2550,9 @@ class Janela(QMainWindow):
             m.hovered.connect(lambda acao, k=chave: acao.data() and self.mostrar_previa(k, acao.data(), acao.text()))
             m.aboutToHide.connect(lambda: self.mostrar_previa())
             b.setMenu(m)
-            b.setToolTip("Escolher cor (passe o mouse nas cores para ver a prévia)")
+            b.setToolTip(tr("Escolher cor (passe o mouse nas cores para ver a prévia)"))
             self.ctl[chave] = b
-        self.ctl["preenchido"] = QCheckBox("Preencher")
+        self.ctl["preenchido"] = QCheckBox(tr("Preencher"))
         gc.add(campo("Linha", self.ctl["cor"], 54), campo("Número", self.ctl["cor_numero"], 54), campo("Fundo", self.ctl["cor_fundo"], 54))
         gc.add(self.ctl["preenchido"], campo("Contorno", self.ctl["contorno"], 62))
         gx = Grupo("Estilo e balões")
@@ -2325,6 +2589,7 @@ class Janela(QMainWindow):
         g5.add(botao(a["cheia"]))
         g5.add(botao(a["recolher"]))
         g5.add(botao(a["ajuda"]))
+        g5.add(botao(a["config"]))
         exibir = pagina_faixa(g1, g2, g3, g4, g5)
 
         self.paginas_faixa = QStackedWidget()
@@ -2344,14 +2609,16 @@ class Janela(QMainWindow):
     def _combo(self, opcoes, chave):
         """Lista de opções com a miniatura de cada uma; passar o mouse mostra a prévia."""
         c = QComboBox()
-        c.addItems(opcoes)
+        for o in opcoes:
+            c.addItem(tr(o), o)  # mostra traduzido, guarda o valor em português
+        c.setSizeAdjustPolicy(QComboBox.AdjustToContents)  # o nome traduzido pode ser mais comprido
         c.setIconSize(QSize(46, 26))
         c.setItemDelegate(QStyledItemDelegate(c))  # com este, a lista aberta usa o tamanho de ícone da própria lista
         c.view().setIconSize(QSize(92, 50))
         c.view().setMinimumWidth(240)
         c.view().installEventFilter(self)
-        c.currentTextChanged.connect(lambda v: self.aplicar(chave, v))
-        c.highlighted.connect(lambda i: self.mostrar_previa(chave, c.itemText(i)))
+        c.currentIndexChanged.connect(lambda i: i >= 0 and self.aplicar(chave, c.itemData(i)))
+        c.highlighted.connect(lambda i: self.mostrar_previa(chave, c.itemData(i), c.itemText(i)))
         c.setProperty("chave", chave)
         return c
 
@@ -2363,17 +2630,17 @@ class Janela(QMainWindow):
             est = dict(base, **{chave: cor})
             if chave == "cor_fundo":
                 est["preenchido"] = True
-            a = menu.addAction(icone_imagem(amostra(est, 64, 34, papel=True)), nome)
+            a = menu.addAction(icone_imagem(amostra(est, 64, 34, papel=True)), tr(nome))
             a.setData(cor)
             a.triggered.connect(lambda _=False, c=cor, k=chave: self.aplicar(k, c))
         menu.addSeparator()
-        menu.addAction(icone(0xE790), "Outra cor…", lambda: self._escolher_cor(chave))
+        menu.addAction(icone(0xE790), tr("Outra cor…"), lambda: self._escolher_cor(chave))
 
     def eventFilter(self, obj, ev):
         tipo = ev.type()
         if tipo in (QEvent.KeyPress, QEvent.KeyRelease) and not ev.isAutoRepeat():  # segurar o Ctrl abre o navegador
             if ev.key() == Qt.Key_Control:
-                apertado = tipo == QEvent.KeyPress and self.centro.currentWidget() is self.visor
+                apertado = tipo == QEvent.KeyPress and self.centro.currentWidget() is self.visor and self.op["navegador_ctrl"]
                 if apertado != self.visor.nav.ctrl_apertado:  # o mesmo aperto chega várias vezes (widget e janela)
                     self.visor.nav.ctrl(apertado)
             elif tipo == QEvent.KeyPress:
@@ -2408,13 +2675,13 @@ class Janela(QMainWindow):
         self.rolagem.setVisible(visivel)
         self.a["recolher"].setData(0xE70E if visivel else 0xE70D)
         self.a["recolher"].setIcon(icone(self.a["recolher"].data()))
-        self.a["recolher"].setText("Esconder a faixa" if visivel else "Mostrar a faixa")
+        self.a["recolher"].setText(tr("Esconder a faixa") if visivel else tr("Mostrar a faixa"))
 
     def tela_cheia(self):
         self.showNormal() if self.isFullScreen() else self.showFullScreen()
 
     def _lista(self):
-        self.doca = QDockWidget("BALÕES", self)
+        self.doca = QDockWidget(tr("BALÕES"), self)
         self.doca.setObjectName("doca_lista")
         self.doca.setFeatures(QDockWidget.DockWidgetMovable | QDockWidget.DockWidgetClosable)
         self.lista = QListWidget()
@@ -2430,11 +2697,11 @@ class Janela(QMainWindow):
         self.addDockWidget(Qt.RightDockWidgetArea, self.doca)
 
     def _tabela(self):
-        self.doca_tab = QDockWidget("TABELA DE COTAS", self)
+        self.doca_tab = QDockWidget(tr("TABELA DE COTAS"), self)
         self.doca_tab.setObjectName("doca_tabela")
         self.doca_tab.setFeatures(QDockWidget.DockWidgetMovable | QDockWidget.DockWidgetClosable)
         t = QTableWidget(0, len(COLUNAS))
-        t.setHorizontalHeaderLabels(COLUNAS)
+        t.setHorizontalHeaderLabels([tr(c) for c in COLUNAS])
         t.verticalHeader().setVisible(False)
         t.setSelectionBehavior(QAbstractItemView.SelectRows)
         t.setEditTriggers(QAbstractItemView.DoubleClicked | QAbstractItemView.EditKeyPressed | QAbstractItemView.AnyKeyPressed)
@@ -2532,13 +2799,13 @@ class Janela(QMainWindow):
             QTimer.singleShot(0, self.ajustar_compacto)  # mede de novo com os nomes e confere
 
     def ajuda(self):
-        linhas = "".join(f"<tr><td style='padding:4px 18px 4px 0'>{o}</td><td style='padding:4px 0; color:{T['destaque']}'><b>{t}</b></td></tr>"
-                         for o, t in ATALHOS)
+        linhas = "".join(f"<tr><td style='padding:4px 18px 4px 0'>{tr(o)}</td>"
+                         f"<td style='padding:4px 0; color:{T['destaque']}'><b>{tr(t)}</b></td></tr>" for o, t in ATALHOS)
         caixa = QMessageBox(self)
-        caixa.setWindowTitle("Atalhos")
+        caixa.setWindowTitle(tr("Atalhos"))
         caixa.setTextFormat(Qt.RichText)
-        caixa.setText(f"<h3>Atalhos do teclado</h3><table>{linhas}</table>"
-                      "<p>1º clique põe o balão · 2º clique fixa a ponta da seta na cota.</p>")
+        caixa.setText(f"<h3>{tr('Atalhos do teclado')}</h3><table>{linhas}</table>"
+                      f"<p>{tr('1º clique põe o balão · 2º clique fixa a ponta da seta na cota.')}</p>")
         caixa.exec()
 
     def habilitar(self):
@@ -2550,7 +2817,7 @@ class Janela(QMainWindow):
             pode, motivo = disponivel(f)
             self.a[nome].setEnabled(tem and pode)
             if not pode:
-                self.a[nome].setToolTip(f"Indisponível: {motivo}")
+                self.a[nome].setToolTip(tr("Indisponível: {motivo}", motivo=motivo))
         for nome in ("excluir", "restaurar", "nada"):
             self.a[nome].setEnabled(n > 0)
         for nome in ("numero", "seta"):
@@ -2561,7 +2828,7 @@ class Janela(QMainWindow):
         self.a["anterior"].setEnabled(tem and self.pagina > 0)
         self.a["seguinte"].setEnabled(tem and self.pagina < len(self.desenho.doc) - 1)
         self.r_sel.setEnabled(n > 0)
-        self.r_sel.setText(f"Selecionados ({n})" if n else "Selecionados")
+        self.r_sel.setText(tr("Selecionados ({n})", n=n) if n else tr("Selecionados"))
 
     # --- arquivo
     def recentes(self):
@@ -2569,14 +2836,15 @@ class Janela(QMainWindow):
 
     def _encher_recentes(self):
         self.menu_recentes.clear()
-        for c in [c for c in self.recentes() if Path(c).exists()][:10]:
+        for c in [c for c in self.recentes() if Path(c).exists()][:self.op["qtd_recentes"]]:
             self.menu_recentes.addAction(icone(0xE7C3), Path(c).name, lambda c=c: self.abrir(c))
         if self.menu_recentes.isEmpty():
-            self.menu_recentes.addAction("Nenhum arquivo recente").setEnabled(False)
+            self.menu_recentes.addAction(tr("Nenhum arquivo recente")).setEnabled(False)
 
     def abrir(self, caminho=None):
         if not caminho:
-            caminho, _ = QFileDialog.getOpenFileName(self, "Abrir desenho", self.cfg.value("pasta", ""), FILTRO)
+            caminho, _ = QFileDialog.getOpenFileName(self, tr("Abrir desenho"), self.cfg.value("pasta", ""),
+                                                  f"{tr('Desenhos')} ({EXTENSOES});;{tr('Todos os arquivos')} (*.*)")
             if not caminho:
                 return
         caminho = Path(caminho)
@@ -2585,18 +2853,18 @@ class Janela(QMainWindow):
         self.cfg.setValue("pasta", str(caminho.parent))
         QApplication.setOverrideCursor(Qt.WaitCursor)
         try:
-            novo = self.em_segundo_plano(f"Abrindo {caminho.name}…", Desenho, caminho)
+            novo = self.em_segundo_plano(tr("Abrindo {nome}…", nome=caminho.name), Desenho, caminho)
         except Exception as erro:
             QApplication.restoreOverrideCursor()
-            QMessageBox.critical(self, "Baloneamento", f"Não consegui abrir {caminho.name}:\n{erro}")
+            QMessageBox.critical(self, "Baloneamento", tr("Não consegui abrir {nome}:", nome=caminho.name) + f"\n{erro}")
             return
         QApplication.restoreOverrideCursor()
         if self.desenho:
             self.desenho.fechar()
         self.desenho, self.cache, self.sel = novo, {}, set()
         lista = [str(caminho)] + [c for c in self.recentes() if c.lower() != str(caminho).lower()]
-        self.cfg.setValue("recentes", json.dumps(lista[:12]))
-        self.baloes, proximo, self.saida = [], 1, None
+        self.cfg.setValue("recentes", json.dumps(lista[:20]))
+        self.baloes, proximo, self.saida = [], self.op["numero_inicial"], None
         if self.projeto().exists():
             dados = json.loads(self.projeto().read_text(encoding="utf-8"))
             self.baloes = [b for b in dados["baloes"] if b["pag"] < len(self.desenho.doc)]
@@ -2611,7 +2879,7 @@ class Janela(QMainWindow):
         self.mostrar_titulo()
         self.folhas.blockSignals(True)
         self.folhas.clear()
-        self.folhas.addItems([f"{i + 1} de {len(self.desenho.doc)}" for i in range(len(self.desenho.doc))])
+        self.folhas.addItems([tr("{i} de {n}", i=i + 1, n=len(self.desenho.doc)) for i in range(len(self.desenho.doc))])
         self.folhas.blockSignals(False)
         self.centro.setCurrentWidget(self.visor)
         if self.lista_pedida:
@@ -2656,7 +2924,7 @@ class Janela(QMainWindow):
         """Arquivo já salvo e com mudanças depois disso: pergunta se grava antes (os balões em si nunca se perdem)."""
         if not (self.desenho and self.saida and self.alterado):
             return True
-        r = QMessageBox.question(self, "Baloneamento", f"Salvar as alterações em {Path(self.saida['destino']).name}?",
+        r = QMessageBox.question(self, "Baloneamento", tr("Salvar as alterações em {nome}?", nome=Path(self.saida["destino"]).name),
                                  QMessageBox.Save | QMessageBox.Discard | QMessageBox.Cancel, QMessageBox.Save)
         if r == QMessageBox.Cancel:
             return False
@@ -2667,10 +2935,10 @@ class Janela(QMainWindow):
             return
         nome = self.desenho.caminho.name
         marca = "  ●" if self.alterado else ""
-        destino = f"  →  {Path(self.saida['destino']).name}" if self.saida else "  ·  ainda não salvo"
+        destino = f"  →  {Path(self.saida['destino']).name}" if self.saida else "  ·  " + tr("ainda não salvo")
         self.rot_arquivo.setText(f"{nome}{destino}{marca}   ")
-        self.rot_arquivo.setToolTip(f"Salvar (Ctrl+S) grava em:\n{self.saida['destino']}" if self.saida else
-                                    "O 1º Salvar pergunta onde gravar")
+        self.rot_arquivo.setToolTip(tr("Salvar (Ctrl+S) grava em:") + f"\n{self.saida['destino']}" if self.saida else
+                                    tr("O 1º Salvar pergunta onde gravar"))
         self.setWindowTitle(f"Baloneamento — {nome}{' *' if self.alterado else ''}")
 
     def projeto(self):
@@ -2727,9 +2995,9 @@ class Janela(QMainWindow):
 
     def _gravar_com_aviso(self, o, titulo):
         try:
-            return self.em_segundo_plano(f"Salvando {o['destino'].name}…", self._gravar, o)
+            return self.em_segundo_plano(tr("Salvando {nome}…", nome=o["destino"].name), self._gravar, o)
         except Exception as erro:
-            QMessageBox.critical(self, titulo, f"Não consegui salvar:\n{erro}\n\nO arquivo está aberto em outro programa?")
+            QMessageBox.critical(self, titulo, tr("Não consegui salvar:") + f"\n{erro}\n\n" + tr("O arquivo está aberto em outro programa?"))
             return None
 
     def _salvo(self, o, arquivos):
@@ -2737,7 +3005,7 @@ class Janela(QMainWindow):
         self.alterado = False
         self.salvar_projeto()
         self.mostrar_titulo()
-        self.msg.setText(f"Salvo: {', '.join(a.name for a in arquivos[:3])}{' …' if len(arquivos) > 3 else ''}")
+        self.msg.setText(tr("Salvo: {arquivos}", arquivos=", ".join(a.name for a in arquivos[:3]) + (" …" if len(arquivos) > 3 else "")))
 
     def salvar(self):
         """Ctrl+S: grava de novo no mesmo arquivo e formato. Na 1ª vez (ou se o formato ficou indisponível), vira Salvar como."""
@@ -2746,9 +3014,9 @@ class Janela(QMainWindow):
         self.visor.cancelar()
         s = self.saida
         if not s or not disponivel(s["formato"])[0] or not Path(s["destino"]).parent.exists():
-            return self.salvar_como(s["formato"] if s else "pdf")
+            return self.salvar_como(s["formato"] if s else self.op["formato_padrao"])
         o = dict(s, destino=Path(s["destino"]), paginas=self.paginas_por(s.get("folhas", "todas")))
-        arquivos = self._gravar_com_aviso(o, "Salvar")
+        arquivos = self._gravar_com_aviso(o, tr("Salvar"))
         if arquivos is None:
             return False
         self._salvo(o, arquivos)
@@ -2759,31 +3027,32 @@ class Janela(QMainWindow):
             return False
         self.visor.cancelar()
         SAIDA.mkdir(exist_ok=True)
-        dlg = DialogoSalvar(self, formato or (self.saida["formato"] if self.saida else "pdf"), self.saida)
+        dlg = DialogoSalvar(self, formato or (self.saida["formato"] if self.saida else self.op["formato_padrao"]), self.saida)
         if dlg.exec() != QDialog.Accepted:
             return False
         o = dlg.opcoes()
         if not o["destino"].parent.exists():
-            QMessageBox.warning(self, "Salvar como", f"A pasta não existe:\n{o['destino'].parent}")
+            QMessageBox.warning(self, tr("Salvar como"), tr("A pasta não existe:") + f"\n{o['destino'].parent}")
             return False
         if o["destino"].resolve() == self.desenho.caminho.resolve():  # nunca troca o desenho do cliente sem querer
-            if QMessageBox.warning(self, "Salvar como", f"Isso substitui o desenho ORIGINAL:\n{o['destino']}\n\nContinuar?",
+            if QMessageBox.warning(self, tr("Salvar como"), tr("Isso substitui o desenho ORIGINAL:") + f"\n{o['destino']}\n\n" + tr("Continuar?"),
                                    QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
                 return False
         elif o["destino"].exists() and (not self.saida or Path(self.saida["destino"]) != o["destino"]):
-            if QMessageBox.question(self, "Salvar como", f"{o['destino'].name} já existe. Substituir?") != QMessageBox.Yes:
+            if QMessageBox.question(self, tr("Salvar como"), tr("{nome} já existe. Substituir?", nome=o["destino"].name)) != QMessageBox.Yes:
                 return False
-        arquivos = self._gravar_com_aviso(o, "Salvar como")
+        arquivos = self._gravar_com_aviso(o, tr("Salvar como"))
         if arquivos is None:
             return False
         self._salvo(o, arquivos)
-        self.cfg.setValue("pasta_saida", str(o["destino"].parent))
+        if self.op["lembrar_pasta"]:
+            self.cfg.setValue("pasta_saida", str(o["destino"].parent))
         caixa = QMessageBox(self)
-        caixa.setWindowTitle("Salvar como")
-        caixa.setText("Salvo:\n" + "\n".join(str(a) for a in arquivos[:6]) + ("\n…" if len(arquivos) > 6 else ""))
-        abrir = caixa.addButton("Abrir arquivo", QMessageBox.AcceptRole)
-        pasta = caixa.addButton("Abrir pasta", QMessageBox.ActionRole)
-        caixa.addButton("Fechar", QMessageBox.RejectRole)
+        caixa.setWindowTitle(tr("Salvar como"))
+        caixa.setText(tr("Salvo:") + "\n" + "\n".join(str(a) for a in arquivos[:6]) + ("\n…" if len(arquivos) > 6 else ""))
+        abrir = caixa.addButton(tr("Abrir arquivo"), QMessageBox.AcceptRole)
+        pasta = caixa.addButton(tr("Abrir pasta"), QMessageBox.ActionRole)
+        caixa.addButton(tr("Fechar"), QMessageBox.RejectRole)
         caixa.exec()
         if caixa.clickedButton() is abrir:
             os.startfile(arquivos[0])
@@ -2804,12 +3073,12 @@ class Janela(QMainWindow):
     def _gravar(self, o):
         f, destino, paginas = o["formato"], o["destino"], o["paginas"]
         tipo = FORMATOS[f][3]
-        nome_folha = lambda i: destino if len(paginas) == 1 else destino.with_name(f"{destino.stem} - folha {i + 1}{destino.suffix}")
+        nome_folha = lambda i: destino if len(paginas) == 1 else destino.with_name(f"{destino.stem} - {tr('folha')} {i + 1}{destino.suffix}")
         if f == "pdf":
             self._baloneado(paginas).save(destino, garbage=3, deflate=True)
             return [destino]
         if f == "xlsx":
-            gravar_excel(destino, self.baloes, self.desenho.caminho)
+            gravar_excel(destino, self.baloes, self.desenho.caminho, self.op["medicoes"], self.op["casas"])
             return [destino]
         if f == "svg":
             doc, saidas = self._baloneado(paginas), []
@@ -2821,14 +3090,14 @@ class Janela(QMainWindow):
             doc, saidas, dpi = self._baloneado(paginas), [], o["dpi"]
             for pg, i in zip(doc, paginas):
                 if pg.rect.width / 72 * dpi * pg.rect.height / 72 * dpi > 400e6:
-                    raise RuntimeError(f"A folha {i + 1} em {dpi} dpi passa de 400 megapixels. Escolha uma resolução menor.")
+                    raise RuntimeError(tr("A folha {n} em {dpi} dpi passa de 400 megapixels. Escolha uma resolução menor.", n=i + 1, dpi=dpi))
                 pix = pg.get_pixmap(dpi=dpi, alpha=False)
                 img = QImage(pix.samples, pix.width, pix.height, pix.stride, QImage.Format_RGB888)
                 img.setDotsPerMeterX(round(dpi / 0.0254))
                 img.setDotsPerMeterY(round(dpi / 0.0254))
                 qualidade = o["qualidade"] if f in ("jpg", "webp") else -1
                 if not img.save(str(nome_folha(i)), {"jpg": "JPG", "tif": "TIFF"}.get(f, f.upper()), qualidade):
-                    raise RuntimeError(f"Falha ao gravar {nome_folha(i)}")
+                    raise RuntimeError(tr("Falha ao gravar {arquivo}", arquivo=nome_folha(i)))
                 saidas.append(nome_folha(i))
             return saidas
         return [self._gravar_cad(f, destino, paginas)]
@@ -2892,7 +3161,7 @@ class Janela(QMainWindow):
             p.end()
         finally:
             QApplication.restoreOverrideCursor()
-        self.msg.setText(f"Enviado para a impressora: {len(paginas)} folha(s).")
+        self.msg.setText(tr("Enviado para a impressora: {n} folha(s).", n=len(paginas)))
 
     # --- folhas
     def ir_para(self, i):
@@ -2923,7 +3192,7 @@ class Janela(QMainWindow):
         self.visor.zoom(self.visor.logicalDpiX() / 72 / self.visor.transform().m11())
 
     def mostrar_zoom(self):
-        self.rot_zoom.setText(f"Zoom {self.visor.transform().m11() / (self.visor.logicalDpiX() / 72) * 100:.0f} %")
+        self.rot_zoom.setText(tr("Zoom {z} %", z=f"{self.visor.transform().m11() / (self.visor.logicalDpiX() / 72) * 100:.0f}"))
 
     # --- seleção
     def selecionados(self):
@@ -2958,14 +3227,16 @@ class Janela(QMainWindow):
         return self.spin.value()
 
     def colocado(self, d):
-        cota = self.desenho.ler_cota(d["pag"], d["px"], d["py"])
+        cota = self.desenho.ler_cota(d["pag"], d["px"], d["py"], self.op["raio_cota"] * MM) if self.op["ler_cota"] else ""
         if cota:
             d["cota"] = cota
+        if self.op["tipo_padrao"] != "Dimensional":
+            d["tipo"] = self.op["tipo_padrao"]
         self.baloes.append(d)
         self.spin.setValue(d["n"] + 1)
         self.mudou()
         if cota:
-            self.msg.setText(f"Balão {d['n']}: cota lida do desenho → {cota}  (confira na tabela de cotas)")
+            self.msg.setText(tr("Balão {n}: cota lida do desenho → {cota}  (confira na tabela de cotas)", n=d["n"], cota=cota))
 
     def mudou(self, recalcular=False, marca=None):
         if recalcular:
@@ -3017,6 +3288,9 @@ class Janela(QMainWindow):
         alvo = self.selecionados()
         if not alvo:
             return
+        if self.op["confirmar_excluir"] and QMessageBox.question(
+                self, tr("Excluir"), tr("Excluir {n} balão(ões)?", n=len(alvo))) != QMessageBox.Yes:
+            return
         ids = {id(d) for d in alvo}
         self.baloes = [d for d in self.baloes if id(d) not in ids]
         self.sel = set()
@@ -3025,12 +3299,12 @@ class Janela(QMainWindow):
         self.sincronizar_controles()
 
     def mudar_numero(self, d):
-        n, ok = QInputDialog.getInt(self, "Número do balão", "Novo número:", d["n"], 1, 9999)
+        n, ok = QInputDialog.getInt(self, tr("Número do balão"), tr("Novo número:"), d["n"], 1, 9999)
         if not ok or n == d["n"]:
             return
         outro = next((b for b in self.baloes if b["n"] == n), None)
         if outro:
-            if QMessageBox.question(self, "Número do balão", f"O balão {n} já existe. Trocar os dois números?") != QMessageBox.Yes:
+            if QMessageBox.question(self, tr("Número do balão"), tr("O balão {n} já existe. Trocar os dois números?", n=n)) != QMessageBox.Yes:
                 return
             outro["n"] = d["n"]
         d["n"] = n
@@ -3045,7 +3319,7 @@ class Janela(QMainWindow):
 
     def abrir_espaco(self):
         sel = self.selecionados()
-        n, ok = QInputDialog.getInt(self, "Inserir número", "Abrir espaço a partir do nº (este e os seguintes somam 1):",
+        n, ok = QInputDialog.getInt(self, tr("Inserir número"), tr("Abrir espaço a partir do nº (este e os seguintes somam 1):"),
                                     sel[0]["n"] if sel else self.spin.value(), 1, 9999)
         if not ok:
             return
@@ -3067,22 +3341,24 @@ class Janela(QMainWindow):
         self.lista.clear()
         for d in ordem:
             est = efetivo(d, self.estilo)
-            texto = f" folha {d['pag'] + 1}" + ("   repetido" if contagem[d["n"]] > 1 else "") + ("   ◆" if d.get("estilo") else "")
+            texto = (" " + tr("folha {n}", n=d["pag"] + 1) + ("   " + tr("repetido") if contagem[d["n"]] > 1 else "")
+                     + ("   ◆" if d.get("estilo") else ""))
             item = QListWidgetItem(icone_imagem(amostra(est, 46, 26, str(d["n"]), papel=True)), texto)
             if contagem[d["n"]] > 1:
                 item.setForeground(QColor(T["alerta"]))
             item.setData(Qt.UserRole, id(d))
-            item.setToolTip((d.get("cota") or "") + ("\n◆ = estilo próprio" if d.get("estilo") else ""))
+            item.setToolTip((d.get("cota") or "") + ("\n◆ = " + tr("estilo próprio") if d.get("estilo") else ""))
             self.lista.addItem(item)
         self.lista.blockSignals(False)
-        self.doca.setWindowTitle(f"BALÕES  ·  {len(self.baloes)}")
+        self.doca.setWindowTitle(f"{tr('BALÕES')}  ·  {len(self.baloes)}")
         self._tab_ocupada = True
         t = self.tabela
         t.setRowCount(len(ordem))
+        sep = local().decimalPoint() if self.op["separador"] == "auto" else self.op["separador"]
         for r, d in enumerate(ordem):
             mn, mx = limites(d.get("cota", ""), d.get("tol", ""))
-            valores = [str(d["n"]), str(d["pag"] + 1), d.get("cota", ""), d.get("tol", ""), numero_br(mn), numero_br(mx),
-                       d.get("tipo", "Dimensional"), d.get("especial", ""), d.get("obs", "")]
+            valores = [str(d["n"]), str(d["pag"] + 1), d.get("cota", ""), d.get("tol", ""), numero_br(mn, sep, self.op["casas"]),
+                       numero_br(mx, sep, self.op["casas"]), tr(d.get("tipo", "Dimensional")), tr(d.get("especial", "")), d.get("obs", "")]
             for c, v in enumerate(valores):
                 it = QTableWidgetItem(v)
                 it.setData(Qt.UserRole, id(d))
@@ -3096,7 +3372,8 @@ class Janela(QMainWindow):
                     it.setForeground(QColor(T["alerta"]))
                 t.setItem(r, c, it)
         self._tab_ocupada = False
-        self.doca_tab.setWindowTitle(f"TABELA DE COTAS  ·  {sum(1 for d in self.baloes if d.get('cota'))} de {len(self.baloes)} preenchidas")
+        self.doca_tab.setWindowTitle(tr("TABELA DE COTAS  ·  {x} de {n} preenchidas", x=sum(1 for d in self.baloes if d.get("cota")),
+                                        n=len(self.baloes)))
         self._mostrar_selecao()
 
     def _mostrar_selecao(self):
@@ -3134,6 +3411,8 @@ class Janela(QMainWindow):
             return
         valor = it.text().strip()
         campo_ = CAMPOS[it.column()]
+        if campo_ in ("tipo", "especial"):  # a opção traduzida volta a ser gravada em português
+            valor = {tr(o): o for o in (TIPOS if campo_ == "tipo" else ESPECIAIS)}.get(valor, valor)
         if valor:
             d[campo_] = valor
         else:
@@ -3195,7 +3474,7 @@ class Janela(QMainWindow):
             self.mudou(marca=f"{escopo}:{chave}")
 
     def _escolher_cor(self, chave):
-        cor = QColorDialog.getColor(QColor(self.estilo_mostrado()[chave]), self, "Escolher cor")
+        cor = QColorDialog.getColor(QColor(self.estilo_mostrado()[chave]), self, tr("Escolher cor"))
         if cor.isValid():
             self.aplicar(chave, cor.name())
 
@@ -3207,7 +3486,7 @@ class Janela(QMainWindow):
             if chave == "cor_fundo":
                 est["preenchido"] = True
         self.previa.setPixmap(amostra(est, 108, 66, "12", papel=True))
-        self.rot_previa.setText(f"Com: {nome or valor}" if chave else "Como está")
+        self.rot_previa.setText(tr("Com: {nome}", nome=nome or valor) if chave else tr("Como está"))
 
     def sincronizar_controles(self):
         """Mostra nos controles da aba Editar o estilo do 1º selecionado (ou o padrão), com as miniaturas de cada opção."""
@@ -3216,10 +3495,10 @@ class Janela(QMainWindow):
         for chave, w in self.ctl.items():
             v = base[chave]
             if isinstance(w, QComboBox):
-                w.setCurrentText(v)
+                w.setCurrentIndex(w.findData(v))
                 foco = "ponta" if chave in ("ponta", "tipo_linha") else "balao"
                 for i in range(w.count()):
-                    w.setItemIcon(i, icone_imagem(amostra(dict(base, **{chave: w.itemText(i)}), 92, 50, papel=True, foco=foco)))
+                    w.setItemIcon(i, icone_imagem(amostra(dict(base, **{chave: w.itemData(i)}), 92, 50, papel=True, foco=foco)))
             elif isinstance(w, QDoubleSpinBox):
                 w.setValue(v)
             elif isinstance(w, QCheckBox):
@@ -3234,7 +3513,7 @@ class Janela(QMainWindow):
         if sel:
             self.estilo_copiado = efetivo(sel[0], self.estilo)
             self.habilitar()
-            self.msg.setText(f"Estilo do balão {sel[0]['n']} copiado. Selecione outros e use Colar estilo.")
+            self.msg.setText(tr("Estilo do balão {n} copiado. Selecione outros e use Colar estilo.", n=sel[0]["n"]))
 
     def colar_estilo(self):
         if not self.estilo_copiado:
@@ -3268,29 +3547,68 @@ class Janela(QMainWindow):
         self.mudou()
         self.sincronizar_controles()
 
+    # --- configurações
+    def ler_opcoes(self):
+        for k, padrao in PADROES.items():
+            try:
+                self.op[k] = type(padrao)(self.cfg.value(k, padrao, type=type(padrao)))
+            except (TypeError, ValueError):
+                self.op[k] = padrao
+
+    def configuracoes(self):
+        dlg = DialogoConfig(self)
+        if dlg.exec() != QDialog.Accepted:
+            return
+        v = dlg.valores()
+        for k in PADROES:
+            self.cfg.setValue(k, v[k])
+        if v["pasta_saida"]:
+            self.cfg.setValue("pasta_saida", v["pasta_saida"])
+        self.ler_opcoes()
+        if v["tema"] != self.cfg.value("tema", "escuro"):
+            self.aplicar_tema(v["tema"])
+        self.atualizar_lista()
+        if v["idioma"] != IDIOMA[0]:
+            antes = IDIOMA[0]
+            self.cfg.setValue("idioma", v["idioma"])
+            carregar_idioma(v["idioma"])  # a pergunta já sai no idioma novo
+            agora = QMessageBox.question(self, "Baloneamento", tr("O idioma muda quando o programa reinicia. Reiniciar agora?"),
+                                         QMessageBox.Yes | QMessageBox.No, QMessageBox.Yes) == QMessageBox.Yes
+            carregar_idioma(antes)  # até reiniciar, a tela segue toda no idioma de antes
+            if agora and self.pode_fechar():
+                self.alterado = False
+                reiniciar_programa(self.desenho.caminho if self.desenho else None)
+                self.close()
+
     def avisar(self):
         n = len(self.selecionados())
-        self.rot_sel.setText(f"{n} selecionado(s)" if n else "")
-        self.rot_qtd.setText(f"{len(self.baloes)} balões")
+        self.rot_sel.setText(tr("{n} selecionado(s)", n=n) if n else "")
+        self.rot_qtd.setText(tr("{n} balões", n=len(self.baloes)))
         p = self.proximo()
-        aviso = "   ⚠ esse número já existe" if any(b["n"] == p for b in self.baloes) else ""
+        aviso = "   ⚠ " + tr("esse número já existe") if any(b["n"] == p for b in self.baloes) else ""
         if not self.desenho:
-            chip, cor = "● PRONTO", T["destaque"]
-            texto = "Abra um desenho (Ctrl+O) ou arraste o arquivo para a janela."
+            chip, cor = "● " + tr("PRONTO"), T["destaque"]
+            texto = tr("Abra um desenho (Ctrl+O) ou arraste o arquivo para a janela.")
         elif self.visor.pendente:
-            chip, cor = "↗ SETA", T["destaque"]
-            texto = "Clique na cota para fixar a ponta da seta  ·  Esc ou botão direito cancela"
+            chip, cor = "↗ " + tr("SETA"), T["destaque"]
+            texto = tr("Clique na cota para fixar a ponta da seta  ·  Esc ou botão direito cancela")
         elif n:
-            chip, cor = f"✎ {n} SELECIONADO{'S' if n > 1 else ''}", T["editar"]
-            texto = (f"Arraste para mover · setas do teclado movem · aba Editar muda o estilo · Delete exclui · "
-                     f"clique no vazio põe o balão {p}{aviso} · Esc tira a seleção")
+            chip, cor = "✎ " + (tr("{n} SELECIONADOS", n=n) if n > 1 else tr("1 SELECIONADO")), T["editar"]
+            texto = tr("Arraste para mover · setas do teclado movem · aba Editar muda o estilo · Delete exclui · "
+                       "clique no vazio põe o balão {n}{aviso} · Esc tira a seleção", n=p, aviso=aviso)
         else:
-            chip, cor = f"● BALÃO {p}", T["destaque"]
-            texto = (f"Clique no vazio para pôr o balão {p}{aviso}  ·  clique num balão para selecionar  ·  "
-                     "arraste no vazio para selecionar vários  ·  roda = zoom")
+            chip, cor = "● " + tr("BALÃO {n}", n=p), T["destaque"]
+            texto = tr("Clique no vazio para pôr o balão {n}{aviso}  ·  clique num balão para selecionar  ·  "
+                       "arraste no vazio para selecionar vários  ·  roda = zoom", n=p, aviso=aviso)
         self.chip.setText(chip)
         self.chip.setStyleSheet(f"color: {cor}; border-color: {cor}; background: {alfa(cor, 25)};")
         self.msg.setText(texto)
+
+
+def reiniciar_programa(arquivo=None):
+    """Abre o programa de novo (para valer o idioma novo); quem chama fecha esta janela depois."""
+    args = [] if getattr(sys, "frozen", False) else [str(Path(__file__).resolve())]
+    QProcess.startDetached(sys.executable, args + ([str(arquivo)] if arquivo else []))
 
 
 def barra_do_windows(janela, escura):
@@ -3310,6 +3628,12 @@ def main():
     app = QApplication(sys.argv)
     app.setApplicationName("Baloneamento")
     app.setStyle("Fusion")
+    cfg = QSettings("Baloneamento", "Baloneamento")
+    if not cfg.value("idioma"):  # 1ª vez: o idioma do Windows, se o programa tiver
+        cfg.setValue("idioma", idioma_do_sistema())
+    carregar_idioma(cfg.value("idioma"))
+    if IDIOMA[0] == "ar":
+        app.setLayoutDirection(Qt.RightToLeft)
     j = Janela()
     j.ajustar_a_tela()
     if len(sys.argv) > 1:

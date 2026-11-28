@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baloneamento — 技术图纸检验气泡标注</title>
+<meta name="description" content="免费程序，用检验气泡为技术图纸（PDF、DWG、DXF）的尺寸编号，并直接生成可用于测量的特性清单。">
+<meta property="og:title" content="Baloneamento">
+<meta property="og:description" content="每个尺寸，一个编号。免费的 Windows 气泡标注程序。">
+<meta property="og:image" content="https://bfukahori.github.io/baloneamento/img/folha-baloneada.png">
+<link rel="alternate" hreflang="pt-BR" href="https://bfukahori.github.io/baloneamento/">
+<link rel="alternate" hreflang="en" href="https://bfukahori.github.io/baloneamento/en/">
+<link rel="alternate" hreflang="es" href="https://bfukahori.github.io/baloneamento/es/">
+<link rel="alternate" hreflang="de" href="https://bfukahori.github.io/baloneamento/de/">
+<link rel="alternate" hreflang="fr" href="https://bfukahori.github.io/baloneamento/fr/">
+<link rel="alternate" hreflang="it" href="https://bfukahori.github.io/baloneamento/it/">
+<link rel="alternate" hreflang="nl" href="https://bfukahori.github.io/baloneamento/nl/">
+<link rel="alternate" hreflang="pl" href="https://bfukahori.github.io/baloneamento/pl/">
+<link rel="alternate" hreflang="cs" href="https://bfukahori.github.io/baloneamento/cs/">
+<link rel="alternate" hreflang="sk" href="https://bfukahori.github.io/baloneamento/sk/">
+<link rel="alternate" hreflang="ro" href="https://bfukahori.github.io/baloneamento/ro/">
+<link rel="alternate" hreflang="hu" href="https://bfukahori.github.io/baloneamento/hu/">
+<link rel="alternate" hreflang="sv" href="https://bfukahori.github.io/baloneamento/sv/">
+<link rel="alternate" hreflang="fi" href="https://bfukahori.github.io/baloneamento/fi/">
+<link rel="alternate" hreflang="el" href="https://bfukahori.github.io/baloneamento/el/">
+<link rel="alternate" hreflang="ru" href="https://bfukahori.github.io/baloneamento/ru/">
+<link rel="alternate" hreflang="uk" href="https://bfukahori.github.io/baloneamento/uk/">
+<link rel="alternate" hreflang="tr" href="https://bfukahori.github.io/baloneamento/tr/">
+<link rel="alternate" hreflang="ar" href="https://bfukahori.github.io/baloneamento/ar/">
+<link rel="alternate" hreflang="hi" href="https://bfukahori.github.io/baloneamento/hi/">
+<link rel="alternate" hreflang="th" href="https://bfukahori.github.io/baloneamento/th/">
+<link rel="alternate" hreflang="vi" href="https://bfukahori.github.io/baloneamento/vi/">
+<link rel="alternate" hreflang="id" href="https://bfukahori.github.io/baloneamento/id/">
+<link rel="alternate" hreflang="zh-Hans" href="https://bfukahori.github.io/baloneamento/zh/">
+<link rel="alternate" hreflang="ja" href="https://bfukahori.github.io/baloneamento/ja/">
+<link rel="alternate" hreflang="ko" href="https://bfukahori.github.io/baloneamento/ko/">
+<link rel="alternate" hreflang="x-default" href="https://bfukahori.github.io/baloneamento/en/">
+<link rel="canonical" href="https://bfukahori.github.io/baloneamento/zh/">
+<link rel="icon" href="../img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root { --escuro: #0b0f16; --escuro2: #10151f; --linha: #232b38; --claro: #f5f7fa; --tinta: #172536;
+        --texto: #c6d1dd; --azul: #0a6cff; --azul2: #0858d1; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; font: 16px/1.6 "DM Sans", sans-serif; color: var(--tinta); background: var(--claro); }
+a { color: inherit; }
+h1, h2, h3 { font-family: Manrope, sans-serif; font-weight: 800; margin: 0; }
+.envolve { max-width: 1180px; margin: 0 auto; padding: 0 40px; }
+
+header { position: absolute; top: 0; left: 0; right: 0; z-index: 5; color: #fff; }
+header .envolve { display: flex; align-items: center; gap: 36px; padding-top: 22px; padding-bottom: 22px; }
+.marca { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+.marca img { width: 40px; height: 40px; }
+.marca b { display: block; font: 800 25px/1 Manrope, sans-serif; letter-spacing: -.8px; }
+.marca small { display: block; font-size: 12px; font-weight: 700; color: #9fb0c4; margin-top: 3px; }
+header nav { display: flex; gap: 26px; font-size: 15px; }
+header nav a { text-decoration: none; color: #dfe6ee; }
+header nav a:hover { color: #fff; }
+.contorno { margin-left: auto; }
+.idioma { position: relative; font-size: 14px; }
+.idioma summary { list-style: none; cursor: pointer; padding: 14px 16px; border: 1px solid rgba(255,255,255,.35); font-weight: 700;
+                  display: flex; gap: 8px; align-items: center; }
+.idioma summary::-webkit-details-marker { display: none; }
+.idioma summary:hover, .idioma[open] summary { border-color: #fff; }
+.idioma summary::after { content: ""; width: 7px; height: 7px; border: solid #cfd8e3; border-width: 0 2px 2px 0; transform: rotate(45deg) translateY(-2px); }
+.idioma .cod { display: none; }
+.idioma .lista { position: absolute; right: 0; top: calc(100% + 6px); background: var(--escuro2); border: 1px solid var(--linha);
+                 display: grid; grid-template-columns: repeat(2, minmax(150px, 1fr)); padding: 8px; z-index: 20;
+                 box-shadow: 0 20px 50px rgba(0,0,0,.5); }
+.idioma .lista a { padding: 8px 12px; text-decoration: none; color: #dfe6ee; white-space: nowrap; }
+.idioma .lista a:hover { background: #18202d; color: #fff; }
+.idioma .lista a.atual { color: #fff; box-shadow: inset 2px 0 0 var(--azul); }
+.aviso-idioma { position: fixed; left: 16px; bottom: 16px; z-index: 30; background: var(--escuro2); color: #fff; border: 1px solid var(--linha);
+                box-shadow: 0 20px 50px rgba(0,0,0,.5); display: flex; align-items: center; gap: 4px; font-size: 15px; max-width: calc(100vw - 32px); }
+.aviso-idioma a { padding: 13px 16px; text-decoration: none; font-weight: 700; }
+.aviso-idioma a:hover { color: #9cc4ff; }
+.aviso-idioma button { background: none; border: none; color: #7f8ea3; font-size: 20px; padding: 10px 14px; cursor: pointer; }
+
+.botao { display: inline-block; padding: 15px 22px; font-weight: 700; font-size: 15px; text-decoration: none;
+         border: 1px solid transparent; transition: background .15s, border-color .15s; }
+.botao.cheio { background: var(--azul); color: #fff; }
+.botao.cheio:hover { background: var(--azul2); }
+.botao.vazado { border-color: rgba(255,255,255,.35); color: #fff; }
+.botao.vazado:hover { border-color: #fff; }
+
+.abertura { background: var(--escuro); color: #fff; min-height: 100vh; position: relative; overflow: hidden;
+            display: flex; align-items: center; }
+.abertura .envolve { display: grid; grid-template-columns: 1fr 1.15fr; gap: 40px; align-items: center; width: 100%;
+                     padding-top: 110px; padding-bottom: 80px; }
+.abertura h1 { font-size: clamp(42px, 5.4vw, 72px); line-height: 1.02; letter-spacing: -2.4px; }
+.abertura p { color: var(--texto); font-size: 18px; max-width: 470px; margin: 22px 0 30px; }
+.abertura .acoes { display: flex; gap: 12px; flex-wrap: wrap; }
+.abertura .formatos { margin-top: 26px; color: #7f8ea3; font-size: 14px; }
+.folha { position: relative; perspective: 1600px; }
+.folha img { width: 118%; max-width: none; display: block; transform: rotateY(-16deg) rotateX(5deg) rotateZ(1deg);
+             transform-origin: left center; box-shadow: 0 40px 80px rgba(0,0,0,.6), 0 2px 0 rgba(255,255,255,.06); }
+
+[dir="rtl"] .folha img { transform: rotateY(16deg) rotateX(5deg) rotateZ(-1deg); transform-origin: right center; }
+
+.cena { background: var(--escuro); color: #fff; padding: 110px 0; border-top: 1px solid #141a24; }
+.cena:nth-of-type(odd) { background: var(--escuro2); }
+.cena .envolve { display: grid; grid-template-columns: 0.8fr 1.6fr; gap: 56px; align-items: center; }
+.cena.inverte .envolve { grid-template-columns: 1.6fr 0.8fr; }
+.cena.inverte .texto { order: 2; }
+.cena h2 { font-size: clamp(34px, 3.6vw, 48px); line-height: 1.05; letter-spacing: -1.6px; }
+.cena p { color: var(--texto); font-size: 17px; margin: 16px 0 0; }
+.cena .quadro { border: 1px solid var(--linha); background: #000; box-shadow: 0 30px 60px rgba(0,0,0,.45); }
+.cena .quadro img { display: block; width: 100%; height: auto; }
+.cena .rotulo { font-size: 13px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; color: #6f8fb9; }
+
+.roteiro { position: relative; height: 560vh; background: var(--escuro); color: #fff; border-top: 1px solid #141a24; }
+.palco { position: sticky; top: 0; height: 100vh; display: grid; grid-template-columns: 300px 1fr 290px; gap: 34px;
+         align-items: center; padding: 90px 40px 40px; max-width: 1440px; margin: 0 auto; }
+.etapa .rotulo, .tabela-cotas .rotulo { font-size: 13px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; color: #6f8fb9; }
+.etapa h2 { font-size: clamp(32px, 3.2vw, 46px); line-height: 1.05; letter-spacing: -1.6px; margin-top: 10px; min-height: 2.1em; }
+.etapa p { color: var(--texto); font-size: 17px; margin: 14px 0 0; min-height: 5.2em; }
+.etapa.troca h2, .etapa.troca p { animation: entra .45s ease both; }
+@keyframes entra { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.contador { color: #fff; font-weight: 700; margin-top: 10px; height: 1.4em; }
+.trilho { margin-top: 18px; height: 2px; background: var(--linha); }
+.trilho div { height: 100%; background: var(--azul); transform-origin: left; transform: scaleX(0); }
+.folha-quadro { position: relative; background: #fff; box-shadow: 0 40px 90px rgba(0,0,0,.6); }
+.folha-quadro svg { display: block; width: 100%; height: auto; }
+.selos { position: absolute; left: 0; right: 0; bottom: -54px; display: flex; gap: 8px; justify-content: center; opacity: 0; }
+.selos span { border: 1px solid var(--linha); color: #dfe6ee; padding: 7px 14px; font-size: 14px; font-weight: 700; background: var(--escuro2); }
+.tabela-cotas table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+.tabela-cotas th { text-align: left; color: #7f8ea3; font-weight: 700; padding: 7px 6px; border-bottom: 1px solid var(--linha); }
+.tabela-cotas td { padding: 7px 6px; border-bottom: 1px solid #1a2130; color: #dfe6ee; }
+.tabela-cotas tr { opacity: 0; transition: none; }
+.tabela-cotas td:first-child { color: #ff6b6b; font-weight: 700; }
+.tabela-cotas em { font-style: normal; color: #ff6b6b; font-size: 12px; font-weight: 700; }
+.tabela-cotas .lim { color: #556275; transition: color .4s, background .4s; }
+.roteiro.limites .tabela-cotas .lim { color: #fff; background: rgba(10,108,255,.18); }
+/* com o filme: canvas em tela cheia atrás do texto, com sombra nas laterais para a leitura */
+.filme { position: absolute; top: 0; left: 50%; width: 100vw; height: 100vh; transform: translateX(-50%); display: block; }
+.com-filme .palco::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 100vw; transform: translateX(-50%);
+  pointer-events: none; z-index: 1; background: linear-gradient(90deg, rgba(11,15,22,.94) 0, rgba(11,15,22,.7) 22%, rgba(11,15,22,0) 40%,
+  rgba(11,15,22,0) 68%, rgba(11,15,22,.78) 82%, rgba(11,15,22,.94) 100%); }
+.com-filme .etapa, .com-filme .tabela-cotas, .com-filme .folha-quadro { position: relative; z-index: 2; }
+.com-filme .folha-quadro { background: none; box-shadow: none; align-self: end; }
+.com-filme #folha-svg { visibility: hidden; }
+
+.fecho { background: var(--escuro); color: #fff; padding: 120px 0 0; text-align: center; border-top: 1px solid #141a24; }
+.fecho h2 { font-size: clamp(34px, 4vw, 52px); letter-spacing: -1.8px; }
+.fecho > .envolve > p { color: var(--texto); margin: 14px auto 0; max-width: 560px; font-size: 17px; }
+.colunas { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 60px; border-top: 1px solid var(--linha);
+           text-align: left; }
+.colunas a { display: block; padding: 26px 26px 34px; text-decoration: none; border-right: 1px solid var(--linha); }
+.colunas a:last-child { border-right: none; }
+.colunas a:hover { background: #121925; }
+.colunas h3 { font-size: 19px; display: flex; justify-content: space-between; color: #fff; }
+.colunas h3 span { color: var(--azul); font-family: "DM Sans", sans-serif; }
+.colunas p { color: var(--texto); font-size: 15px; margin: 8px 0 0; }
+
+.doacao { background: var(--escuro2); color: #fff; padding: 100px 0; border-top: 1px solid #141a24; }
+.doacao .envolve { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; }
+.doacao h2 { font-size: clamp(34px, 3.6vw, 48px); letter-spacing: -1.6px; line-height: 1.05; }
+.doacao p { color: var(--texto); font-size: 17px; margin: 16px 0 0; }
+.pix { border: 1px solid var(--linha); background: var(--escuro); padding: 26px; }
+.pix .rotulo { font-size: 13px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; color: #6f8fb9; }
+.pix .chave { display: flex; margin-top: 12px; }
+.pix code { flex: 1; font: 500 16px/1 Consolas, "Courier New", monospace; color: #fff; padding: 16px; border: 1px solid var(--linha);
+            border-right: none; overflow-wrap: anywhere; line-height: 1.4; }
+.pix button { border: none; background: var(--azul); color: #fff; font: 700 15px "DM Sans", sans-serif; padding: 0 22px; cursor: pointer; }
+.pix button:hover { background: var(--azul2); }
+.pix small { display: block; color: #7f8ea3; margin-top: 12px; font-size: 14px; }
+.sponsors .botao { margin-top: 12px; }
+.pix > .sponsors:not(:first-child) { margin-top: 24px; padding-top: 22px; border-top: 1px solid var(--linha); }
+
+footer { background: var(--claro); color: var(--tinta); padding: 46px 0 50px; }
+footer .envolve { display: flex; justify-content: space-between; align-items: flex-end; gap: 30px; flex-wrap: wrap; }
+footer .marca b { color: var(--tinta); }
+footer .marca small { color: #5b6b80; }
+footer p { margin: 12px 0 0; color: #5b6b80; font-size: 14px; }
+footer .direita { text-align: right; font-size: 14px; color: #5b6b80; }
+footer .direita a { color: var(--tinta); }
+
+@media (max-width: 1100px) {
+  .palco { grid-template-columns: 260px 1fr; }
+  .tabela-cotas { display: none; }
+  .com-filme .palco::before { background: linear-gradient(90deg, rgba(11,15,22,.94) 0, rgba(11,15,22,.6) 30%, rgba(11,15,22,0) 50%); }
+}
+@media (max-width: 900px) {
+  .palco { grid-template-columns: minmax(0, 1fr); align-content: center; gap: 18px; padding: 80px 22px 30px; }
+  .etapa h2 { min-height: 0; }
+  .etapa p { min-height: 0; font-size: 15px; }
+  .com-filme .palco { align-content: start; }
+  .com-filme .palco::before { background: linear-gradient(180deg, rgba(11,15,22,.94) 0, rgba(11,15,22,.75) 34%, rgba(11,15,22,0) 55%); }
+  .envolve { padding: 0 22px; }
+  header nav { display: none; }
+  .idioma .nome { display: none; }
+  .idioma .cod { display: inline; }
+  .idioma summary { padding: 12px 12px; }
+  .abertura .envolve, .cena .envolve, .cena.inverte .envolve, .doacao .envolve { grid-template-columns: 1fr; }
+  .cena.inverte .texto { order: 0; }
+  .folha img { width: 100%; transform: none; }
+  .colunas { grid-template-columns: 1fr 1fr; }
+  .colunas a:nth-child(2) { border-right: none; }
+  .colunas a { border-bottom: 1px solid var(--linha); }
+  footer .direita { text-align: left; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="envolve">
+    <a class="marca" href="#"><img src="../img/logo.png" alt=""><span><b>Baloneamento</b><small>检验气泡</small></span></a>
+    <nav><a href="#como">工作原理</a><a href="#comecar">下载</a><a href="#contribuir">参与贡献</a></nav>
+    <a class="botao vazado contorno" href="https://github.com/bfukahori/baloneamento">在 GitHub 上查看</a>
+    <details class="idioma"><summary aria-label="语言"><span class="cod">ZH</span><span class="nome">简体中文</span></summary><div class="lista"><a href="../" hreflang="pt-BR" lang="pt-BR" data-idioma="pt">Português</a><a href="../en/" hreflang="en" lang="en" data-idioma="en">English</a><a href="../es/" hreflang="es" lang="es" data-idioma="es">Español</a><a href="../de/" hreflang="de" lang="de" data-idioma="de">Deutsch</a><a href="../fr/" hreflang="fr" lang="fr" data-idioma="fr">Français</a><a href="../it/" hreflang="it" lang="it" data-idioma="it">Italiano</a><a href="../nl/" hreflang="nl" lang="nl" data-idioma="nl">Nederlands</a><a href="../pl/" hreflang="pl" lang="pl" data-idioma="pl">Polski</a><a href="../cs/" hreflang="cs" lang="cs" data-idioma="cs">Čeština</a><a href="../sk/" hreflang="sk" lang="sk" data-idioma="sk">Slovenčina</a><a href="../ro/" hreflang="ro" lang="ro" data-idioma="ro">Română</a><a href="../hu/" hreflang="hu" lang="hu" data-idioma="hu">Magyar</a><a href="../sv/" hreflang="sv" lang="sv" data-idioma="sv">Svenska</a><a href="../fi/" hreflang="fi" lang="fi" data-idioma="fi">Suomi</a><a href="../el/" hreflang="el" lang="el" data-idioma="el">Ελληνικά</a><a href="../ru/" hreflang="ru" lang="ru" data-idioma="ru">Русский</a><a href="../uk/" hreflang="uk" lang="uk" data-idioma="uk">Українська</a><a href="../tr/" hreflang="tr" lang="tr" data-idioma="tr">Türkçe</a><a href="../ar/" hreflang="ar" lang="ar" data-idioma="ar">العربية</a><a href="../hi/" hreflang="hi" lang="hi" data-idioma="hi">हिन्दी</a><a href="../th/" hreflang="th" lang="th" data-idioma="th">ไทย</a><a href="../vi/" hreflang="vi" lang="vi" data-idioma="vi">Tiếng Việt</a><a href="../id/" hreflang="id" lang="id" data-idioma="id">Bahasa Indonesia</a><a href="../zh/" hreflang="zh-Hans" lang="zh-Hans" class="atual" data-idioma="zh">简体中文</a><a href="../ja/" hreflang="ja" lang="ja" data-idioma="ja">日本語</a><a href="../ko/" hreflang="ko" lang="ko" data-idioma="ko">한국어</a></div></details>
+  </div>
+</header>
+
+<section class="abertura">
+  <div class="envolve">
+    <div>
+      <h1>每个尺寸，<br>一个编号。</h1>
+      <p>免费程序，用检验气泡为技术图纸的尺寸编号——并直接生成可用于测量的特性清单。</p>
+      <div class="acoes">
+        <a class="botao cheio" href="https://github.com/bfukahori/baloneamento/releases/latest">下载 Windows 版</a>
+        <a class="botao vazado" href="#como">了解工作原理</a>
+      </div>
+      <div class="formatos">支持 PDF、DWG、DXF 和图像 · 26 种语言 · 开源</div>
+    </div>
+    <div class="folha"><img src="../img/folha-baloneada.png" alt="尺寸已用气泡编号的技术图纸"></div>
+  </div>
+</section>
+
+<section class="roteiro" id="roteiro">
+  <div class="palco" id="como">
+    <div class="etapa">
+      <div class="rotulo">工作原理 · <span id="etapa-rotulo">1 de 4</span></div>
+      <h2 id="etapa-titulo">打开图纸。</h2>
+      <p id="etapa-texto">多页 PDF、DWG、DXF 或图像。客户图纸按原样打开。</p>
+      <div class="contador" id="etapa-contador"></div>
+      <div class="trilho"><div id="etapa-barra"></div></div>
+    </div>
+    <div class="folha-quadro" id="folha-quadro">
+      <svg id="folha-svg" viewBox="0 0 841.89 595.28" role="img" aria-label="正在添加编号气泡的技术图纸">
+        <image href="../img/folha-limpa.png" x="0" y="0" width="841.89" height="595.28"/>
+        <g id="folha-baloes"></g>
+      </svg>
+      <div class="selos" id="selos"><span>PDF</span><span>JPEG</span><span>DXF</span><span>DWG</span><span>Excel</span></div>
+    </div>
+    <div class="tabela-cotas">
+      <div class="rotulo">尺寸表</div>
+      <table><thead><tr><th>序号</th><th>尺寸</th><th>最小</th><th>最大</th></tr></thead><tbody id="tabela-corpo"></tbody></table>
+    </div>
+  </div>
+</section>
+
+<section class="cena">
+  <div class="envolve">
+    <div class="texto">
+      <div class="rotulo">编辑</div>
+      <h2>随心定制。</h2>
+      <p>形状、颜色、箭头末端、箭头长度和宽度——可用于一个、多个或全部气泡。应用前可先预览。</p>
+    </div>
+    <div class="quadro"><img src="../img/cena-editar.png" alt="带气泡样式预览的“编辑”选项卡"></div>
+  </div>
+</section>
+
+<section class="cena inverte">
+  <div class="envolve">
+    <div class="texto">
+      <div class="rotulo">保存</div>
+      <h2>直接输出。</h2>
+      <p>带气泡的矢量 PDF、图像、DXF 或 DWG——或 Excel 尺寸清单，含测量列和 OK/NOK 结果。</p>
+    </div>
+    <div class="quadro"><img src="../img/salvar-como-escuro.png" alt="显示可用格式的“另存为”窗口"></div>
+  </div>
+</section>
+
+<section class="fecho" id="comecar">
+  <div class="envolve">
+    <h2>少花时间做气泡标注。</h2>
+    <p>一分钟完成安装，无需管理员密码。支持 Windows 10 或 11。</p>
+    <div class="colunas">
+      <a href="https://github.com/bfukahori/baloneamento/releases/latest"><h3>下载 <span>→</span></h3><p>Windows 安装程序，或无需安装的便携版。</p></a>
+      <a href="https://github.com/bfukahori/baloneamento/raw/main/exemplo/placa-exemplo.pdf"><h3>试用 <span>→</span></h3><p>一张带尺寸的示例图纸，供您试用。</p></a>
+      <a href="https://github.com/bfukahori/baloneamento"><h3>代码 <span>→</span></h3><p>在 GitHub 上开源。欢迎提出建议。</p></a>
+      <a href="#contribuir"><h3>参与贡献 <span>→</span></h3><p>在 GitHub 上开源。欢迎提出建议。</p></a>
+    </div>
+  </div>
+</section>
+
+<section class="doacao" id="contribuir">
+  <div class="envolve">
+    <div>
+      <h2>免费。<br>永远。</h2>
+      <p>如果 Baloneamento 为您节省了时间，任何金额都有助于维护和改进程序。也欢迎在 <a href="https://github.com/bfukahori/baloneamento/issues">Issues</a> 中报告错误或提出想法。</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="envolve">
+    <div>
+      <a class="marca" href="#"><img src="../img/logo.png" alt=""><span><b>Baloneamento</b><small>检验气泡</small></span></a>
+      <p>编号、测量、交付。</p>
+    </div>
+    <div class="direita">
+      作者：Bruno Fukahori<br>
+      <a href="https://github.com/bfukahori/baloneamento/blob/main/AVISOS-DE-TERCEIROS.md">第三方组件</a>
+    </div>
+  </div>
+</footer>
+
+<script>var TEXTOS = {"Abra o desenho.": "打开图纸。", "PDF com várias folhas, DWG, DXF ou imagem. O desenho do cliente abre como está.": "多页 PDF、DWG、DXF 或图像。客户图纸按原样打开。", "Clique no vazio.<br>Clique na cota.": "单击空白处。<br>单击尺寸。", "O primeiro clique põe o balão com o próximo número. O segundo fixa a ponta da seta exatamente na cota.": "第一次单击放置带下一个编号的气泡。第二次单击将箭头尖端精确固定在尺寸上。", "A cota vira linha.": "尺寸变成一行。", "Quando o PDF tem o texto da cota, ela vai sozinha para a tabela — com mínimo e máximo calculados.": "当 PDF 中含有尺寸文字时，尺寸会自动进入表格——并算出最小值和最大值。", "Pronto para medir.": "准备测量。", "Salve o desenho baloneado e a lista de cotas em Excel, com colunas de medição e resultado OK/NOK.": "保存已标注气泡的图纸和 Excel 尺寸清单，含测量列和 OK/NOK 结果。", "{i} de {n}": "{i} / {n}", "Balão {i} de {n}": "气泡 {i} / {n}", "Copiar": "Copiar", "Copiado": "Copiado", "__sep": "."}, BASE = "../";</script>
+<script src="../js/animacao-dados.js"></script>
+<script src="../js/filme-dados.js"></script>
+<script src="../js/animacao.js"></script>
+<script>
+var botaoCopiar = document.getElementById("copiar");
+if (botaoCopiar) botaoCopiar.addEventListener("click", function () {
+  var chave = document.getElementById("chave").textContent.trim(), botao = this;
+  function pronto() { botao.textContent = TEXTOS["Copiado"] || "Copiado"; setTimeout(function () { botao.textContent = TEXTOS["Copiar"] || "Copiar"; }, 2000); }
+  if (navigator.clipboard) navigator.clipboard.writeText(chave).then(pronto, pronto);
+  else { var t = document.createElement("textarea"); t.value = chave; document.body.appendChild(t); t.select();
+         try { document.execCommand("copy"); } catch (e) {} document.body.removeChild(t); pronto(); }
+});
+</script>
+<script>
+(function () {
+  var LINGUAS = {"pt": ["", "Ver esta página em Português"], "en": ["en/", "View this page in English"], "es": ["es/", "Ver esta página en Español"], "de": ["de/", "Diese Seite auf Deutsch ansehen"], "fr": ["fr/", "Voir cette page en Français"], "it": ["it/", "Visualizza questa pagina in Italiano"], "nl": ["nl/", "Bekijk deze pagina in het Nederlands"], "pl": ["pl/", "Wyświetl tę stronę w języku: Polski"], "cs": ["cs/", "Zobrazit tuto stránku v jazyce: Čeština"], "sk": ["sk/", "Zobraziť túto stránku v jazyku: Slovenčina"], "ro": ["ro/", "Vezi această pagină în Română"], "hu": ["hu/", "Az oldal megtekintése ezen a nyelven: Magyar"], "sv": ["sv/", "Visa den här sidan på Svenska"], "fi": ["fi/", "Näytä tämä sivu kielellä: Suomi"], "el": ["el/", "Δείτε αυτή τη σελίδα στα Ελληνικά"], "ru": ["ru/", "Открыть эту страницу на языке: Русский"], "uk": ["uk/", "Переглянути цю сторінку мовою: Українська"], "tr": ["tr/", "Bu sayfayı Türkçe olarak görüntüle"], "ar": ["ar/", "عرض هذه الصفحة باللغة: العربية"], "hi": ["hi/", "यह पेज हिन्दी में देखें"], "th": ["th/", "ดูหน้านี้เป็นภาษาไทย"], "vi": ["vi/", "Xem trang này bằng Tiếng Việt"], "id": ["id/", "Lihat halaman ini dalam Bahasa Indonesia"], "zh": ["zh/", "查看本页的简体中文版本"], "ja": ["ja/", "このページを日本語で見る"], "ko": ["ko/", "이 페이지를 한국어로 보기"]}, AQUI = "zh";
+  function visto() { try { localStorage.setItem("idioma-visto", "1"); } catch (e) {} }
+  document.querySelectorAll(".idioma .lista a").forEach(function (a) { a.addEventListener("click", visto); });
+  try { if (localStorage.getItem("idioma-visto")) return; } catch (e) {}
+  var pedidos = (navigator.languages || [navigator.language || ""]).map(function (l) { return l.toLowerCase().split("-")[0]; });
+  for (var i = 0; i < pedidos.length; i++) {
+    var l = pedidos[i];
+    if (l === AQUI) return;
+    if (LINGUAS[l]) {
+      var caixa = document.createElement("div");
+      caixa.className = "aviso-idioma";
+      caixa.lang = l;
+      var a = document.createElement("a");
+      a.href = BASE + LINGUAS[l][0];
+      a.textContent = LINGUAS[l][1] + " →";
+      a.addEventListener("click", visto);
+      var x = document.createElement("button");
+      x.type = "button";
+      x.setAttribute("aria-label", "关闭");
+      x.textContent = "×";
+      x.addEventListener("click", function () { visto(); caixa.remove(); });
+      caixa.appendChild(a);
+      caixa.appendChild(x);
+      document.body.appendChild(caixa);
+      return;
+    }
+  }
+})();
+</script>
+</body>
+</html>

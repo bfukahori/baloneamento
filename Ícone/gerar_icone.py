@@ -1,6 +1,6 @@
-r"""Gera o logo e os ícones do Baloneamento a partir da imagem feita no Gemini.
+r"""Gera o logo e os ícones do Baloneamento a partir da imagem original.
 
-logo_ia_final.png (1024 px: imagem feita no Google Gemini, com o B reposicionado acima da cota)
+logo_original.png (1024 px, com o B acima da cota)
   → logo.png (círculo branco recortado, fundo transparente), baloneamento.ico (16 a 256 px),
     imagens do assistente do instalador (..\Instalador\assistente_*.bmp) e a prévia.
 Uso: python gerar_icone.py
@@ -13,8 +13,8 @@ from PIL import Image, ImageDraw
 PASTA = Path(__file__).parent
 sys.path.insert(0, str(PASTA.parent))
 
-# recorte do círculo branco (centro 512, raio 287 na imagem do Gemini) com filete azul-claro na borda
-im = Image.open(PASTA / "logo_ia_final.png").convert("RGB")
+# recorte do círculo branco (centro 512, raio 287 na imagem original) com filete azul-claro na borda
+im = Image.open(PASTA / "logo_original.png").convert("RGB")
 c, R = 512, 287
 recorte = im.crop((c - R, c - R, c + R, c + R)).resize((1024, 1024), Image.LANCZOS)
 m = Image.new("L", (4096, 4096), 0)

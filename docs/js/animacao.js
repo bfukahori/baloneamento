@@ -10,6 +10,14 @@
   var VERMELHO = "#d00000";
   var W = DADOS.largura, H = DADOS.altura, N = DADOS.baloes.length;
   var calmo = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // textos no idioma da página (TEXTOS vem da própria página; sem ele, português)
+  var TXT = window.TEXTOS || {}, BASE = window.BASE || "", SEP = TXT.__sep || ",";
+  function T(s, campos) {
+    var t = TXT[s] || s;
+    for (var k in campos || {}) t = t.split("{" + k + "}").join(campos[k]);
+    return t;
+  }
+  function num(v) { return v ? String(v).replace(",", SEP) : "–"; }
 
   function el(nome, attrs, pai) {
     var e = document.createElementNS(NS, nome);
@@ -37,17 +45,19 @@
     t.textContent = b.n;
     var tr = document.createElement("tr");
     tr.innerHTML = "<td>" + b.n + "</td><td>" + b.cota + (b.especial ? " <em>CC</em>" : "") + "</td><td class='lim'>" +
-                   (b.min || "–") + "</td><td class='lim'>" + (b.max || "–") + "</td>";
+                   num(b.min) + "</td><td class='lim'>" + num(b.max) + "</td>";
     corpo.appendChild(tr);
     return { b: b, comp: comp, linha: linha, ponta: ponta, balao: balao, linhaTabela: tr };
   });
 
   var etapas = [
-    { ate: 0.08, rotulo: "1 de 4", titulo: "Abra o desenho.", texto: "PDF com várias folhas, DWG, DXF ou imagem. O desenho do cliente abre como está." },
-    { ate: 0.78, rotulo: "2 de 4", titulo: "Clique no vazio.<br>Clique na cota.", texto: "O primeiro clique põe o balão com o próximo número. O segundo fixa a ponta da seta exatamente na cota." },
-    { ate: 0.9, rotulo: "3 de 4", titulo: "A cota vira linha.", texto: "Quando o PDF tem o texto da cota, ela vai sozinha para a tabela — com mínimo e máximo calculados." },
-    { ate: 1.01, rotulo: "4 de 4", titulo: "Pronto para medir.", texto: "Salve o desenho baloneado e a lista de cotas em Excel, com colunas de medição e resultado OK/NOK." }
-  ];
+    { ate: 0.08, titulo: "Abra o desenho.", texto: "PDF com várias folhas, DWG, DXF ou imagem. O desenho do cliente abre como está." },
+    { ate: 0.78, titulo: "Clique no vazio.<br>Clique na cota.", texto: "O primeiro clique põe o balão com o próximo número. O segundo fixa a ponta da seta exatamente na cota." },
+    { ate: 0.9, titulo: "A cota vira linha.", texto: "Quando o PDF tem o texto da cota, ela vai sozinha para a tabela — com mínimo e máximo calculados." },
+    { ate: 1.01, titulo: "Pronto para medir.", texto: "Salve o desenho baloneado e a lista de cotas em Excel, com colunas de medição e resultado OK/NOK." }
+  ].map(function (e, i, todas) {
+    return { ate: e.ate, rotulo: T("{i} de {n}", { i: i + 1, n: todas.length }), titulo: T(e.titulo), texto: T(e.texto) };
+  });
   var rotulo = document.getElementById("etapa-rotulo"), titulo = document.getElementById("etapa-titulo"),
       texto = document.getElementById("etapa-texto"), barra = document.getElementById("etapa-barra"),
       contador = document.getElementById("etapa-contador"), selos = document.getElementById("selos"),
@@ -76,7 +86,7 @@
       var img = new Image();
       img.onload = function () { filme.pronto[q] = true; if (Math.abs(q - filme.alvo) < Math.abs(filme.atual - filme.alvo)) pinta(); carrega(); };
       img.onerror = carrega;
-      img.src = FILME.pasta + "f" + ("00" + q).slice(-3) + "." + FILME.ext;
+      img.src = BASE + FILME.pasta + "f" + ("00" + q).slice(-3) + "." + FILME.ext;
       filme.imgs[q] = img;
     };
     for (var k = 0; k < 6; k++) carrega();
@@ -141,7 +151,7 @@
       if (t > 0 && t < 1) ativo = p;
       if (t >= 1) feitos++;
     });
-    contador.textContent = feitos ? "Balão " + Math.min(feitos + (ativo ? 1 : 0), N) + " de " + N : "";
+    contador.textContent = feitos ? T("Balão {i} de {n}", { i: Math.min(feitos + (ativo ? 1 : 0), N), n: N }) : "";
     roteiro.classList.toggle("limites", P > 0.78);
     selos.style.opacity = suave((P - 0.9) / 0.06);
 

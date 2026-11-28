@@ -8,7 +8,7 @@
 #
 # Uso:  powershell -ExecutionPolicy Bypass -File construir.ps1 [-Versao 1.0.0]
 param(
-    [string]$Versao = "1.0.0",
+    [string]$Versao = "1.1.0",
     [string]$Iscc = "$env:LOCALAPPDATA\Programs\Inno Setup 7\ISCC.exe"
 )
 $ErrorActionPreference = "Stop"
@@ -24,12 +24,13 @@ python -m PyInstaller --noconfirm --windowed --name Baloneamento --icon $icone `
     --distpath dist --workpath build --specpath build @excluir baloneamento.py
 if ($LASTEXITCODE) { throw "PyInstaller falhou" }
 
-Write-Host "2/4  Tirando o que o programa não usa e juntando LibreDWG e logo…"
+Write-Host "2/4  Tirando o que o programa não usa e juntando LibreDWG, logo e idiomas…"
 $qt = "dist\Baloneamento\_internal\PySide6"
 Remove-Item "$qt\Qt6Quick.dll", "$qt\Qt6Qml*.dll", "$qt\Qt6Pdf.dll", "$qt\Qt6Network.dll", "$qt\opengl32sw.dll",
             "$qt\plugins\imageformats\qpdf.dll" -ErrorAction SilentlyContinue
-Get-ChildItem "$qt\translations" -File | Where-Object Name -ne "qtbase_pt_BR.qm" | Remove-Item
-New-Item -ItemType Directory -Force "dist\Baloneamento\LibreDWG", "dist\Baloneamento\Ícone" | Out-Null
+Get-ChildItem "$qt\translations" -File | Where-Object Name -notlike "qtbase_*.qm" | Remove-Item  # fica só a dos botões padrão
+New-Item -ItemType Directory -Force "dist\Baloneamento\LibreDWG", "dist\Baloneamento\Ícone", "dist\Baloneamento\idiomas" | Out-Null
+Copy-Item "idiomas\??.json" "dist\Baloneamento\idiomas\"
 Copy-Item "LibreDWG\dwg2dxf.exe", "LibreDWG\*.dll" "dist\Baloneamento\LibreDWG\"
 Copy-Item "Instalador\LibreDWG-COPYING.txt" "dist\Baloneamento\LibreDWG\COPYING.txt"
 Copy-Item "Ícone\logo.png" "dist\Baloneamento\Ícone\"
@@ -45,6 +46,8 @@ Remove-Item $zip -ErrorAction SilentlyContinue
 Compress-Archive -Path "dist\Baloneamento" -DestinationPath $zip -CompressionLevel Optimal
 
 Write-Host "4/4  Gerando o instalador…"
+python idiomas\gerar_instalador.py
+if ($LASTEXITCODE) { throw "Faltam os textos do instalador" }
 & $Iscc /Q "/DVersao=$Versao" "/DFonte=$((Resolve-Path 'dist\Baloneamento').Path)" "Instalador\baloneamento.iss"
 if ($LASTEXITCODE) { throw "Inno Setup falhou" }
 Write-Host "Pronto: Instalador\Saida\Instalar-Baloneamento.exe e $zip"

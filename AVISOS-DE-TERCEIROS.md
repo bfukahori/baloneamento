@@ -1,6 +1,6 @@
 # Componentes de terceiros
 
-O Baloneamento é distribuído sob a [GNU AGPL-3.0](LICENSE). Ele usa os componentes abaixo, cada um com a sua licença.
+O Baloneamento usa os componentes abaixo, cada um com a sua licença.
 
 | Componente | Para que serve | Licença |
 |---|---|---|
@@ -18,5 +18,3 @@ O Baloneamento é distribuído sob a [GNU AGPL-3.0](LICENSE). Ele usa os compone
 O LibreDWG é usado só como programa externo de conversão. O texto da licença dele vai junto, em `LibreDWG/COPYING.txt`, e o código-fonte está em <https://github.com/LibreDWG/libredwg/releases/tag/0.13.3>.
 
 Os ícones dos botões são desenhados na hora a partir da fonte **Segoe MDL2 Assets**, que já vem no Windows; a fonte não é distribuída com o programa.
-
-O logo foi criado com auxílio de IA (Google Gemini) e ajustado à mão.
