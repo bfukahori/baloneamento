@@ -52,7 +52,7 @@ goto :eof
 setlocal
 cd /d "%~dp0"
 call :acha_blender
-echo Renderizando os 217 quadros. Pode fechar a janela a qualquer momento:
+echo Renderizando os 237 quadros. Pode fechar a janela a qualquer momento:
 echo rodando de novo, ele continua de onde parou.
 echo.
 "%BLENDER%" -b -P "%~dp0filme_blender.py" -- filme
@@ -65,7 +65,7 @@ goto :eof
 (KIT / "LEIA-ME.txt").write_text("""KIT DO FILME DO BALONEAMENTO
 ============================
 
-Renderiza o filme do site (217 quadros, 1920 x 1080) no Blender, com o Cycles na placa de vídeo.
+Renderiza o filme do site (237 quadros, 1920 x 1080) no Blender, com o Cycles na placa de vídeo.
 Funciona do Blender 2.93 ao 5.x. Não precisa abrir o Blender: os atalhos fazem tudo.
 
 1. Dê dois cliques em "1 - Teste rapido.bat".
@@ -75,7 +75,7 @@ Funciona do Blender 2.93 ao 5.x. Não precisa abrir o Blender: os atalhos fazem 
    Mande os 6 quadros para conferir antes do filme inteiro.
 
 2. Dê dois cliques em "2 - Renderizar o filme.bat".
-   Sai a pasta "quadros" com f001 ... f217 (WebP).
+   Sai a pasta "quadros" com f001 ... f237 (WebP).
    Pode fechar a janela e rodar de novo depois: ele pula os quadros prontos e continua.
 
 3. Compacte a pasta "quadros" e traga de volta.

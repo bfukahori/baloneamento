@@ -167,7 +167,7 @@ folha.data.materials.append(mf)
 
 # ------------------------------------------------------------------ balões
 VERMELHO = (0.8, 0.0, 0.0)
-INICIO, PASSO = 31, 14  # 1º balão no quadro 31, um a cada 14 quadros
+INICIO, PASSO = 31, 16  # 1º balão no quadro 31, um a cada 16 quadros: 7 de viagem da câmera e 9 parada no balão
 fonte = None
 for f in (r"C:\Windows\Fonts\arialbd.ttf", "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
           "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"):
@@ -213,7 +213,7 @@ for i, b in enumerate(dados["baloes"]):
     q0 = INICIO + i * PASSO
     vermelho = material(f"Vermelho{i}", VERMELHO, rugosidade=0.4)
     emis = vermelho.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"]
-    for q, e in ((q0, 0.0), (q0 + 3, 3.5), (q0 + 13, 0.8)):  # acende forte ao nascer e assenta
+    for q, e in ((q0, 0.0), (q0 + 2, 3.5), (q0 + 10, 0.8)):  # acende forte ao nascer e assenta
         emis.default_value = e
         emis.keyframe_insert("default_value", frame=q)
     centro = mundo(b["c"])
@@ -242,12 +242,12 @@ for i, b in enumerate(dados["baloes"]):
     num.location = (0, 0, z + 0.0001)
     num.data.materials.append(vermelho)
     num.parent = pai
-    chave_escala(pai, ((q0, 0.0), (q0 + 4, 1.2), (q0 + 7, 1.0)))
+    chave_escala(pai, ((q0, 0.0), (q0 + 3, 1.2), (q0 + 5, 1.0)))
     # linha de chamada que cresce até a cota
     a, zf = mundo(b["linha"][0], 0.0002), mundo(b["linha"][1], 0.0002)
     linha = curva(f"Linha{i}", [a, zf], 0.00017)
     linha.data.materials.append(vermelho)
-    for q, f in ((q0 + 5, 0.0), (q0 + 11, 1.0)):
+    for q, f in ((q0 + 3, 0.0), (q0 + 7, 1.0)):
         linha.data.bevel_factor_end = f
         linha.data.keyframe_insert("bevel_factor_end", frame=q)
     # ponta da seta
@@ -256,7 +256,7 @@ for i, b in enumerate(dados["baloes"]):
     ponta = prisma(f"Ponta{i}", [p - meio for p in tri], 0.0, 0.0002)
     ponta.location = meio
     ponta.data.materials.append(vermelho)
-    chave_escala(ponta, ((q0 + 10, 0.0), (q0 + 12, 1.0)))
+    chave_escala(ponta, ((q0 + 6, 0.0), (q0 + 8, 1.0)))
 
 # ------------------------------------------------------------------ luzes: principal quente e macia, recorte frio, foco no balão da vez
 bpy.ops.object.light_add(type="AREA", location=(-0.34, -0.30, 0.52))
@@ -308,7 +308,10 @@ chave_camera(26, (0.03, -0.32, 0.25), (-0.01, 0.0, 0.0))
 for i, b in enumerate(dados["baloes"]):
     c = mundo(b["c"]).lerp(mundo(b["linha"][1]), 0.45)  # mira entre o balão e a cota
     lado = 0.03 * math.sin(i * 1.7)
-    chave_camera(INICIO + i * PASSO + 3, (c.x + lado, c.y - 0.075, 0.125), (c.x, c.y + 0.004, 0.0))
+    q0 = INICIO + i * PASSO
+    # chega um quadro antes do balão nascer e fica até a seta encostar na cota, aproximando devagar
+    chave_camera(q0 - 1, (c.x + lado, c.y - 0.078, 0.13), (c.x, c.y + 0.004, 0.0))
+    chave_camera(q0 + 9, (c.x + lado * 0.8, c.y - 0.07, 0.116), (c.x, c.y + 0.004, 0.0))
 fim_baloes = INICIO + len(dados["baloes"]) * PASSO
 chave_camera(fim_baloes + 10, (0.0, -0.17, 0.36), (0.0, 0.0, 0.0))
 chave_camera(fim_baloes + 30, (0.0, -0.03, 0.43), (0.0, 0.004, 0.0))

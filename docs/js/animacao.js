@@ -134,7 +134,7 @@
       var s = suave(t / 0.35);
       p.balao.setAttribute("transform", "translate(" + p.b.c[0] + " " + p.b.c[1] + ") scale(" + (s * (1 + 0.25 * Math.sin(Math.PI * s))) + ")");
       p.linha.setAttribute("stroke-dashoffset", p.comp * (1 - suave((t - 0.35) / 0.5)));
-      var fim = suave((t - 0.85) / 0.15);
+      var fim = filme ? suave((t - 0.4) / 0.12) : suave((t - 0.85) / 0.15);  // no filme a seta termina na metade da fatia
       p.ponta.setAttribute("opacity", fim);
       p.linhaTabela.style.opacity = fim;
       p.linhaTabela.style.transform = "translateX(" + (1 - fim) * 14 + "px)";
