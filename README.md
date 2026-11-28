@@ -53,11 +53,11 @@ Fazer isso à mão no PDF ou no CAD é lento e fácil de errar. **O Baloneamento
 
 ## Como instalar
 
-1. Baixe o **`Instalar-Baloneamento.exe`** na [página de versões](../../releases/latest).
-2. Dê dois cliques e siga o assistente. **Não precisa de senha de administrador.**
+1. Baixe o **`Ballooning-Setup.exe`** na [página de versões](../../releases/latest).
+2. Dê dois cliques e siga o assistente (ele e o programa abrem no idioma do Windows). **Não precisa de senha de administrador.**
 3. Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações → Executar assim mesmo** (o instalador não tem assinatura digital paga).
 
-Prefere sem instalar? Baixe o **`Baloneamento-portatil.zip`**, extraia numa pasta e abra o `Baloneamento.exe`.
+Prefere sem instalar? Baixe o **`Ballooning-Portable.zip`**, extraia numa pasta e abra o `Baloneamento.exe`.
 
 Requisitos: Windows 10 ou 11, 64 bits.
 

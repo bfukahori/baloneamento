@@ -24,7 +24,7 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=Saida
-OutputBaseFilename=Instalar-Baloneamento
+OutputBaseFilename=Ballooning-Setup
 SetupIconFile=..\Ícone\baloneamento.ico
 UninstallDisplayIcon={app}\Baloneamento.exe
 UninstallDisplayName={cm:NomePrograma}
@@ -34,7 +34,7 @@ WizardSmallImageFile=assistente_pequeno.bmp,assistente_pequeno_2x.bmp
 Compression=lzma2/ultra64
 SolidCompression=yes
 CloseApplications=yes
-ShowLanguageDialog=auto
+ShowLanguageDialog=no
 
 #include "idiomas.iss"
 

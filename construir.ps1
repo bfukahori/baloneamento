@@ -41,7 +41,7 @@ Copy-Item "exemplo\placa-exemplo.pdf" "dist\Baloneamento\Exemplo\"
 
 Write-Host "3/4  Montando o .zip portátil…"
 New-Item -ItemType Directory -Force "Instalador\Saida" | Out-Null
-$zip = "Instalador\Saida\Baloneamento-portatil.zip"
+$zip = "Instalador\Saida\Ballooning-Portable.zip"
 Remove-Item $zip -ErrorAction SilentlyContinue
 Compress-Archive -Path "dist\Baloneamento" -DestinationPath $zip -CompressionLevel Optimal
 
@@ -50,4 +50,4 @@ python idiomas\gerar_instalador.py
 if ($LASTEXITCODE) { throw "Faltam os textos do instalador" }
 & $Iscc /Q "/DVersao=$Versao" "/DFonte=$((Resolve-Path 'dist\Baloneamento').Path)" "Instalador\baloneamento.iss"
 if ($LASTEXITCODE) { throw "Inno Setup falhou" }
-Write-Host "Pronto: Instalador\Saida\Instalar-Baloneamento.exe e $zip"
+Write-Host "Pronto: Instalador\Saida\Ballooning-Setup.exe e $zip"
