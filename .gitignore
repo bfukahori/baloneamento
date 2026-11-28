@@ -10,3 +10,7 @@ Instalador/Saida/
 __pycache__/
 *.pyc
 construir.log
+
+exemplo/folha.png
+exemplo/teste/
+exemplo/quadros/

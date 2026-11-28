@@ -54,6 +54,62 @@
       folha = document.getElementById("folha-quadro");
   var etapaAtual = -1;
 
+  // filme: com os quadros renderizados no Blender (js/filme-dados.js), a folha em SVG dá lugar a um canvas em tela
+  // cheia que avança quadro a quadro com a rolagem — o balão nasce no filme no mesmo ponto em que entra na tabela
+  var filme = null;
+  if (window.FILME && FILME.quadros) {
+    var palco = document.getElementById("como");
+    var tela = document.createElement("canvas");
+    tela.className = "filme";
+    tela.setAttribute("aria-hidden", "true");
+    palco.insertBefore(tela, palco.firstChild);
+    roteiro.classList.add("com-filme");
+    filme = { tela: tela, ctx: tela.getContext("2d"), imgs: [], pronto: [], atual: -1, alvo: 1 };
+    // carrega um a cada 16 quadros primeiro (o filme já anda, aos saltos) e vai preenchendo os vãos
+    var fila = [], visto = {};
+    [16, 8, 4, 2, 1].forEach(function (s) {
+      for (var q = 1; q <= FILME.quadros; q += s) if (!visto[q]) { visto[q] = 1; fila.push(q); }
+    });
+    var carrega = function () {
+      var q = fila.shift();
+      if (!q) return;
+      var img = new Image();
+      img.onload = function () { filme.pronto[q] = true; if (Math.abs(q - filme.alvo) < Math.abs(filme.atual - filme.alvo)) pinta(); carrega(); };
+      img.onerror = carrega;
+      img.src = FILME.pasta + "f" + ("00" + q).slice(-3) + "." + FILME.ext;
+      filme.imgs[q] = img;
+    };
+    for (var k = 0; k < 6; k++) carrega();
+    var ajusta = function () {
+      var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      tela.width = Math.round(window.innerWidth * dpr);
+      tela.height = Math.round(window.innerHeight * dpr);
+      filme.atual = -1;
+      pinta();
+    };
+    window.addEventListener("resize", ajusta);
+    setTimeout(ajusta, 0);
+  }
+
+  function pinta() {  // desenha o quadro carregado mais perto do alvo, cobrindo a tela como um vídeo
+    var q = filme.alvo, achado = 0;
+    for (var d = 0; d < FILME.quadros && !achado; d++) {
+      if (filme.pronto[q - d]) achado = q - d;
+      else if (filme.pronto[q + d]) achado = q + d;
+    }
+    if (!achado || achado === filme.atual) return;
+    filme.atual = achado;
+    var img = filme.imgs[achado], W = filme.tela.width, H = filme.tela.height;
+    var e = Math.max(W / img.naturalWidth, H / img.naturalHeight), w = img.naturalWidth * e, h = img.naturalHeight * e;
+    filme.ctx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+  }
+
+  function quadroDoFilme(P) {  // mesmas fatias do roteiro: abertura, um balão por fatia, folha inteira no fim
+    var I = FILME.inicio, F = FILME.inicio + N * FILME.passo, Q = FILME.quadros;
+    var q = P < 0.08 ? 1 + (I - 1) * P / 0.08 : P < 0.76 ? I + (F - I) * (P - 0.08) / 0.68 : F + (Q - F) * limita((P - 0.76) / 0.24);
+    return Math.max(1, Math.min(Q, Math.round(q)));
+  }
+
   function limita(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
   function suave(v) { v = limita(v); return v * v * (3 - 2 * v); }
 
@@ -97,6 +153,7 @@
     var falta = Math.abs(x - camera.x) + Math.abs(y - camera.y) + Math.abs(vw - camera.w);
     camera.x += (x - camera.x) * 0.18; camera.y += (y - camera.y) * 0.18; camera.w += (vw - camera.w) * 0.18; camera.h += (vh - camera.h) * 0.18;
     svg.setAttribute("viewBox", camera.x + " " + camera.y + " " + camera.w + " " + camera.h);
+    if (filme) { filme.alvo = quadroDoFilme(P); pinta(); }
     return falta > 0.5;  // true enquanto a câmera ainda está indo para o lugar
   }
 

@@ -86,6 +86,14 @@ header nav a:hover { color: #fff; }
 .tabela-cotas em { font-style: normal; color: #ff6b6b; font-size: 12px; font-weight: 700; }
 .tabela-cotas .lim { color: #556275; transition: color .4s, background .4s; }
 .roteiro.limites .tabela-cotas .lim { color: #fff; background: rgba(10,108,255,.18); }
+/* com o filme: canvas em tela cheia atrás do texto, com sombra nas laterais para a leitura */
+.filme { position: absolute; top: 0; left: 50%; width: 100vw; height: 100vh; transform: translateX(-50%); display: block; }
+.com-filme .palco::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 100vw; transform: translateX(-50%);
+  pointer-events: none; z-index: 1; background: linear-gradient(90deg, rgba(11,15,22,.94) 0, rgba(11,15,22,.7) 22%, rgba(11,15,22,0) 40%,
+  rgba(11,15,22,0) 68%, rgba(11,15,22,.78) 82%, rgba(11,15,22,.94) 100%); }
+.com-filme .etapa, .com-filme .tabela-cotas, .com-filme .folha-quadro { position: relative; z-index: 2; }
+.com-filme .folha-quadro { background: none; box-shadow: none; align-self: end; }
+.com-filme #folha-svg { visibility: hidden; }
 
 .fecho { background: var(--escuro); color: #fff; padding: 120px 0 0; text-align: center; border-top: 1px solid #141a24; }
 .fecho h2 { font-size: clamp(34px, 4vw, 52px); letter-spacing: -1.8px; }
@@ -123,11 +131,14 @@ footer .direita a { color: var(--tinta); }
 @media (max-width: 1100px) {
   .palco { grid-template-columns: 260px 1fr; }
   .tabela-cotas { display: none; }
+  .com-filme .palco::before { background: linear-gradient(90deg, rgba(11,15,22,.94) 0, rgba(11,15,22,.6) 30%, rgba(11,15,22,0) 50%); }
 }
 @media (max-width: 900px) {
   .palco { grid-template-columns: 1fr; align-content: center; gap: 18px; padding: 80px 22px 30px; }
   .etapa h2 { min-height: 0; }
   .etapa p { min-height: 0; font-size: 15px; }
+  .com-filme .palco { align-content: start; }
+  .com-filme .palco::before { background: linear-gradient(180deg, rgba(11,15,22,.94) 0, rgba(11,15,22,.75) 34%, rgba(11,15,22,0) 55%); }
   .envolve { padding: 0 22px; }
   header nav { display: none; }
   .abertura .envolve, .cena .envolve, .cena.inverte .envolve, .doacao .envolve { grid-template-columns: 1fr; }
@@ -251,6 +262,7 @@ footer .direita a { color: var(--tinta); }
 </footer>
 
 <script src="js/animacao-dados.js"></script>
+<script src="js/filme-dados.js"></script>
 <script src="js/animacao.js"></script>
 <script>
 document.getElementById("copiar").addEventListener("click", function () {

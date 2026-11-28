@@ -94,7 +94,12 @@ Também dá para ajudar sem dinheiro: avise de erros e dê ideias em [Issues](..
 pip install -r requirements.txt
 python baloneamento.py               # roda o programa
 python exemplo/gerar_exemplo.py      # recria o desenho de exemplo
+python exemplo/posicionar_baloes.py  # acha lugar para os balões sem nenhuma seta cruzar o desenho
+python exemplo/gerar_animacao.py     # dados do roteiro animado do site
 ```
+
+O filme do site é renderizado no Blender (Cycles, versão 2.93 a 5.x): `exemplo/montar_kit_filme.py` monta um kit
+para rodar em qualquer computador e `exemplo/instalar_quadros.py` põe os quadros prontos em `docs/img/filme/`.
 
 O instalador é gerado por `construir.ps1` (PyInstaller + Inno Setup 7). Veja os comentários no script.
 
