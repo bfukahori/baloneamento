@@ -84,7 +84,8 @@ header nav a:hover { color: #fff; }
 .cena .quadro img { display: block; width: 100%; height: auto; }
 .cena .rotulo { font-size: 13px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; color: #6f8fb9; }
 
-.roteiro { position: relative; height: 560vh; background: var(--escuro); color: #fff; border-top: 1px solid #141a24; }
+.roteiro { position: relative; height: 560vh; background: var(--escuro); color: #fff; border-top: 1px solid #141a24;
+           overflow-x: clip; }  /* o filme usa 100vw, que conta a barra de rolagem */
 .palco { position: sticky; top: 0; height: 100vh; display: grid; grid-template-columns: 300px 1fr 290px; gap: 34px;
          align-items: center; padding: 90px 40px 40px; max-width: 1440px; margin: 0 auto; }
 .etapa .rotulo, .tabela-cotas .rotulo { font-size: 13px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; color: #6f8fb9; }
