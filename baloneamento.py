@@ -920,7 +920,7 @@ def glifo(codigo, cor, px=64):
     f.setPixelSize(int(px * 0.72))
     p.setFont(f)
     p.setPen(QColor(cor))
-    if codigo < 0:  # código negativo = o mesmo ícone espelhado
+    if codigo < 0:  # código negativo = o mesmo ícone espelhado (o "girar" do Windows é anti-horário)
         p.translate(px, 0)
         p.scale(-1, 1)
     p.drawText(pm.rect(), Qt.AlignCenter, chr(abs(codigo)))
@@ -2398,9 +2398,9 @@ class Janela(QMainWindow):
         A("real", "100 %", 0xE71E, self.tamanho_real, "Ctrl+1", "Tamanho real da folha")
         A("anterior", "Anterior", 0xE76B, lambda: self.ir_para(self.pagina - 1), "PgUp", "Folha anterior")
         A("seguinte", "Próxima", 0xE76C, lambda: self.ir_para(self.pagina + 1), "PgDown", "Próxima folha")
-        A("girar_esq", "Girar à esquerda", -0xE8B4, lambda: self.girar(270), "Ctrl+Shift+R",
+        A("girar_esq", "Girar à esquerda", 0xE8B4, lambda: self.girar(270), "Ctrl+Shift+R",
           "Gira a folha 90° no sentido anti-horário (os balões giram junto)")
-        A("girar_dir", "Girar à direita", 0xE8B4, lambda: self.girar(90), "Ctrl+R",
+        A("girar_dir", "Girar à direita", -0xE8B4, lambda: self.girar(90), "Ctrl+R",
           "Gira a folha 90° no sentido horário (os balões giram junto)")
         A("lista", "Lista de balões", 0xE8FD, lambda v: self.doca.setVisible(v), dica="Mostra ou esconde a lista", checavel=True)
         A("navegador", "Navegador", 0xE80A, lambda v: self.visor.nav.fixar(v), "N",
@@ -2599,17 +2599,13 @@ class Janela(QMainWindow):
         g1 = Grupo("Zoom")
         g1.add(botao(a["mais"]))
         g1.add(botao(a["menos"]))
-        g1.add(botao(a["ajustar"]))
-        g1.add(botao(a["real"]))
+        g1.add(botao(a["ajustar"], False), botao(a["real"], False))
         g2 = Grupo("Folhas")
         self.folhas = QComboBox()
         self.folhas.setMinimumWidth(90)
         self.folhas.currentIndexChanged.connect(self.ir_para)
-        g2.add(botao(a["anterior"]))
-        g2.add(campo("Folha", self.folhas, 40))
-        g2.add(botao(a["seguinte"]))
-        g2.add(botao(a["girar_esq"]))
-        g2.add(botao(a["girar_dir"]))
+        g2.add(campo("Folha", self.folhas, 40), botao(a["anterior"], False), botao(a["seguinte"], False))
+        g2.add(botao(a["girar_esq"], False), botao(a["girar_dir"], False))
         g3 = Grupo("Painéis")
         g3.add(botao(a["navegador"]))
         g3.add(botao(a["lista"]))
@@ -2618,10 +2614,8 @@ class Janela(QMainWindow):
         g4.add(botao(a["claro"]))
         g4.add(botao(a["escuro"]))
         g5 = Grupo("Janela")
-        g5.add(botao(a["cheia"]))
-        g5.add(botao(a["recolher"]))
-        g5.add(botao(a["ajuda"]))
         g5.add(botao(a["config"]))
+        g5.add(botao(a["cheia"], False), botao(a["recolher"], False), botao(a["ajuda"], False))
         exibir = pagina_faixa(g1, g2, g3, g4, g5)
 
         self.paginas_faixa = QStackedWidget()
