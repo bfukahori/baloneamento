@@ -296,7 +296,6 @@
  "A pasta não existe:": "फ़ोल्डर मौजूद नहीं है:",
  "Continuar?": "जारी रखें?",
  "Isso substitui o desenho ORIGINAL:": "यह मूल ड्रॉइंग को बदल देगा:",
- "{nome} já existe. Substituir?": "{nome} पहले से मौजूद है। बदलें?",
  "Salvo:": "सहेजा गया:",
  "Abrir arquivo": "फ़ाइल खोलें",
  "Abrir pasta": "फ़ोल्डर खोलें",
@@ -341,5 +340,14 @@
  "Girar à direita": "दाएँ घुमाएँ",
  "Gira a folha 90° no sentido anti-horário (os balões giram junto)": "शीट को 90° वामावर्त घुमाता है (बैलून भी साथ घूमते हैं)",
  "Gira a folha 90° no sentido horário (os balões giram junto)": "शीट को 90° दक्षिणावर्त घुमाता है (बैलून भी साथ घूमते हैं)",
- "Girar a folha": "शीट घुमाएँ"
+ "Girar a folha": "शीट घुमाएँ",
+ "Substituir arquivo?": "फ़ाइल बदलें?",
+ "Já existe um arquivo com esse nome:": "इस नाम की फ़ाइल पहले से मौजूद है:",
+ "Deseja substituir?": "क्या आप इसे बदलना चाहते हैं?",
+ "Substituir": "बदलें",
+ "Salvar com outro nome": "दूसरे नाम से सहेजें",
+ "Folha {i} de {n}": "शीट {i} / {n}",
+ "Preparando a impressão…": "प्रिंट की तैयारी हो रही है…",
+ "Carregando a folha {n}…": "शीट {n} लोड हो रही है…",
+ "Girando a folha…": "शीट घुमाई जा रही है…"
 }

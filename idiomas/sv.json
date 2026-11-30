@@ -296,7 +296,6 @@
  "A pasta não existe:": "Mappen finns inte:",
  "Continuar?": "Fortsätta?",
  "Isso substitui o desenho ORIGINAL:": "Detta ersätter ORIGINALRITNINGEN:",
- "{nome} já existe. Substituir?": "{nome} finns redan. Ersätta?",
  "Salvo:": "Sparat:",
  "Abrir arquivo": "Öppna fil",
  "Abrir pasta": "Öppna mapp",
@@ -341,5 +340,14 @@
  "Girar à direita": "Rotera åt höger",
  "Gira a folha 90° no sentido anti-horário (os balões giram junto)": "Roterar bladet 90° moturs (ballongerna följer med)",
  "Gira a folha 90° no sentido horário (os balões giram junto)": "Roterar bladet 90° medurs (ballongerna följer med)",
- "Girar a folha": "Rotera bladet"
+ "Girar a folha": "Rotera bladet",
+ "Substituir arquivo?": "Ersätta filen?",
+ "Já existe um arquivo com esse nome:": "Det finns redan en fil med det här namnet:",
+ "Deseja substituir?": "Vill du ersätta den?",
+ "Substituir": "Ersätt",
+ "Salvar com outro nome": "Spara med annat namn",
+ "Folha {i} de {n}": "Blad {i} av {n}",
+ "Preparando a impressão…": "Förbereder utskrift…",
+ "Carregando a folha {n}…": "Läser in blad {n}…",
+ "Girando a folha…": "Roterar bladet…"
 }

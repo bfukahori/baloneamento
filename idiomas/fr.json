@@ -296,7 +296,6 @@
  "A pasta não existe:": "Le dossier n'existe pas :",
  "Continuar?": "Continuer ?",
  "Isso substitui o desenho ORIGINAL:": "Ceci remplace le plan ORIGINAL :",
- "{nome} já existe. Substituir?": "{nome} existe déjà. Remplacer ?",
  "Salvo:": "Enregistré :",
  "Abrir arquivo": "Ouvrir le fichier",
  "Abrir pasta": "Ouvrir le dossier",
@@ -341,5 +340,14 @@
  "Girar à direita": "Pivoter à droite",
  "Gira a folha 90° no sentido anti-horário (os balões giram junto)": "Fait pivoter la feuille de 90° dans le sens antihoraire (les bulles suivent)",
  "Gira a folha 90° no sentido horário (os balões giram junto)": "Fait pivoter la feuille de 90° dans le sens horaire (les bulles suivent)",
- "Girar a folha": "Pivoter la feuille"
+ "Girar a folha": "Pivoter la feuille",
+ "Substituir arquivo?": "Remplacer le fichier ?",
+ "Já existe um arquivo com esse nome:": "Un fichier portant ce nom existe déjà :",
+ "Deseja substituir?": "Voulez-vous le remplacer ?",
+ "Substituir": "Remplacer",
+ "Salvar com outro nome": "Enregistrer sous un autre nom",
+ "Folha {i} de {n}": "Feuille {i} sur {n}",
+ "Preparando a impressão…": "Préparation de l’impression…",
+ "Carregando a folha {n}…": "Chargement de la feuille {n}…",
+ "Girando a folha…": "Rotation de la feuille…"
 }

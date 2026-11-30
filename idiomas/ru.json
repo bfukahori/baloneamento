@@ -296,7 +296,6 @@
  "A pasta não existe:": "Папка не существует:",
  "Continuar?": "Продолжить?",
  "Isso substitui o desenho ORIGINAL:": "Это заменит ИСХОДНЫЙ чертёж:",
- "{nome} já existe. Substituir?": "{nome} уже существует. Заменить?",
  "Salvo:": "Сохранено:",
  "Abrir arquivo": "Открыть файл",
  "Abrir pasta": "Открыть папку",
@@ -341,5 +340,14 @@
  "Girar à direita": "Повернуть вправо",
  "Gira a folha 90° no sentido anti-horário (os balões giram junto)": "Поворачивает лист на 90° против часовой стрелки (выноски поворачиваются вместе с ним)",
  "Gira a folha 90° no sentido horário (os balões giram junto)": "Поворачивает лист на 90° по часовой стрелке (выноски поворачиваются вместе с ним)",
- "Girar a folha": "Повернуть лист"
+ "Girar a folha": "Повернуть лист",
+ "Substituir arquivo?": "Заменить файл?",
+ "Já existe um arquivo com esse nome:": "Файл с таким именем уже существует:",
+ "Deseja substituir?": "Заменить его?",
+ "Substituir": "Заменить",
+ "Salvar com outro nome": "Сохранить под другим именем",
+ "Folha {i} de {n}": "Лист {i} из {n}",
+ "Preparando a impressão…": "Подготовка к печати…",
+ "Carregando a folha {n}…": "Загрузка листа {n}…",
+ "Girando a folha…": "Поворот листа…"
 }

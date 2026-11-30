@@ -296,7 +296,6 @@
  "A pasta não existe:": "المجلد غير موجود:",
  "Continuar?": "متابعة؟",
  "Isso substitui o desenho ORIGINAL:": "سيؤدي هذا إلى استبدال الرسم الأصلي:",
- "{nome} já existe. Substituir?": "{nome} موجود بالفعل. استبداله؟",
  "Salvo:": "تم الحفظ:",
  "Abrir arquivo": "فتح الملف",
  "Abrir pasta": "فتح المجلد",
@@ -341,5 +340,14 @@
  "Girar à direita": "تدوير لليمين",
  "Gira a folha 90° no sentido anti-horário (os balões giram junto)": "يدير الورقة 90° عكس اتجاه عقارب الساعة (تدور البالونات معها)",
  "Gira a folha 90° no sentido horário (os balões giram junto)": "يدير الورقة 90° باتجاه عقارب الساعة (تدور البالونات معها)",
- "Girar a folha": "تدوير الورقة"
+ "Girar a folha": "تدوير الورقة",
+ "Substituir arquivo?": "استبدال الملف؟",
+ "Já existe um arquivo com esse nome:": "يوجد ملف بهذا الاسم بالفعل:",
+ "Deseja substituir?": "هل تريد استبداله؟",
+ "Substituir": "استبدال",
+ "Salvar com outro nome": "حفظ باسم آخر",
+ "Folha {i} de {n}": "الورقة {i} من {n}",
+ "Preparando a impressão…": "جارٍ تحضير الطباعة…",
+ "Carregando a folha {n}…": "جارٍ تحميل الورقة {n}…",
+ "Girando a folha…": "جارٍ تدوير الورقة…"
 }

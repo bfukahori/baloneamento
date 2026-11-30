@@ -296,7 +296,6 @@
  "A pasta não existe:": "Der Ordner existiert nicht:",
  "Continuar?": "Fortfahren?",
  "Isso substitui o desenho ORIGINAL:": "Dies ersetzt die ORIGINAL-Zeichnung:",
- "{nome} já existe. Substituir?": "{nome} ist bereits vorhanden. Ersetzen?",
  "Salvo:": "Gespeichert:",
  "Abrir arquivo": "Datei öffnen",
  "Abrir pasta": "Ordner öffnen",
@@ -341,5 +340,14 @@
  "Girar à direita": "Rechts drehen",
  "Gira a folha 90° no sentido anti-horário (os balões giram junto)": "Dreht das Blatt um 90° gegen den Uhrzeigersinn (die Ballons drehen mit)",
  "Gira a folha 90° no sentido horário (os balões giram junto)": "Dreht das Blatt um 90° im Uhrzeigersinn (die Ballons drehen mit)",
- "Girar a folha": "Blatt drehen"
+ "Girar a folha": "Blatt drehen",
+ "Substituir arquivo?": "Datei ersetzen?",
+ "Já existe um arquivo com esse nome:": "Es gibt bereits eine Datei mit diesem Namen:",
+ "Deseja substituir?": "Möchten Sie sie ersetzen?",
+ "Substituir": "Ersetzen",
+ "Salvar com outro nome": "Unter anderem Namen speichern",
+ "Folha {i} de {n}": "Blatt {i} von {n}",
+ "Preparando a impressão…": "Druck wird vorbereitet…",
+ "Carregando a folha {n}…": "Blatt {n} wird geladen…",
+ "Girando a folha…": "Blatt wird gedreht…"
 }

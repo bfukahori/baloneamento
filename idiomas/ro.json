@@ -296,7 +296,6 @@
  "A pasta não existe:": "Folderul nu există:",
  "Continuar?": "Continuați?",
  "Isso substitui o desenho ORIGINAL:": "Aceasta înlocuiește desenul ORIGINAL:",
- "{nome} já existe. Substituir?": "{nome} există deja. Înlocuiți?",
  "Salvo:": "Salvat:",
  "Abrir arquivo": "Deschide fișierul",
  "Abrir pasta": "Deschide folderul",
@@ -341,5 +340,14 @@
  "Girar à direita": "Rotire la dreapta",
  "Gira a folha 90° no sentido anti-horário (os balões giram junto)": "Rotește foaia cu 90° în sens antiorar (baloanele se rotesc odată cu ea)",
  "Gira a folha 90° no sentido horário (os balões giram junto)": "Rotește foaia cu 90° în sens orar (baloanele se rotesc odată cu ea)",
- "Girar a folha": "Rotirea foii"
+ "Girar a folha": "Rotirea foii",
+ "Substituir arquivo?": "Înlocuiți fișierul?",
+ "Já existe um arquivo com esse nome:": "Există deja un fișier cu acest nume:",
+ "Deseja substituir?": "Doriți să îl înlocuiți?",
+ "Substituir": "Înlocuire",
+ "Salvar com outro nome": "Salvare cu alt nume",
+ "Folha {i} de {n}": "Foaia {i} din {n}",
+ "Preparando a impressão…": "Se pregătește imprimarea…",
+ "Carregando a folha {n}…": "Se încarcă foaia {n}…",
+ "Girando a folha…": "Se rotește foaia…"
 }

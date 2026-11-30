@@ -296,7 +296,6 @@
  "A pasta não existe:": "ไม่มีโฟลเดอร์นี้:",
  "Continuar?": "ดำเนินการต่อหรือไม่?",
  "Isso substitui o desenho ORIGINAL:": "การดำเนินการนี้จะแทนที่แบบงานต้นฉบับ:",
- "{nome} já existe. Substituir?": "{nome} มีอยู่แล้ว แทนที่หรือไม่?",
  "Salvo:": "บันทึกแล้ว:",
  "Abrir arquivo": "เปิดไฟล์",
  "Abrir pasta": "เปิดโฟลเดอร์",
@@ -341,5 +340,14 @@
  "Girar à direita": "หมุนขวา",
  "Gira a folha 90° no sentido anti-horário (os balões giram junto)": "หมุนแผ่นงาน 90° ทวนเข็มนาฬิกา (บอลลูนหมุนตามไปด้วย)",
  "Gira a folha 90° no sentido horário (os balões giram junto)": "หมุนแผ่นงาน 90° ตามเข็มนาฬิกา (บอลลูนหมุนตามไปด้วย)",
- "Girar a folha": "หมุนแผ่นงาน"
+ "Girar a folha": "หมุนแผ่นงาน",
+ "Substituir arquivo?": "แทนที่ไฟล์หรือไม่",
+ "Já existe um arquivo com esse nome:": "มีไฟล์ชื่อนี้อยู่แล้ว:",
+ "Deseja substituir?": "ต้องการแทนที่หรือไม่",
+ "Substituir": "แทนที่",
+ "Salvar com outro nome": "บันทึกด้วยชื่ออื่น",
+ "Folha {i} de {n}": "แผ่นที่ {i} จาก {n}",
+ "Preparando a impressão…": "กำลังเตรียมพิมพ์…",
+ "Carregando a folha {n}…": "กำลังโหลดแผ่นที่ {n}…",
+ "Girando a folha…": "กำลังหมุนแผ่นงาน…"
 }

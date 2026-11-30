@@ -296,7 +296,6 @@
  "A pasta não existe:": "La carpeta no existe:",
  "Continuar?": "¿Continuar?",
  "Isso substitui o desenho ORIGINAL:": "Esto reemplaza el plano ORIGINAL:",
- "{nome} já existe. Substituir?": "{nome} ya existe. ¿Reemplazarlo?",
  "Salvo:": "Guardado:",
  "Abrir arquivo": "Abrir archivo",
  "Abrir pasta": "Abrir carpeta",
@@ -341,5 +340,14 @@
  "Girar à direita": "Girar a la derecha",
  "Gira a folha 90° no sentido anti-horário (os balões giram junto)": "Gira la hoja 90° en sentido antihorario (los globos giran con ella)",
  "Gira a folha 90° no sentido horário (os balões giram junto)": "Gira la hoja 90° en sentido horario (los globos giran con ella)",
- "Girar a folha": "Girar la hoja"
+ "Girar a folha": "Girar la hoja",
+ "Substituir arquivo?": "¿Reemplazar el archivo?",
+ "Já existe um arquivo com esse nome:": "Ya existe un archivo con este nombre:",
+ "Deseja substituir?": "¿Desea reemplazarlo?",
+ "Substituir": "Reemplazar",
+ "Salvar com outro nome": "Guardar con otro nombre",
+ "Folha {i} de {n}": "Hoja {i} de {n}",
+ "Preparando a impressão…": "Preparando la impresión…",
+ "Carregando a folha {n}…": "Cargando la hoja {n}…",
+ "Girando a folha…": "Girando la hoja…"
 }

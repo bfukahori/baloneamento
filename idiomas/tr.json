@@ -296,7 +296,6 @@
  "A pasta não existe:": "Klasör mevcut değil:",
  "Continuar?": "Devam edilsin mi?",
  "Isso substitui o desenho ORIGINAL:": "Bu işlem ORİJİNAL çizimin üzerine yazar:",
- "{nome} já existe. Substituir?": "{nome} zaten var. Değiştirilsin mi?",
  "Salvo:": "Kaydedildi:",
  "Abrir arquivo": "Dosyayı aç",
  "Abrir pasta": "Klasörü aç",
@@ -341,5 +340,14 @@
  "Girar à direita": "Sağa döndür",
  "Gira a folha 90° no sentido anti-horário (os balões giram junto)": "Sayfayı saat yönünün tersine 90° döndürür (balonlar da birlikte döner)",
  "Gira a folha 90° no sentido horário (os balões giram junto)": "Sayfayı saat yönünde 90° döndürür (balonlar da birlikte döner)",
- "Girar a folha": "Sayfayı döndür"
+ "Girar a folha": "Sayfayı döndür",
+ "Substituir arquivo?": "Dosya değiştirilsin mi?",
+ "Já existe um arquivo com esse nome:": "Bu adda bir dosya zaten var:",
+ "Deseja substituir?": "Değiştirmek istiyor musunuz?",
+ "Substituir": "Değiştir",
+ "Salvar com outro nome": "Başka adla kaydet",
+ "Folha {i} de {n}": "Sayfa {i} / {n}",
+ "Preparando a impressão…": "Yazdırma hazırlanıyor…",
+ "Carregando a folha {n}…": "Sayfa {n} yükleniyor…",
+ "Girando a folha…": "Sayfa döndürülüyor…"
 }

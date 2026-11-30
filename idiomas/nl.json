@@ -296,7 +296,6 @@
  "A pasta não existe:": "De map bestaat niet:",
  "Continuar?": "Doorgaan?",
  "Isso substitui o desenho ORIGINAL:": "Dit vervangt de ORIGINELE tekening:",
- "{nome} já existe. Substituir?": "{nome} bestaat al. Vervangen?",
  "Salvo:": "Opgeslagen:",
  "Abrir arquivo": "Bestand openen",
  "Abrir pasta": "Map openen",
@@ -341,5 +340,14 @@
  "Girar à direita": "Rechtsom draaien",
  "Gira a folha 90° no sentido anti-horário (os balões giram junto)": "Draait het blad 90° linksom (de ballonnen draaien mee)",
  "Gira a folha 90° no sentido horário (os balões giram junto)": "Draait het blad 90° rechtsom (de ballonnen draaien mee)",
- "Girar a folha": "Blad draaien"
+ "Girar a folha": "Blad draaien",
+ "Substituir arquivo?": "Bestand vervangen?",
+ "Já existe um arquivo com esse nome:": "Er bestaat al een bestand met deze naam:",
+ "Deseja substituir?": "Wilt u het vervangen?",
+ "Substituir": "Vervangen",
+ "Salvar com outro nome": "Opslaan onder andere naam",
+ "Folha {i} de {n}": "Blad {i} van {n}",
+ "Preparando a impressão…": "Afdrukken voorbereiden…",
+ "Carregando a folha {n}…": "Blad {n} laden…",
+ "Girando a folha…": "Blad draaien…"
 }

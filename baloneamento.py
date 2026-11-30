@@ -393,6 +393,27 @@ class Desenho:
         return saida.tobytes()
 
 
+def renderizar(pag, escala, avisar=None):
+    """Imagem da folha, desenhada em faixas de até ~2 megapixels. O MuPDF segura o Python inteiro enquanto desenha;
+    entre uma faixa e outra a tela volta a responder e o aviso de "Aguarde" continua andando."""
+    m = pymupdf.Matrix(escala, escala)
+    total = (pag.rect * m).irect
+    img = QImage(total.width, total.height, QImage.Format_RGB888)
+    img.fill(Qt.white)
+    p = QPainter(img)
+    faixas = max(1, math.ceil(total.width * total.height / 2e6))
+    alt = pag.rect.height / faixas
+    for k in range(faixas):
+        y0 = pag.rect.y0 + k * alt
+        clip = pymupdf.Rect(pag.rect.x0, max(pag.rect.y0, y0 - 1 / escala), pag.rect.x1, min(pag.rect.y1, y0 + alt + 1 / escala))
+        pix = pag.get_pixmap(matrix=m, clip=clip, alpha=False)  # faixas se sobrepõem 1 px: sem fresta entre elas
+        p.drawImage(pix.x - total.x0, pix.y - total.y0, QImage(pix.samples, pix.width, pix.height, pix.stride, QImage.Format_RGB888))
+        if avisar:
+            avisar(k + 1, faixas)
+    p.end()
+    return img
+
+
 def girar_ponto(x, y, w, h, graus):
     """Onde fica o ponto (x, y) de uma folha w × h depois de girá-la 'graus' no sentido horário."""
     return {90: (h - y, x), 180: (w - x, h - y), 270: (y, w - x)}.get(graus % 360, (x, y))
@@ -1852,6 +1873,7 @@ class Aguarde(QDialog):
 
     def __init__(self, janela, texto):
         super().__init__(janela, Qt.FramelessWindowHint | Qt.Dialog)
+        self.j = janela
         self.setWindowModality(Qt.ApplicationModal)
         self.setAttribute(Qt.WA_TranslucentBackground)
         caixa = QFrame(self)
@@ -1868,6 +1890,9 @@ class Aguarde(QDialog):
         barra.setTextVisible(False)
         barra.setFixedWidth(360)
         v.addWidget(barra)
+        self.passo = QLabel("")  # "Folha 2 de 5"…
+        self.passo.setObjectName("rotulo")
+        v.addWidget(self.passo)
         self.tempo = QLabel("")
         self.tempo.setObjectName("rotulo")
         v.addWidget(self.tempo)
@@ -1878,6 +1903,8 @@ class Aguarde(QDialog):
 
     def atualizar(self):
         s = int(time.monotonic() - self.inicio)
+        self.passo.setText(self.j.passo.get("texto") or "")
+        self.passo.setVisible(bool(self.passo.text()))
         self.tempo.setText(tr("{s} s  ·  pode demorar em desenhos grandes", s=s) if s >= 2 else "")
 
 
@@ -2321,6 +2348,8 @@ class Janela(QMainWindow):
         self.hist, self.ih, self.ultima_marca, self.estilo_copiado = [], -1, None, None
         self._tab_ocupada = self._sincronizando = False
         self.compacto, self.larguras = False, {}
+        self.passo = {}  # o que o trabalho em segundo plano está fazendo agora ("Folha 2 de 5")
+        self.gravados = set()  # arquivos já gravados nesta sessão: o Ctrl+S regrava esses sem perguntar
         self.setWindowTitle(tr("Baloneamento"))
         self.setAcceptDrops(True)
         self.visor = Visor(self)
@@ -2998,9 +3027,17 @@ class Janela(QMainWindow):
             return sorted({d["pag"] for d in self.baloes}) or [self.pagina]
         return list(range(len(self.desenho.doc)))
 
-    def em_segundo_plano(self, texto, func, *args):
-        """Roda o trabalho demorado fora da tela (o Windows não marca 'Não respondendo'); devolve o resultado ou o erro."""
+    def em_segundo_plano(self, texto, func, *args, imediato=False):
+        """Roda o trabalho demorado fora da tela (o Windows não marca 'Não respondendo'); devolve o resultado ou o erro.
+        imediato=True mostra o aviso antes de começar (salvar, imprimir); senão, só se passar de 0,3 s."""
         resultado = {}
+        self.passo = {}
+        aviso = None
+        if imediato:
+            aviso = Aguarde(self, texto)
+            aviso.show()
+            aviso.repaint()
+            QApplication.processEvents()
 
         def trabalho():
             try:
@@ -3010,14 +3047,15 @@ class Janela(QMainWindow):
 
         fio = threading.Thread(target=trabalho, daemon=True)
         fio.start()
-        fio.join(0.3)  # coisa rápida nem mostra o aviso
+        fio.join(0.05 if aviso else 0.3)  # coisa rápida nem mostra o aviso
         if fio.is_alive():
-            aviso = Aguarde(self, texto)
+            aviso = aviso or Aguarde(self, texto)
             aviso.show()
             while fio.is_alive():
                 aviso.atualizar()
                 QApplication.processEvents(QEventLoop.AllEvents, 50)
                 fio.join(0.03)
+        if aviso:
             aviso.close()
         if "erro" in resultado:
             raise resultado["erro"]
@@ -3025,12 +3063,47 @@ class Janela(QMainWindow):
 
     def _gravar_com_aviso(self, o, titulo):
         try:
-            return self.em_segundo_plano(tr("Salvando {nome}…", nome=o["destino"].name), self._gravar, o)
+            return self.em_segundo_plano(tr("Salvando {nome}…", nome=o["destino"].name), self._gravar, o, imediato=True)
         except Exception as erro:
             QMessageBox.critical(self, titulo, tr("Não consegui salvar:") + f"\n{erro}\n\n" + tr("O arquivo está aberto em outro programa?"))
             return None
 
+    def _saidas(self, o):
+        """Arquivos que o salvar vai gravar (imagem e SVG saem um por folha quando são várias)."""
+        destino, paginas = o["destino"], o["paginas"]
+        if (FORMATOS[o["formato"]][3] == "imagem" or o["formato"] == "svg") and len(paginas) > 1:
+            return [destino.with_name(f"{destino.stem} - {tr('folha')} {i + 1}{destino.suffix}") for i in paginas]
+        return [destino]
+
+    def pode_gravar(self, o, sempre):
+        """Se o arquivo já existe, pergunta: substituir, salvar com outro nome (… (2)) ou cancelar.
+        sempre=False (Ctrl+S): não pergunta de novo por um arquivo que já foi gravado nesta sessão."""
+        existentes = [a for a in self._saidas(o) if a.exists() and (sempre or str(a) not in self.gravados)]
+        if not existentes:
+            return True
+        caixa = QMessageBox(self)
+        caixa.setIcon(QMessageBox.Warning)
+        caixa.setWindowTitle(tr("Substituir arquivo?"))
+        caixa.setText(tr("Já existe um arquivo com esse nome:") + "\n" + "\n".join(a.name for a in existentes[:3])
+                      + ("\n…" if len(existentes) > 3 else "") + "\n\n" + tr("Deseja substituir?"))
+        substituir = caixa.addButton(tr("Substituir"), QMessageBox.AcceptRole)
+        outro = caixa.addButton(tr("Salvar com outro nome"), QMessageBox.ActionRole)
+        caixa.addButton(tr("Cancelar"), QMessageBox.RejectRole)
+        caixa.setDefaultButton(outro)
+        caixa.exec()
+        if caixa.clickedButton() is substituir:
+            return True
+        if caixa.clickedButton() is outro:
+            base = o["destino"]
+            for k in range(2, 1000):
+                o["destino"] = base.with_name(f"{base.stem} ({k}){base.suffix}")
+                if not any(a.exists() for a in self._saidas(o)):
+                    return True
+            o["destino"] = base
+        return False
+
     def _salvo(self, o, arquivos):
+        self.gravados.update(str(a) for a in arquivos)
         self.saida = {k: (str(v) if k == "destino" else v) for k, v in o.items() if k != "paginas"}
         self.alterado = False
         self.salvar_projeto()
@@ -3046,6 +3119,8 @@ class Janela(QMainWindow):
         if not s or not disponivel(s["formato"])[0] or not Path(s["destino"]).parent.exists():
             return self.salvar_como(s["formato"] if s else self.op["formato_padrao"])
         o = dict(s, destino=Path(s["destino"]), paginas=self.paginas_por(s.get("folhas", "todas")))
+        if not self.pode_gravar(o, sempre=False):
+            return False
         arquivos = self._gravar_com_aviso(o, tr("Salvar"))
         if arquivos is None:
             return False
@@ -3068,9 +3143,8 @@ class Janela(QMainWindow):
             if QMessageBox.warning(self, tr("Salvar como"), tr("Isso substitui o desenho ORIGINAL:") + f"\n{o['destino']}\n\n" + tr("Continuar?"),
                                    QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
                 return False
-        elif o["destino"].exists() and (not self.saida or Path(self.saida["destino"]) != o["destino"]):
-            if QMessageBox.question(self, tr("Salvar como"), tr("{nome} já existe. Substituir?", nome=o["destino"].name)) != QMessageBox.Yes:
-                return False
+        elif not self.pode_gravar(o, sempre=True):
+            return False
         arquivos = self._gravar_com_aviso(o, tr("Salvar como"))
         if arquivos is None:
             return False
@@ -3118,11 +3192,11 @@ class Janela(QMainWindow):
             return saidas
         if tipo == "imagem":
             doc, saidas, dpi = self._baloneado(paginas), [], o["dpi"]
-            for pg, i in zip(doc, paginas):
+            for k, (pg, i) in enumerate(zip(doc, paginas), 1):
                 if pg.rect.width / 72 * dpi * pg.rect.height / 72 * dpi > 400e6:
                     raise RuntimeError(tr("A folha {n} em {dpi} dpi passa de 400 megapixels. Escolha uma resolução menor.", n=i + 1, dpi=dpi))
-                pix = pg.get_pixmap(dpi=dpi, alpha=False)
-                img = QImage(pix.samples, pix.width, pix.height, pix.stride, QImage.Format_RGB888)
+                img = renderizar(pg, dpi / 72, lambda a, b, k=k: self.passo.update(
+                    texto=tr("Folha {i} de {n}", i=k, n=len(paginas)) + f"  ·  {100 * a // b} %"))
                 img.setDotsPerMeterX(round(dpi / 0.0254))
                 img.setDotsPerMeterY(round(dpi / 0.0254))
                 qualidade = o["qualidade"] if f in ("jpg", "webp") else -1
@@ -3176,15 +3250,23 @@ class Janela(QMainWindow):
         if dlg.exec() != QDialog.Accepted:
             return
         paginas = list(range(pr.fromPage() - 1, pr.toPage())) if pr.printRange() == QPrinter.PrintRange.PageRange else list(range(n))
+        dpi = min(pr.resolution(), 300)
+
+        def preparar():
+            doc = self._baloneado(paginas)
+            imagens = []
+            for k, pg in enumerate(doc, 1):
+                self.passo["texto"] = tr("Folha {i} de {n}", i=k, n=len(paginas))
+                imagens.append(renderizar(pg, dpi / 72))
+            return imagens
+
+        imagens = self.em_segundo_plano(tr("Preparando a impressão…"), preparar, imediato=True)
         QApplication.setOverrideCursor(Qt.WaitCursor)
         try:
-            doc = self._baloneado(paginas)
             p = QPainter(pr)
-            for k, pg in enumerate(doc):
+            for k, img in enumerate(imagens):
                 if k:
                     pr.newPage()
-                pix = pg.get_pixmap(dpi=min(pr.resolution(), 300), alpha=False)
-                img = QImage(pix.samples, pix.width, pix.height, pix.stride, QImage.Format_RGB888).copy()
                 area = p.viewport()
                 tam = img.size().scaled(area.size(), Qt.KeepAspectRatio)
                 p.drawImage(QRectF(area.x() + (area.width() - tam.width()) / 2, area.y() + (area.height() - tam.height()) / 2,
@@ -3202,14 +3284,15 @@ class Janela(QMainWindow):
         self.pagina = i
         if i not in self.cache:
             QApplication.setOverrideCursor(Qt.WaitCursor)
-            pag = self.desenho.doc[i]
-            escala = min(6.0, PIXELS_MAX / max(pag.rect.width, pag.rect.height))
-            pix = pag.get_pixmap(matrix=pymupdf.Matrix(escala, escala), alpha=False)
-            img = QImage(pix.samples, pix.width, pix.height, pix.stride, QImage.Format_RGB888).copy()
+            try:
+                pag = self.desenho.doc[i]
+                escala = min(6.0, PIXELS_MAX / max(pag.rect.width, pag.rect.height))
+                img = self.em_segundo_plano(tr("Carregando a folha {n}…", n=i + 1), renderizar, pag, escala)
+            finally:
+                QApplication.restoreOverrideCursor()
             if len(self.cache) >= 2:
                 self.cache.pop(next(iter(self.cache)))
             self.cache[i] = (QPixmap.fromImage(img), escala)
-            QApplication.restoreOverrideCursor()
         pix, escala = self.cache[i]
         self.visor.mostrar(pix, escala, self.desenho.doc[i].rect.width, self.desenho.doc[i].rect.height)
         self.folhas.blockSignals(True)
@@ -3232,7 +3315,7 @@ class Janela(QMainWindow):
                     d["px"], d["py"] = girar_ponto(d["px"], d["py"], r.width, r.height, graus)
         rot = dict(self.desenho.rot)
         rot[p] = rot.get(p, 0) + graus
-        self.desenho.aplicar_rotacao(rot)
+        self.em_segundo_plano(tr("Girando a folha…"), self.desenho.aplicar_rotacao, rot)
         self.cache.pop(p, None)
         self.pagina = -1
         self.ir_para(p)

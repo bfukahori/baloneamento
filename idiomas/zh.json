@@ -296,7 +296,6 @@
  "A pasta não existe:": "文件夹不存在：",
  "Continuar?": "是否继续？",
  "Isso substitui o desenho ORIGINAL:": "这将覆盖原始图纸：",
- "{nome} já existe. Substituir?": "{nome} 已存在。是否替换？",
  "Salvo:": "已保存：",
  "Abrir arquivo": "打开文件",
  "Abrir pasta": "打开文件夹",
@@ -341,5 +340,14 @@
  "Girar à direita": "向右旋转",
  "Gira a folha 90° no sentido anti-horário (os balões giram junto)": "将图纸页逆时针旋转 90°（气泡随之旋转）",
  "Gira a folha 90° no sentido horário (os balões giram junto)": "将图纸页顺时针旋转 90°（气泡随之旋转）",
- "Girar a folha": "旋转图纸页"
+ "Girar a folha": "旋转图纸页",
+ "Substituir arquivo?": "替换文件？",
+ "Já existe um arquivo com esse nome:": "已存在同名文件：",
+ "Deseja substituir?": "是否替换？",
+ "Substituir": "替换",
+ "Salvar com outro nome": "另存为其他名称",
+ "Folha {i} de {n}": "第 {i} 页，共 {n} 页",
+ "Preparando a impressão…": "正在准备打印…",
+ "Carregando a folha {n}…": "正在加载第 {n} 页…",
+ "Girando a folha…": "正在旋转图纸页…"
 }

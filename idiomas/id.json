@@ -296,7 +296,6 @@
  "A pasta não existe:": "Folder tidak ada:",
  "Continuar?": "Lanjutkan?",
  "Isso substitui o desenho ORIGINAL:": "Ini akan menimpa gambar ASLI:",
- "{nome} já existe. Substituir?": "{nome} sudah ada. Timpa?",
  "Salvo:": "Disimpan:",
  "Abrir arquivo": "Buka file",
  "Abrir pasta": "Buka folder",
@@ -341,5 +340,14 @@
  "Girar à direita": "Putar ke kanan",
  "Gira a folha 90° no sentido anti-horário (os balões giram junto)": "Memutar lembar 90° berlawanan arah jarum jam (balon ikut berputar)",
  "Gira a folha 90° no sentido horário (os balões giram junto)": "Memutar lembar 90° searah jarum jam (balon ikut berputar)",
- "Girar a folha": "Putar lembar"
+ "Girar a folha": "Putar lembar",
+ "Substituir arquivo?": "Ganti file?",
+ "Já existe um arquivo com esse nome:": "Sudah ada file dengan nama ini:",
+ "Deseja substituir?": "Apakah Anda ingin menggantinya?",
+ "Substituir": "Ganti",
+ "Salvar com outro nome": "Simpan dengan nama lain",
+ "Folha {i} de {n}": "Lembar {i} dari {n}",
+ "Preparando a impressão…": "Menyiapkan pencetakan…",
+ "Carregando a folha {n}…": "Memuat lembar {n}…",
+ "Girando a folha…": "Memutar lembar…"
 }

@@ -296,7 +296,6 @@
  "A pasta não existe:": "Ο φάκελος δεν υπάρχει:",
  "Continuar?": "Συνέχεια;",
  "Isso substitui o desenho ORIGINAL:": "Αυτό αντικαθιστά το ΑΡΧΙΚΟ σχέδιο:",
- "{nome} já existe. Substituir?": "Το {nome} υπάρχει ήδη. Αντικατάσταση;",
  "Salvo:": "Αποθηκεύτηκε:",
  "Abrir arquivo": "Άνοιγμα αρχείου",
  "Abrir pasta": "Άνοιγμα φακέλου",
@@ -341,5 +340,14 @@
  "Girar à direita": "Περιστροφή δεξιά",
  "Gira a folha 90° no sentido anti-horário (os balões giram junto)": "Περιστρέφει το φύλλο 90° αριστερόστροφα (τα μπαλόνια περιστρέφονται μαζί)",
  "Gira a folha 90° no sentido horário (os balões giram junto)": "Περιστρέφει το φύλλο 90° δεξιόστροφα (τα μπαλόνια περιστρέφονται μαζί)",
- "Girar a folha": "Περιστροφή φύλλου"
+ "Girar a folha": "Περιστροφή φύλλου",
+ "Substituir arquivo?": "Αντικατάσταση αρχείου;",
+ "Já existe um arquivo com esse nome:": "Υπάρχει ήδη αρχείο με αυτό το όνομα:",
+ "Deseja substituir?": "Θέλετε να το αντικαταστήσετε;",
+ "Substituir": "Αντικατάσταση",
+ "Salvar com outro nome": "Αποθήκευση με άλλο όνομα",
+ "Folha {i} de {n}": "Φύλλο {i} από {n}",
+ "Preparando a impressão…": "Προετοιμασία εκτύπωσης…",
+ "Carregando a folha {n}…": "Φόρτωση φύλλου {n}…",
+ "Girando a folha…": "Περιστροφή φύλλου…"
 }

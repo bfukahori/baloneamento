@@ -296,7 +296,6 @@
  "A pasta não existe:": "Priečinok neexistuje:",
  "Continuar?": "Pokračovať?",
  "Isso substitui o desenho ORIGINAL:": "Tým sa nahradí PÔVODNÝ výkres:",
- "{nome} já existe. Substituir?": "{nome} už existuje. Nahradiť?",
  "Salvo:": "Uložené:",
  "Abrir arquivo": "Otvoriť súbor",
  "Abrir pasta": "Otvoriť priečinok",
@@ -341,5 +340,14 @@
  "Girar à direita": "Otočiť doprava",
  "Gira a folha 90° no sentido anti-horário (os balões giram junto)": "Otočí list o 90° proti smeru hodinových ručičiek (balóniky sa otočia s ním)",
  "Gira a folha 90° no sentido horário (os balões giram junto)": "Otočí list o 90° v smere hodinových ručičiek (balóniky sa otočia s ním)",
- "Girar a folha": "Otočiť list"
+ "Girar a folha": "Otočiť list",
+ "Substituir arquivo?": "Nahradiť súbor?",
+ "Já existe um arquivo com esse nome:": "Súbor s týmto názvom už existuje:",
+ "Deseja substituir?": "Chcete ho nahradiť?",
+ "Substituir": "Nahradiť",
+ "Salvar com outro nome": "Uložiť pod iným názvom",
+ "Folha {i} de {n}": "List {i} z {n}",
+ "Preparando a impressão…": "Príprava tlače…",
+ "Carregando a folha {n}…": "Načítava sa list {n}…",
+ "Girando a folha…": "Otáčanie listu…"
 }

@@ -296,7 +296,6 @@
  "A pasta não existe:": "フォルダーが存在しません:",
  "Continuar?": "続行しますか?",
  "Isso substitui o desenho ORIGINAL:": "元の図面が置き換えられます:",
- "{nome} já existe. Substituir?": "{nome} は既に存在します。置き換えますか?",
  "Salvo:": "保存しました:",
  "Abrir arquivo": "ファイルを開く",
  "Abrir pasta": "フォルダーを開く",
@@ -341,5 +340,14 @@
  "Girar à direita": "右に回転",
  "Gira a folha 90° no sentido anti-horário (os balões giram junto)": "シートを反時計回りに 90° 回転します（バルーンも一緒に回転）",
  "Gira a folha 90° no sentido horário (os balões giram junto)": "シートを時計回りに 90° 回転します（バルーンも一緒に回転）",
- "Girar a folha": "シートを回転"
+ "Girar a folha": "シートを回転",
+ "Substituir arquivo?": "ファイルを置き換えますか？",
+ "Já existe um arquivo com esse nome:": "同じ名前のファイルが既にあります：",
+ "Deseja substituir?": "置き換えますか？",
+ "Substituir": "置き換え",
+ "Salvar com outro nome": "別の名前で保存",
+ "Folha {i} de {n}": "シート {i}/{n}",
+ "Preparando a impressão…": "印刷の準備中…",
+ "Carregando a folha {n}…": "シート {n} を読み込み中…",
+ "Girando a folha…": "シートを回転中…"
 }

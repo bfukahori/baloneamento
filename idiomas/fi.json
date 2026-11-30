@@ -296,7 +296,6 @@
  "A pasta não existe:": "Kansiota ei ole olemassa:",
  "Continuar?": "Jatketaanko?",
  "Isso substitui o desenho ORIGINAL:": "Tämä korvaa ALKUPERÄISEN piirustuksen:",
- "{nome} já existe. Substituir?": "Tiedosto {nome} on jo olemassa. Korvataanko?",
  "Salvo:": "Tallennettu:",
  "Abrir arquivo": "Avaa tiedosto",
  "Abrir pasta": "Avaa kansio",
@@ -341,5 +340,14 @@
  "Girar à direita": "Kierrä oikealle",
  "Gira a folha 90° no sentido anti-horário (os balões giram junto)": "Kiertää arkkia 90° vastapäivään (pallot kiertyvät mukana)",
  "Gira a folha 90° no sentido horário (os balões giram junto)": "Kiertää arkkia 90° myötäpäivään (pallot kiertyvät mukana)",
- "Girar a folha": "Kierrä arkkia"
+ "Girar a folha": "Kierrä arkkia",
+ "Substituir arquivo?": "Korvataanko tiedosto?",
+ "Já existe um arquivo com esse nome:": "Tämännimininen tiedosto on jo olemassa:",
+ "Deseja substituir?": "Haluatko korvata sen?",
+ "Substituir": "Korvaa",
+ "Salvar com outro nome": "Tallenna toisella nimellä",
+ "Folha {i} de {n}": "Arkki {i}/{n}",
+ "Preparando a impressão…": "Valmistellaan tulostusta…",
+ "Carregando a folha {n}…": "Ladataan arkkia {n}…",
+ "Girando a folha…": "Kierretään arkkia…"
 }

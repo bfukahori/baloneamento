@@ -296,7 +296,6 @@
  "A pasta não existe:": "The folder does not exist:",
  "Continuar?": "Continue?",
  "Isso substitui o desenho ORIGINAL:": "This replaces the ORIGINAL drawing:",
- "{nome} já existe. Substituir?": "{nome} already exists. Replace it?",
  "Salvo:": "Saved:",
  "Abrir arquivo": "Open file",
  "Abrir pasta": "Open folder",
@@ -341,5 +340,14 @@
  "Girar à direita": "Rotate right",
  "Gira a folha 90° no sentido anti-horário (os balões giram junto)": "Rotates the sheet 90° counterclockwise (balloons rotate with it)",
  "Gira a folha 90° no sentido horário (os balões giram junto)": "Rotates the sheet 90° clockwise (balloons rotate with it)",
- "Girar a folha": "Rotate the sheet"
+ "Girar a folha": "Rotate the sheet",
+ "Substituir arquivo?": "Replace file?",
+ "Já existe um arquivo com esse nome:": "A file with this name already exists:",
+ "Deseja substituir?": "Do you want to replace it?",
+ "Substituir": "Replace",
+ "Salvar com outro nome": "Save with another name",
+ "Folha {i} de {n}": "Sheet {i} of {n}",
+ "Preparando a impressão…": "Preparing to print…",
+ "Carregando a folha {n}…": "Loading sheet {n}…",
+ "Girando a folha…": "Rotating the sheet…"
 }

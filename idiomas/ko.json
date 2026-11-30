@@ -296,7 +296,6 @@
  "A pasta não existe:": "폴더가 없습니다:",
  "Continuar?": "계속하시겠습니까?",
  "Isso substitui o desenho ORIGINAL:": "원본 도면을 덮어씁니다:",
- "{nome} já existe. Substituir?": "{nome}이(가) 이미 있습니다. 바꾸시겠습니까?",
  "Salvo:": "저장됨:",
  "Abrir arquivo": "파일 열기",
  "Abrir pasta": "폴더 열기",
@@ -341,5 +340,14 @@
  "Girar à direita": "오른쪽으로 회전",
  "Gira a folha 90° no sentido anti-horário (os balões giram junto)": "시트를 시계 반대 방향으로 90° 회전합니다(벌룬도 함께 회전)",
  "Gira a folha 90° no sentido horário (os balões giram junto)": "시트를 시계 방향으로 90° 회전합니다(벌룬도 함께 회전)",
- "Girar a folha": "시트 회전"
+ "Girar a folha": "시트 회전",
+ "Substituir arquivo?": "파일을 바꾸시겠습니까?",
+ "Já existe um arquivo com esse nome:": "같은 이름의 파일이 이미 있습니다:",
+ "Deseja substituir?": "바꾸시겠습니까?",
+ "Substituir": "바꾸기",
+ "Salvar com outro nome": "다른 이름으로 저장",
+ "Folha {i} de {n}": "시트 {i}/{n}",
+ "Preparando a impressão…": "인쇄 준비 중…",
+ "Carregando a folha {n}…": "시트 {n} 불러오는 중…",
+ "Girando a folha…": "시트 회전 중…"
 }

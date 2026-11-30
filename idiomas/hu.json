@@ -296,7 +296,6 @@
  "A pasta não existe:": "A mappa nem létezik:",
  "Continuar?": "Folytatja?",
  "Isso substitui o desenho ORIGINAL:": "Ez felülírja az EREDETI rajzot:",
- "{nome} já existe. Substituir?": "{nome} már létezik. Felülírja?",
  "Salvo:": "Mentve:",
  "Abrir arquivo": "Fájl megnyitása",
  "Abrir pasta": "Mappa megnyitása",
@@ -341,5 +340,14 @@
  "Girar à direita": "Forgatás jobbra",
  "Gira a folha 90° no sentido anti-horário (os balões giram junto)": "90°-kal elforgatja a lapot az óramutatóval ellentétesen (a ballonok vele forognak)",
  "Gira a folha 90° no sentido horário (os balões giram junto)": "90°-kal elforgatja a lapot az óramutató járásával megegyezően (a ballonok vele forognak)",
- "Girar a folha": "Lap forgatása"
+ "Girar a folha": "Lap forgatása",
+ "Substituir arquivo?": "Lecseréli a fájlt?",
+ "Já existe um arquivo com esse nome:": "Már létezik ilyen nevű fájl:",
+ "Deseja substituir?": "Lecseréli?",
+ "Substituir": "Csere",
+ "Salvar com outro nome": "Mentés más néven",
+ "Folha {i} de {n}": "{i}. lap / {n}",
+ "Preparando a impressão…": "Nyomtatás előkészítése…",
+ "Carregando a folha {n}…": "{n}. lap betöltése…",
+ "Girando a folha…": "Lap forgatása…"
 }

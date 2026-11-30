@@ -296,7 +296,6 @@
  "A pasta não existe:": "Thư mục không tồn tại:",
  "Continuar?": "Tiếp tục?",
  "Isso substitui o desenho ORIGINAL:": "Thao tác này sẽ ghi đè bản vẽ GỐC:",
- "{nome} já existe. Substituir?": "{nome} đã tồn tại. Thay thế?",
  "Salvo:": "Đã lưu:",
  "Abrir arquivo": "Mở tệp",
  "Abrir pasta": "Mở thư mục",
@@ -341,5 +340,14 @@
  "Girar à direita": "Xoay phải",
  "Gira a folha 90° no sentido anti-horário (os balões giram junto)": "Xoay tờ 90° ngược chiều kim đồng hồ (bóng xoay theo)",
  "Gira a folha 90° no sentido horário (os balões giram junto)": "Xoay tờ 90° theo chiều kim đồng hồ (bóng xoay theo)",
- "Girar a folha": "Xoay tờ"
+ "Girar a folha": "Xoay tờ",
+ "Substituir arquivo?": "Thay thế tệp?",
+ "Já existe um arquivo com esse nome:": "Đã có tệp trùng tên:",
+ "Deseja substituir?": "Bạn có muốn thay thế không?",
+ "Substituir": "Thay thế",
+ "Salvar com outro nome": "Lưu với tên khác",
+ "Folha {i} de {n}": "Tờ {i}/{n}",
+ "Preparando a impressão…": "Đang chuẩn bị in…",
+ "Carregando a folha {n}…": "Đang tải tờ {n}…",
+ "Girando a folha…": "Đang xoay tờ…"
 }
