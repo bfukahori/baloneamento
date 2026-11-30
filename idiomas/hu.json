@@ -336,5 +336,10 @@
  "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "„Megnyitás a Ballonozás programmal” a PDF, DWG és DXF fájlok jobb gombos menüjében",
  "Balonear com o Baloneamento": "Megnyitás a Ballonozás programmal",
  "Abrir o Baloneamento agora": "A Ballonozás indítása most",
- "Baloneamento": "Ballonozás"
+ "Baloneamento": "Ballonozás",
+ "Girar à esquerda": "Forgatás balra",
+ "Girar à direita": "Forgatás jobbra",
+ "Gira a folha 90° no sentido anti-horário (os balões giram junto)": "90°-kal elforgatja a lapot az óramutatóval ellentétesen (a ballonok vele forognak)",
+ "Gira a folha 90° no sentido horário (os balões giram junto)": "90°-kal elforgatja a lapot az óramutató járásával megegyezően (a ballonok vele forognak)",
+ "Girar a folha": "Lap forgatása"
 }

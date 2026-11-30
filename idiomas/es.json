@@ -336,5 +336,10 @@
  "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "Añadir \"Abrir con Globeado\" al menú del botón derecho de PDF, DWG y DXF",
  "Balonear com o Baloneamento": "Abrir con Globeado",
  "Abrir o Baloneamento agora": "Abrir Globeado ahora",
- "Baloneamento": "Globeado"
+ "Baloneamento": "Globeado",
+ "Girar à esquerda": "Girar a la izquierda",
+ "Girar à direita": "Girar a la derecha",
+ "Gira a folha 90° no sentido anti-horário (os balões giram junto)": "Gira la hoja 90° en sentido antihorario (los globos giran con ella)",
+ "Gira a folha 90° no sentido horário (os balões giram junto)": "Gira la hoja 90° en sentido horario (los globos giran con ella)",
+ "Girar a folha": "Girar la hoja"
 }

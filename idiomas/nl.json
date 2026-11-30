@@ -336,5 +336,10 @@
  "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "\"Openen met Ballonneren\" toevoegen aan het rechtermuisknopmenu van PDF, DWG en DXF",
  "Balonear com o Baloneamento": "Openen met Ballonneren",
  "Abrir o Baloneamento agora": "Ballonneren nu openen",
- "Baloneamento": "Ballonneren"
+ "Baloneamento": "Ballonneren",
+ "Girar à esquerda": "Linksom draaien",
+ "Girar à direita": "Rechtsom draaien",
+ "Gira a folha 90° no sentido anti-horário (os balões giram junto)": "Draait het blad 90° linksom (de ballonnen draaien mee)",
+ "Gira a folha 90° no sentido horário (os balões giram junto)": "Draait het blad 90° rechtsom (de ballonnen draaien mee)",
+ "Girar a folha": "Blad draaien"
 }

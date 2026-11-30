@@ -336,5 +336,10 @@
  "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "„Mit Ballonierung öffnen“ zum Kontextmenü von PDF, DWG und DXF hinzufügen",
  "Balonear com o Baloneamento": "Mit Ballonierung öffnen",
  "Abrir o Baloneamento agora": "Ballonierung jetzt starten",
- "Baloneamento": "Ballonierung"
+ "Baloneamento": "Ballonierung",
+ "Girar à esquerda": "Links drehen",
+ "Girar à direita": "Rechts drehen",
+ "Gira a folha 90° no sentido anti-horário (os balões giram junto)": "Dreht das Blatt um 90° gegen den Uhrzeigersinn (die Ballons drehen mit)",
+ "Gira a folha 90° no sentido horário (os balões giram junto)": "Dreht das Blatt um 90° im Uhrzeigersinn (die Ballons drehen mit)",
+ "Girar a folha": "Blatt drehen"
 }

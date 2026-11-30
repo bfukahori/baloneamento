@@ -336,5 +336,10 @@
  "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "Lisää \"Avaa Pallotus-ohjelmassa\" PDF-, DWG- ja DXF-tiedostojen hiiren oikean painikkeen valikkoon",
  "Balonear com o Baloneamento": "Avaa Pallotus-ohjelmassa",
  "Abrir o Baloneamento agora": "Avaa Pallotus nyt",
- "Baloneamento": "Pallotus"
+ "Baloneamento": "Pallotus",
+ "Girar à esquerda": "Kierrä vasemmalle",
+ "Girar à direita": "Kierrä oikealle",
+ "Gira a folha 90° no sentido anti-horário (os balões giram junto)": "Kiertää arkkia 90° vastapäivään (pallot kiertyvät mukana)",
+ "Gira a folha 90° no sentido horário (os balões giram junto)": "Kiertää arkkia 90° myötäpäivään (pallot kiertyvät mukana)",
+ "Girar a folha": "Kierrä arkkia"
 }

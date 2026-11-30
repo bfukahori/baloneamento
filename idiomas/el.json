@@ -336,5 +336,10 @@
  "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "Προσθήκη «Άνοιγμα με Αρίθμηση με μπαλόνια» στο μενού δεξιού κλικ για PDF, DWG και DXF",
  "Balonear com o Baloneamento": "Άνοιγμα με «Αρίθμηση με μπαλόνια»",
  "Abrir o Baloneamento agora": "Εκκίνηση του «Αρίθμηση με μπαλόνια» τώρα",
- "Baloneamento": "Αρίθμηση με μπαλόνια"
+ "Baloneamento": "Αρίθμηση με μπαλόνια",
+ "Girar à esquerda": "Περιστροφή αριστερά",
+ "Girar à direita": "Περιστροφή δεξιά",
+ "Gira a folha 90° no sentido anti-horário (os balões giram junto)": "Περιστρέφει το φύλλο 90° αριστερόστροφα (τα μπαλόνια περιστρέφονται μαζί)",
+ "Gira a folha 90° no sentido horário (os balões giram junto)": "Περιστρέφει το φύλλο 90° δεξιόστροφα (τα μπαλόνια περιστρέφονται μαζί)",
+ "Girar a folha": "Περιστροφή φύλλου"
 }

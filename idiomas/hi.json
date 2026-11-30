@@ -336,5 +336,10 @@
  "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "PDF, DWG और DXF के दायाँ-क्लिक मेनू में \"बैलूनिंग में खोलें\" जोड़ें",
  "Balonear com o Baloneamento": "बैलूनिंग में खोलें",
  "Abrir o Baloneamento agora": "बैलूनिंग अभी खोलें",
- "Baloneamento": "बैलूनिंग"
+ "Baloneamento": "बैलूनिंग",
+ "Girar à esquerda": "बाएँ घुमाएँ",
+ "Girar à direita": "दाएँ घुमाएँ",
+ "Gira a folha 90° no sentido anti-horário (os balões giram junto)": "शीट को 90° वामावर्त घुमाता है (बैलून भी साथ घूमते हैं)",
+ "Gira a folha 90° no sentido horário (os balões giram junto)": "शीट को 90° दक्षिणावर्त घुमाता है (बैलून भी साथ घूमते हैं)",
+ "Girar a folha": "शीट घुमाएँ"
 }

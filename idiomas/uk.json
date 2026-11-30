@@ -336,5 +336,10 @@
  "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "Додати «Відкрити в Нумерація виносок» до контекстного меню PDF, DWG і DXF",
  "Balonear com o Baloneamento": "Відкрити в «Нумерація виносок»",
  "Abrir o Baloneamento agora": "Запустити «Нумерація виносок» зараз",
- "Baloneamento": "Нумерація виносок"
+ "Baloneamento": "Нумерація виносок",
+ "Girar à esquerda": "Повернути ліворуч",
+ "Girar à direita": "Повернути праворуч",
+ "Gira a folha 90° no sentido anti-horário (os balões giram junto)": "Повертає аркуш на 90° проти годинникової стрілки (виноски повертаються разом із ним)",
+ "Gira a folha 90° no sentido horário (os balões giram junto)": "Повертає аркуш на 90° за годинниковою стрілкою (виноски повертаються разом із ним)",
+ "Girar a folha": "Повернути аркуш"
 }

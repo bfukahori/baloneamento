@@ -336,5 +336,10 @@
  "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "Thêm \"Mở bằng Đánh số bóng\" vào menu chuột phải của PDF, DWG và DXF",
  "Balonear com o Baloneamento": "Mở bằng Đánh số bóng",
  "Abrir o Baloneamento agora": "Mở Đánh số bóng ngay",
- "Baloneamento": "Đánh số bóng"
+ "Baloneamento": "Đánh số bóng",
+ "Girar à esquerda": "Xoay trái",
+ "Girar à direita": "Xoay phải",
+ "Gira a folha 90° no sentido anti-horário (os balões giram junto)": "Xoay tờ 90° ngược chiều kim đồng hồ (bóng xoay theo)",
+ "Gira a folha 90° no sentido horário (os balões giram junto)": "Xoay tờ 90° theo chiều kim đồng hồ (bóng xoay theo)",
+ "Girar a folha": "Xoay tờ"
 }

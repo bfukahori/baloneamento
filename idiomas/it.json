@@ -336,5 +336,10 @@
  "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "Aggiungi \"Apri con Ballonatura\" al menu del tasto destro di PDF, DWG e DXF",
  "Balonear com o Baloneamento": "Apri con Ballonatura",
  "Abrir o Baloneamento agora": "Apri Ballonatura ora",
- "Baloneamento": "Ballonatura"
+ "Baloneamento": "Ballonatura",
+ "Girar à esquerda": "Ruota a sinistra",
+ "Girar à direita": "Ruota a destra",
+ "Gira a folha 90° no sentido anti-horário (os balões giram junto)": "Ruota il foglio di 90° in senso antiorario (i balloon ruotano insieme)",
+ "Gira a folha 90° no sentido horário (os balões giram junto)": "Ruota il foglio di 90° in senso orario (i balloon ruotano insieme)",
+ "Girar a folha": "Ruota il foglio"
 }

@@ -336,5 +336,10 @@
  "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "Dodaj „Otwórz w programie Balonowanie” do menu prawego przycisku dla PDF, DWG i DXF",
  "Balonear com o Baloneamento": "Otwórz w programie Balonowanie",
  "Abrir o Baloneamento agora": "Uruchom Balonowanie teraz",
- "Baloneamento": "Balonowanie"
+ "Baloneamento": "Balonowanie",
+ "Girar à esquerda": "Obróć w lewo",
+ "Girar à direita": "Obróć w prawo",
+ "Gira a folha 90° no sentido anti-horário (os balões giram junto)": "Obraca arkusz o 90° przeciwnie do ruchu wskazówek zegara (balony obracają się razem z nim)",
+ "Gira a folha 90° no sentido horário (os balões giram junto)": "Obraca arkusz o 90° zgodnie z ruchem wskazówek zegara (balony obracają się razem z nim)",
+ "Girar a folha": "Obróć arkusz"
 }

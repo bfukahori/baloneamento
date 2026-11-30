@@ -336,5 +336,10 @@
  "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "PDF、DWG、DXF の右クリック メニューに「バルーニングで開く」を追加",
  "Balonear com o Baloneamento": "バルーニングで開く",
  "Abrir o Baloneamento agora": "今すぐバルーニングを開く",
- "Baloneamento": "バルーニング"
+ "Baloneamento": "バルーニング",
+ "Girar à esquerda": "左に回転",
+ "Girar à direita": "右に回転",
+ "Gira a folha 90° no sentido anti-horário (os balões giram junto)": "シートを反時計回りに 90° 回転します（バルーンも一緒に回転）",
+ "Gira a folha 90° no sentido horário (os balões giram junto)": "シートを時計回りに 90° 回転します（バルーンも一緒に回転）",
+ "Girar a folha": "シートを回転"
 }

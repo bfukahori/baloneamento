@@ -336,5 +336,10 @@
  "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "Pridať „Otvoriť v programe Balónikovanie“ do ponuky pravého tlačidla pre PDF, DWG a DXF",
  "Balonear com o Baloneamento": "Otvoriť v programe Balónikovanie",
  "Abrir o Baloneamento agora": "Spustiť Balónikovanie teraz",
- "Baloneamento": "Balónikovanie"
+ "Baloneamento": "Balónikovanie",
+ "Girar à esquerda": "Otočiť doľava",
+ "Girar à direita": "Otočiť doprava",
+ "Gira a folha 90° no sentido anti-horário (os balões giram junto)": "Otočí list o 90° proti smeru hodinových ručičiek (balóniky sa otočia s ním)",
+ "Gira a folha 90° no sentido horário (os balões giram junto)": "Otočí list o 90° v smere hodinových ručičiek (balóniky sa otočia s ním)",
+ "Girar a folha": "Otočiť list"
 }

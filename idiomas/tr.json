@@ -336,5 +336,10 @@
  "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "PDF, DWG ve DXF sağ tık menüsüne \"Balonlama ile aç\" ekle",
  "Balonear com o Baloneamento": "Balonlama ile aç",
  "Abrir o Baloneamento agora": "Balonlama'yı şimdi aç",
- "Baloneamento": "Balonlama"
+ "Baloneamento": "Balonlama",
+ "Girar à esquerda": "Sola döndür",
+ "Girar à direita": "Sağa döndür",
+ "Gira a folha 90° no sentido anti-horário (os balões giram junto)": "Sayfayı saat yönünün tersine 90° döndürür (balonlar da birlikte döner)",
+ "Gira a folha 90° no sentido horário (os balões giram junto)": "Sayfayı saat yönünde 90° döndürür (balonlar da birlikte döner)",
+ "Girar a folha": "Sayfayı döndür"
 }

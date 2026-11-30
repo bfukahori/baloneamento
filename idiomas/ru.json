@@ -336,5 +336,10 @@
  "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "Добавить «Открыть в Нумерация выносок» в контекстное меню PDF, DWG и DXF",
  "Balonear com o Baloneamento": "Открыть в «Нумерация выносок»",
  "Abrir o Baloneamento agora": "Запустить «Нумерация выносок» сейчас",
- "Baloneamento": "Нумерация выносок"
+ "Baloneamento": "Нумерация выносок",
+ "Girar à esquerda": "Повернуть влево",
+ "Girar à direita": "Повернуть вправо",
+ "Gira a folha 90° no sentido anti-horário (os balões giram junto)": "Поворачивает лист на 90° против часовой стрелки (выноски поворачиваются вместе с ним)",
+ "Gira a folha 90° no sentido horário (os balões giram junto)": "Поворачивает лист на 90° по часовой стрелке (выноски поворачиваются вместе с ним)",
+ "Girar a folha": "Повернуть лист"
 }

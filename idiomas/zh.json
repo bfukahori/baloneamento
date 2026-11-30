@@ -336,5 +336,10 @@
  "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "在 PDF、DWG 和 DXF 的右键菜单中添加“用气泡标注打开”",
  "Balonear com o Baloneamento": "用气泡标注打开",
  "Abrir o Baloneamento agora": "立即打开气泡标注",
- "Baloneamento": "气泡标注"
+ "Baloneamento": "气泡标注",
+ "Girar à esquerda": "向左旋转",
+ "Girar à direita": "向右旋转",
+ "Gira a folha 90° no sentido anti-horário (os balões giram junto)": "将图纸页逆时针旋转 90°（气泡随之旋转）",
+ "Gira a folha 90° no sentido horário (os balões giram junto)": "将图纸页顺时针旋转 90°（气泡随之旋转）",
+ "Girar a folha": "旋转图纸页"
 }

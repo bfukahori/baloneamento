@@ -308,8 +308,26 @@ class Desenho:
         for pag in doc:
             if pag.rotation:
                 pag.remove_rotation()
-        self.pdf = doc.tobytes(encryption=pymupdf.PDF_ENCRYPT_NONE)
+        self.pdf = self.base = doc.tobytes(encryption=pymupdf.PDF_ENCRYPT_NONE)
         self.doc = pymupdf.open("pdf", self.pdf)
+        self.rot = {}  # folha → graus no sentido horário (90, 180, 270)
+        self.tamanho_base = [(p.rect.width, p.rect.height) for p in self.doc]
+
+    def aplicar_rotacao(self, rot):
+        """Gira as folhas a partir do desenho original; o resto do programa já recebe a folha girada (texto e traços)."""
+        self.rot = {int(p): g % 360 for p, g in rot.items() if g % 360}
+        doc = pymupdf.open("pdf", self.base)
+        for p, g in self.rot.items():
+            doc[p].set_rotation(g)
+            doc[p].remove_rotation()
+        self.pdf = doc.tobytes()
+        self.doc = pymupdf.open("pdf", self.pdf)
+        self.linhas.clear()
+
+    def desgirar(self, pag, x, y):
+        """Ponto da folha girada → mesmo ponto na folha original (para pôr o balão no lugar certo do CAD)."""
+        w0, h0 = self.tamanho_base[pag]
+        return {90: (y, h0 - x), 180: (w0 - x, h0 - y), 270: (w0 - y, x)}.get(self.rot.get(pag, 0), (x, y))
 
     def fechar(self):
         shutil.rmtree(self.tmp, ignore_errors=True)
@@ -373,6 +391,11 @@ class Desenho:
             saida.insert_pdf(pymupdf.open("pdf", back.get_pdf_bytes(pagina, settings=ajuste)))
         self.cad = {"dxf": dxf, "folhas": info}
         return saida.tobytes()
+
+
+def girar_ponto(x, y, w, h, graus):
+    """Onde fica o ponto (x, y) de uma folha w × h depois de girá-la 'graus' no sentido horário."""
+    return {90: (h - y, x), 180: (w - x, h - y), 270: (y, w - x)}.get(graus % 360, (x, y))
 
 
 def disponivel(f):
@@ -897,7 +920,10 @@ def glifo(codigo, cor, px=64):
     f.setPixelSize(int(px * 0.72))
     p.setFont(f)
     p.setPen(QColor(cor))
-    p.drawText(pm.rect(), Qt.AlignCenter, chr(codigo))
+    if codigo < 0:  # código negativo = o mesmo ícone espelhado
+        p.translate(px, 0)
+        p.scale(-1, 1)
+    p.drawText(pm.rect(), Qt.AlignCenter, chr(abs(codigo)))
     p.end()
     return pm
 
@@ -2270,7 +2296,7 @@ ATALHOS = [
     ("Navegador (mapa da folha)", "segurar Ctrl · N deixa fixo"),
     ("Folha inteira / tamanho real", "F ou duplo clique na rodinha / Ctrl+1"), ("Arrastar o desenho", "botão do meio ou segurar Espaço"),
     ("Seta presa no mouse perto da borda", "a tela anda sozinha"),
-    ("Folha anterior / próxima", "PgUp / PgDn"), ("Selecionar tudo", "Ctrl+A"), ("Somar à seleção", "Ctrl+clique"),
+    ("Folha anterior / próxima", "PgUp / PgDn"), ("Girar a folha", "Ctrl+R / Ctrl+Shift+R"), ("Selecionar tudo", "Ctrl+A"), ("Somar à seleção", "Ctrl+clique"),
     ("Selecionar vários", "arrastar no vazio"), ("Mover o selecionado", "setas (Shift = 5 mm)"),
     ("Mudar número", "F2 ou duplo clique"), ("Refazer a seta", "R"), ("Excluir", "Delete"),
     ("Copiar / colar estilo", "Ctrl+Shift+C / Ctrl+Shift+V"), ("Tabela de cotas", "Ctrl+T"), ("Esconder a faixa", "Ctrl+F1"),
@@ -2372,6 +2398,10 @@ class Janela(QMainWindow):
         A("real", "100 %", 0xE71E, self.tamanho_real, "Ctrl+1", "Tamanho real da folha")
         A("anterior", "Anterior", 0xE76B, lambda: self.ir_para(self.pagina - 1), "PgUp", "Folha anterior")
         A("seguinte", "Próxima", 0xE76C, lambda: self.ir_para(self.pagina + 1), "PgDown", "Próxima folha")
+        A("girar_esq", "Girar à esquerda", -0xE8B4, lambda: self.girar(270), "Ctrl+Shift+R",
+          "Gira a folha 90° no sentido anti-horário (os balões giram junto)")
+        A("girar_dir", "Girar à direita", 0xE8B4, lambda: self.girar(90), "Ctrl+R",
+          "Gira a folha 90° no sentido horário (os balões giram junto)")
         A("lista", "Lista de balões", 0xE8FD, lambda v: self.doca.setVisible(v), dica="Mostra ou esconde a lista", checavel=True)
         A("navegador", "Navegador", 0xE80A, lambda v: self.visor.nav.fixar(v), "N",
           "Mapa da folha para ir rápido a qualquer ponto. Também aparece enquanto você segura o Ctrl", True)
@@ -2578,6 +2608,8 @@ class Janela(QMainWindow):
         g2.add(botao(a["anterior"]))
         g2.add(campo("Folha", self.folhas, 40))
         g2.add(botao(a["seguinte"]))
+        g2.add(botao(a["girar_esq"]))
+        g2.add(botao(a["girar_dir"]))
         g3 = Grupo("Painéis")
         g3.add(botao(a["navegador"]))
         g3.add(botao(a["lista"]))
@@ -2811,7 +2843,8 @@ class Janela(QMainWindow):
     def habilitar(self):
         tem = self.desenho is not None
         n = len(self.selecionados())
-        for nome in ("salvar", "salvar_como", "imprimir", "fechar", "tudo", "mais", "menos", "ajustar", "real", "renumerar", "espaco"):
+        for nome in ("salvar", "salvar_como", "imprimir", "fechar", "tudo", "mais", "menos", "ajustar", "real", "renumerar", "espaco",
+                     "girar_esq", "girar_dir"):
             self.a[nome].setEnabled(tem)
         for nome, f in (("pdf", "pdf"), ("jpg", "jpg"), ("png", "png"), ("dwg", "dwg"), ("dxf", "dxf"), ("excel", "xlsx")):
             pode, motivo = disponivel(f)
@@ -2872,6 +2905,9 @@ class Janela(QMainWindow):
             self.estilo.update(estilo_completo(dados.get("estilo", {})))
             proximo = dados.get("proximo", 1)
             self.saida = dados.get("saida")  # arquivo do último Salvar
+            rot = {int(p): g for p, g in dados.get("rotacao", {}).items() if int(p) < len(self.desenho.doc)}
+            if rot:  # os balões foram gravados na folha já girada
+                self.desenho.aplicar_rotacao(rot)
         self.hist, self.ih, self.ultima_marca = [], -1, None
         self._guardar()
         self.spin.setValue(proximo)
@@ -2950,7 +2986,7 @@ class Janela(QMainWindow):
             return
         PROJETOS.mkdir(exist_ok=True)
         dados = {"origem": str(self.desenho.caminho), "estilo": self.estilo, "proximo": self.spin.value(), "saida": self.saida,
-                 "baloes": self.baloes}
+                 "rotacao": {str(p): g for p, g in self.desenho.rot.items()}, "baloes": self.baloes}
         self.projeto().write_text(json.dumps(dados, ensure_ascii=False, indent=1), encoding="utf-8")
 
     def dragEnterEvent(self, e):
@@ -3109,7 +3145,8 @@ class Janela(QMainWindow):
             doc, _ = recover.readfile(str(self.desenho.cad["dxf"]))
             folhas = self.desenho.cad["folhas"]
             onde = {i: (doc.layouts.get(folhas[i]["layout"]),
-                        (lambda x, y, m=folhas[i]["inversa"]: tuple(m.transform((x, y, 0)))[:2]), folhas[i]["k"])
+                        (lambda x, y, m=folhas[i]["inversa"], i=i: tuple(m.transform((*self.desenho.desgirar(i, x, y), 0)))[:2]),
+                        folhas[i]["k"])
                     for i in paginas}
         else:
             doc, mapas = pdf_para_dxf(self.desenho.doc, paginas, destino.parent, destino.stem)
@@ -3188,6 +3225,25 @@ class Janela(QMainWindow):
         self.habilitar()
         self.avisar()
 
+    def girar(self, graus):
+        """Gira a folha atual (90 = horário); os balões dela giram junto e continuam em pé."""
+        if not self.desenho:
+            return
+        self.visor.cancelar()
+        p, r = self.pagina, self.desenho.doc[self.pagina].rect
+        for d in self.baloes:
+            if d["pag"] == p:
+                d["x"], d["y"] = girar_ponto(d["x"], d["y"], r.width, r.height, graus)
+                if d.get("px") is not None:
+                    d["px"], d["py"] = girar_ponto(d["px"], d["py"], r.width, r.height, graus)
+        rot = dict(self.desenho.rot)
+        rot[p] = rot.get(p, 0) + graus
+        self.desenho.aplicar_rotacao(rot)
+        self.cache.pop(p, None)
+        self.pagina = -1
+        self.ir_para(p)
+        self.mudou()
+
     def tamanho_real(self):
         self.visor.zoom(self.visor.logicalDpiX() / 72 / self.visor.transform().m11())
 
@@ -3251,7 +3307,7 @@ class Janela(QMainWindow):
         self.avisar()
 
     def _guardar(self, marca=None):
-        foto = json.dumps({"b": self.baloes, "e": self.estilo})
+        foto = json.dumps({"b": self.baloes, "e": self.estilo, "r": self.desenho.rot if self.desenho else {}})
         if marca and marca == self.ultima_marca and self.ih == len(self.hist) - 1 and self.ih > 0:
             self.hist[self.ih] = foto  # vários passos do mesmo ajuste = um só Desfazer
         else:
@@ -3269,6 +3325,11 @@ class Janela(QMainWindow):
         self.ih += passo
         self.ultima_marca = None
         foto = json.loads(self.hist[self.ih])
+        rot = {int(p): g for p, g in foto.get("r", {}).items()}
+        if self.desenho and rot != self.desenho.rot:  # o passo desfeito girou a folha
+            self.desenho.aplicar_rotacao(rot)
+            self.cache, self.pagina = {}, -1
+            self.ir_para(max(0, min(self.folhas.currentIndex(), len(self.desenho.doc) - 1)))
         self.baloes = foto["b"]
         self.estilo.clear()
         self.estilo.update(foto["e"])

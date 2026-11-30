@@ -336,5 +336,10 @@
  "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "PDF, DWG, DXF의 오른쪽 클릭 메뉴에 \"벌루닝으로 열기\" 추가",
  "Balonear com o Baloneamento": "벌루닝으로 열기",
  "Abrir o Baloneamento agora": "지금 벌루닝 열기",
- "Baloneamento": "벌루닝"
+ "Baloneamento": "벌루닝",
+ "Girar à esquerda": "왼쪽으로 회전",
+ "Girar à direita": "오른쪽으로 회전",
+ "Gira a folha 90° no sentido anti-horário (os balões giram junto)": "시트를 시계 반대 방향으로 90° 회전합니다(벌룬도 함께 회전)",
+ "Gira a folha 90° no sentido horário (os balões giram junto)": "시트를 시계 방향으로 90° 회전합니다(벌룬도 함께 회전)",
+ "Girar a folha": "시트 회전"
 }

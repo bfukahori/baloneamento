@@ -336,5 +336,10 @@
  "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "Tambahkan \"Buka dengan Penomoran Balon\" ke menu klik kanan PDF, DWG, dan DXF",
  "Balonear com o Baloneamento": "Buka dengan Penomoran Balon",
  "Abrir o Baloneamento agora": "Buka Penomoran Balon sekarang",
- "Baloneamento": "Penomoran Balon"
+ "Baloneamento": "Penomoran Balon",
+ "Girar à esquerda": "Putar ke kiri",
+ "Girar à direita": "Putar ke kanan",
+ "Gira a folha 90° no sentido anti-horário (os balões giram junto)": "Memutar lembar 90° berlawanan arah jarum jam (balon ikut berputar)",
+ "Gira a folha 90° no sentido horário (os balões giram junto)": "Memutar lembar 90° searah jarum jam (balon ikut berputar)",
+ "Girar a folha": "Putar lembar"
 }

@@ -336,5 +336,10 @@
  "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "เพิ่ม \"เปิดด้วยการทำบอลลูน\" ในเมนูคลิกขวาของ PDF, DWG และ DXF",
  "Balonear com o Baloneamento": "เปิดด้วยการทำบอลลูน",
  "Abrir o Baloneamento agora": "เปิดการทำบอลลูนตอนนี้",
- "Baloneamento": "การทำบอลลูน"
+ "Baloneamento": "การทำบอลลูน",
+ "Girar à esquerda": "หมุนซ้าย",
+ "Girar à direita": "หมุนขวา",
+ "Gira a folha 90° no sentido anti-horário (os balões giram junto)": "หมุนแผ่นงาน 90° ทวนเข็มนาฬิกา (บอลลูนหมุนตามไปด้วย)",
+ "Gira a folha 90° no sentido horário (os balões giram junto)": "หมุนแผ่นงาน 90° ตามเข็มนาฬิกา (บอลลูนหมุนตามไปด้วย)",
+ "Girar a folha": "หมุนแผ่นงาน"
 }

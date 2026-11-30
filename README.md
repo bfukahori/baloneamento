@@ -38,6 +38,7 @@ Fazer isso à mão no PDF ou no CAD é lento e fácil de errar. **O Baloneamento
 - **Salva em 10 formatos**: PDF (vetorial), JPEG, PNG, TIFF, WebP, BMP, SVG, DXF, DWG\* e Excel — escolhendo a resolução e a qualidade.
 - **Balões do seu jeito**: forma (círculo, hexágono, losango, quadrado), tamanho, cores, tipo de ponta, comprimento e largura da seta, linha contínua/tracejada — para todos, só os selecionados ou só os próximos, com **prévia em imagem** de cada opção.
 - **Editar é simples**: clique no balão para selecionar, arraste para mover, duplo clique muda o número, Ctrl+Z desfaz. Renumerar e inserir número no meio da sequência.
+- **Girar a folha** de 90 em 90° (desenho escaneado de lado): os balões giram junto e os arquivos saem girados.
 - **Navegação rápida**: zoom no ponto do mouse; segurando **Ctrl** aparece um mapa da folha para ir direto a qualquer canto.
 - **Nunca perde o trabalho**: o projeto é salvo sozinho; reabrir o desenho continua de onde parou.
 - **26 idiomas**: português, inglês, espanhol, alemão, francês, italiano, chinês, japonês, coreano e mais — escolha em Configurações.
@@ -72,6 +73,7 @@ Requisitos: Windows 10 ou 11, 64 bits.
 | Cancelar o balão em andamento | Esc ou botão direito |
 | Zoom / folha inteira | roda do mouse · F ou duplo clique na rodinha |
 | Mapa da folha | segure **Ctrl** |
+| Girar a folha 90° | Ctrl+R / Ctrl+Shift+R |
 | Salvar / Salvar como | Ctrl+S / Ctrl+Shift+S |
 
 Quer testar? Use o desenho fictício [`exemplo/placa-exemplo.pdf`](exemplo/placa-exemplo.pdf).

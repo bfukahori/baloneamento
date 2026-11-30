@@ -336,5 +336,10 @@
  "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "Adaugă „Deschide cu Balonare” în meniul clic dreapta pentru PDF, DWG și DXF",
  "Balonear com o Baloneamento": "Deschide cu Balonare",
  "Abrir o Baloneamento agora": "Deschide Balonare acum",
- "Baloneamento": "Balonare"
+ "Baloneamento": "Balonare",
+ "Girar à esquerda": "Rotire la stânga",
+ "Girar à direita": "Rotire la dreapta",
+ "Gira a folha 90° no sentido anti-horário (os balões giram junto)": "Rotește foaia cu 90° în sens antiorar (baloanele se rotesc odată cu ea)",
+ "Gira a folha 90° no sentido horário (os balões giram junto)": "Rotește foaia cu 90° în sens orar (baloanele se rotesc odată cu ea)",
+ "Girar a folha": "Rotirea foii"
 }

@@ -336,5 +336,10 @@
  "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF": "إضافة «فتح باستخدام ترقيم البالونات» إلى قائمة الزر الأيمن لملفات PDF و DWG و DXF",
  "Balonear com o Baloneamento": "فتح باستخدام ترقيم البالونات",
  "Abrir o Baloneamento agora": "فتح ترقيم البالونات الآن",
- "Baloneamento": "ترقيم البالونات"
+ "Baloneamento": "ترقيم البالونات",
+ "Girar à esquerda": "تدوير لليسار",
+ "Girar à direita": "تدوير لليمين",
+ "Gira a folha 90° no sentido anti-horário (os balões giram junto)": "يدير الورقة 90° عكس اتجاه عقارب الساعة (تدور البالونات معها)",
+ "Gira a folha 90° no sentido horário (os balões giram junto)": "يدير الورقة 90° باتجاه عقارب الساعة (تدور البالونات معها)",
+ "Girar a folha": "تدوير الورقة"
 }
