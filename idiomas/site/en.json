@@ -1,5 +1,5 @@
 {
- "Baloneamento — balões de inspeção em desenhos técnicos": "Ballooning — inspection balloons on technical drawings",
+ "Mapeamento — balões de inspeção em desenhos técnicos": "Ballooning — inspection balloons on technical drawings",
  "Programa gratuito para numerar as cotas de desenhos técnicos (PDF, DWG, DXF) com balões de inspeção e sair com a lista de características pronta para medir.": "Free program to number the dimensions on technical drawings (PDF, DWG, DXF) with inspection balloons and get the characteristics list ready to measure.",
  "Cada cota, um número. Programa gratuito de baloneamento para Windows.": "Every dimension, a number. Free ballooning software for Windows.",
  "Balões de inspeção": "Inspection balloons",
@@ -37,7 +37,7 @@
  "Código": "Code",
  "Código aberto no GitHub. Sugestões são bem-vindas.": "Open source on GitHub. Suggestions are welcome.",
  "Grátis.<br>Sempre.": "Free.<br>Always.",
- "Se o Baloneamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "If Ballooning saves you time, any amount helps maintain and improve the program. You can also report a bug or suggest an idea in <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.",
+ "Se o Mapeamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "If Ballooning saves you time, any amount helps maintain and improve the program. You can also report a bug or suggest an idea in <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.",
  "Numere, meça e entregue.": "Number, measure, deliver.",
  "Feito por Bruno Fukahori": "Made by Bruno Fukahori",
  "Componentes de terceiros": "Third-party components",
@@ -55,5 +55,5 @@
  "Gostou? Ajude com qualquer valor pelo GitHub Sponsors.": "Like it? Support it with any amount through GitHub Sponsors.",
  "Apoiar no GitHub Sponsors": "Sponsor on GitHub",
  "Cartão de crédito, de qualquer país. Uma vez só ou todo mês.": "Credit card, from any country. One time or monthly.",
- "Baloneamento": "Ballooning"
+ "Mapeamento": "Ballooning"
 }

@@ -1,5 +1,5 @@
 {
- "Baloneamento — balões de inspeção em desenhos técnicos": "气泡标注 — 技术图纸检验气泡标注",
+ "Mapeamento — balões de inspeção em desenhos técnicos": "气泡标注 — 技术图纸检验气泡标注",
  "Programa gratuito para numerar as cotas de desenhos técnicos (PDF, DWG, DXF) com balões de inspeção e sair com a lista de características pronta para medir.": "免费程序，用检验气泡为技术图纸（PDF、DWG、DXF）的尺寸编号，并直接生成可用于测量的特性清单。",
  "Cada cota, um número. Programa gratuito de baloneamento para Windows.": "每个尺寸，一个编号。免费的 Windows 气泡标注程序。",
  "Balões de inspeção": "检验气泡",
@@ -37,7 +37,7 @@
  "Código": "代码",
  "Código aberto no GitHub. Sugestões são bem-vindas.": "在 GitHub 上开源。欢迎提出建议。",
  "Grátis.<br>Sempre.": "免费。<br>永远。",
- "Se o Baloneamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "如果 气泡标注 为您节省了时间，任何金额都有助于维护和改进程序。也欢迎在 <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a> 中报告错误或提出想法。",
+ "Se o Mapeamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "如果 气泡标注 为您节省了时间，任何金额都有助于维护和改进程序。也欢迎在 <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a> 中报告错误或提出想法。",
  "Numere, meça e entregue.": "编号、测量、交付。",
  "Feito por Bruno Fukahori": "作者：Bruno Fukahori",
  "Componentes de terceiros": "第三方组件",
@@ -55,5 +55,5 @@
  "Gostou? Ajude com qualquer valor pelo GitHub Sponsors.": "喜欢吗？欢迎通过 GitHub Sponsors 任意金额支持。",
  "Apoiar no GitHub Sponsors": "在 GitHub 上赞助",
  "Cartão de crédito, de qualquer país. Uma vez só ou todo mês.": "信用卡，任何国家均可。一次性或每月。",
- "Baloneamento": "气泡标注"
+ "Mapeamento": "气泡标注"
 }

@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/img/logo.png" width="140" alt="Logo do Baloneamento">
+  <img src="docs/img/logo.png" width="140" alt="Logo do Mapeamento">
 </p>
 
-<h1 align="center">Baloneamento</h1>
+<h1 align="center">Mapeamento</h1>
 
 <p align="center">
   <b>Numere as cotas de desenhos técnicos com balões em poucos cliques.</b><br>
@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/img/balonear-escuro.png" alt="Baloneamento: balões numerados apontando as cotas de um desenho" width="900">
+  <img src="docs/img/balonear-escuro.png" alt="Mapeamento: balões numerados apontando as cotas de um desenho" width="900">
 </p>
 
 ---
@@ -26,7 +26,7 @@
 
 Na inspeção de qualidade (relatório dimensional, PPAP, FAI, primeira peça), cada característica do desenho — cota, tolerância, nota, rugosidade — recebe um **balão numerado**. O número liga o desenho à lista de medições: "balão 5 = Ø20 H7, medido 20,01, OK".
 
-Fazer isso à mão no PDF ou no CAD é lento e fácil de errar. **O Baloneamento faz isso em dois cliques por cota.**
+Fazer isso à mão no PDF ou no CAD é lento e fácil de errar. **O Mapeamento faz isso em dois cliques por cota.**
 
 ## O que o programa faz
 
@@ -38,6 +38,7 @@ Fazer isso à mão no PDF ou no CAD é lento e fácil de errar. **O Baloneamento
 - **Salva em 10 formatos**: PDF (vetorial), JPEG, PNG, TIFF, WebP, BMP, SVG, DXF, DWG\* e Excel — escolhendo a resolução e a qualidade.
 - **Balões do seu jeito**: forma (círculo, hexágono, losango, quadrado), tamanho, cores, tipo de ponta, comprimento e largura da seta, linha contínua/tracejada — para todos, só os selecionados ou só os próximos, com **prévia em imagem** de cada opção.
 - **Editar é simples**: clique no balão para selecionar, arraste para mover, duplo clique muda o número, Ctrl+Z desfaz. Renumerar e inserir número no meio da sequência.
+- **Baloneamento por zona**: botão direito e arraste no vazio cria a zona 1, 2, 3…; os balões dentro dela ficam 1.1, 1.2, 1.3… A zona sai também nos arquivos.
 - **Girar a folha** de 90 em 90° (desenho escaneado de lado): os balões giram junto e os arquivos saem girados.
 - **Navegação rápida**: zoom no ponto do mouse; segurando **Ctrl** aparece um mapa da folha para ir direto a qualquer canto.
 - **Nunca perde o trabalho**: o projeto é salvo sozinho; reabrir o desenho continua de onde parou.
@@ -74,13 +75,14 @@ Requisitos: Windows 10 ou 11, 64 bits.
 | Zoom / folha inteira | roda do mouse · F ou duplo clique na rodinha |
 | Mapa da folha | segure **Ctrl** |
 | Girar a folha 90° | Ctrl+R / Ctrl+Shift+R |
+| Criar uma zona (1.1, 1.2…) | botão direito e arraste no vazio · botão direito na zona: mudar o número ou excluir |
 | Salvar / Salvar como | Ctrl+S / Ctrl+Shift+S |
 
 Quer testar? Use o desenho fictício [`exemplo/placa-exemplo.pdf`](exemplo/placa-exemplo.pdf).
 
 ## Contribua
 
-O Baloneamento é **gratuito para sempre**. Se ele economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa:
+O Mapeamento é **gratuito para sempre**. Se ele economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa:
 
 **PIX (chave aleatória):**
 

@@ -1,5 +1,5 @@
 {
- "Baloneamento — balões de inspeção em desenhos técnicos": "バルーニング — 技術図面の検査バルーン",
+ "Mapeamento — balões de inspeção em desenhos técnicos": "バルーニング — 技術図面の検査バルーン",
  "Programa gratuito para numerar as cotas de desenhos técnicos (PDF, DWG, DXF) com balões de inspeção e sair com a lista de características pronta para medir.": "技術図面（PDF、DWG、DXF）の寸法に検査バルーンで番号を付け、すぐに測定できる特性リストを出力する無料プログラム。",
  "Cada cota, um número. Programa gratuito de baloneamento para Windows.": "寸法ごとに 1 つの番号。Windows 用の無料バルーニング プログラム。",
  "Balões de inspeção": "検査バルーン",
@@ -37,7 +37,7 @@
  "Código": "コード",
  "Código aberto no GitHub. Sugestões são bem-vindas.": "GitHub でオープンソース公開中。ご提案を歓迎します。",
  "Grátis.<br>Sempre.": "無料。<br>いつまでも。",
- "Se o Baloneamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "バルーニング で時間を節約できたなら、金額を問わずご支援いただくことでプログラムの維持と改善に役立ちます。エラーの報告やアイデアの提案も <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a> でお寄せください。",
+ "Se o Mapeamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "バルーニング で時間を節約できたなら、金額を問わずご支援いただくことでプログラムの維持と改善に役立ちます。エラーの報告やアイデアの提案も <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a> でお寄せください。",
  "Numere, meça e entregue.": "番号を付け、測定し、納品する。",
  "Feito por Bruno Fukahori": "制作: Bruno Fukahori",
  "Componentes de terceiros": "サードパーティ コンポーネント",
@@ -55,5 +55,5 @@
  "Gostou? Ajude com qualquer valor pelo GitHub Sponsors.": "気に入りましたか？GitHub Sponsors から任意の金額でご支援いただけます。",
  "Apoiar no GitHub Sponsors": "GitHub でスポンサーになる",
  "Cartão de crédito, de qualquer país. Uma vez só ou todo mês.": "クレジットカード、どの国からでも。1回または毎月。",
- "Baloneamento": "バルーニング"
+ "Mapeamento": "バルーニング"
 }

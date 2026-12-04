@@ -1,5 +1,5 @@
 {
- "Baloneamento — balões de inspeção em desenhos técnicos": "Balonlama — teknik resimlerde muayene balonları",
+ "Mapeamento — balões de inspeção em desenhos técnicos": "Balonlama — teknik resimlerde muayene balonları",
  "Programa gratuito para numerar as cotas de desenhos técnicos (PDF, DWG, DXF) com balões de inspeção e sair com a lista de características pronta para medir.": "Teknik resimlerdeki (PDF, DWG, DXF) ölçüleri muayene balonlarıyla numaralandıran ve ölçüme hazır karakteristik listesini çıkaran ücretsiz program.",
  "Cada cota, um número. Programa gratuito de baloneamento para Windows.": "Her ölçüye bir numara. Windows için ücretsiz balonlama programı.",
  "Balões de inspeção": "Muayene balonları",
@@ -37,7 +37,7 @@
  "Código": "Kaynak kod",
  "Código aberto no GitHub. Sugestões são bem-vindas.": "GitHub'da açık kaynak. Önerilere açığız.",
  "Grátis.<br>Sempre.": "Ücretsiz.<br>Her zaman.",
- "Se o Baloneamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "Balonlama size zaman kazandırıyorsa, her miktar programın sürdürülmesine ve geliştirilmesine yardımcı olur. Bir hatayı bildirmek veya fikir önermek için <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a> bölümünü de kullanabilirsiniz.",
+ "Se o Mapeamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "Balonlama size zaman kazandırıyorsa, her miktar programın sürdürülmesine ve geliştirilmesine yardımcı olur. Bir hatayı bildirmek veya fikir önermek için <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a> bölümünü de kullanabilirsiniz.",
  "Numere, meça e entregue.": "Numaralandırın, ölçün, teslim edin.",
  "Feito por Bruno Fukahori": "Geliştiren: Bruno Fukahori",
  "Componentes de terceiros": "Üçüncü taraf bileşenleri",
@@ -55,5 +55,5 @@
  "Gostou? Ajude com qualquer valor pelo GitHub Sponsors.": "Beğendiniz mi? GitHub Sponsors üzerinden dilediğiniz tutarla destek olun.",
  "Apoiar no GitHub Sponsors": "GitHub'da destekle",
  "Cartão de crédito, de qualquer país. Uma vez só ou todo mês.": "Kredi kartı, her ülkeden. Tek seferlik veya aylık.",
- "Baloneamento": "Balonlama"
+ "Mapeamento": "Balonlama"
 }

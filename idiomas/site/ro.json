@@ -1,5 +1,5 @@
 {
- "Baloneamento — balões de inspeção em desenhos técnicos": "Balonare — baloane de inspecție pe desene tehnice",
+ "Mapeamento — balões de inspeção em desenhos técnicos": "Balonare — baloane de inspecție pe desene tehnice",
  "Programa gratuito para numerar as cotas de desenhos técnicos (PDF, DWG, DXF) com balões de inspeção e sair com a lista de características pronta para medir.": "Program gratuit pentru numerotarea cotelor de pe desenele tehnice (PDF, DWG, DXF) cu baloane de inspecție, cu lista de caracteristici gata de măsurat.",
  "Cada cota, um número. Programa gratuito de baloneamento para Windows.": "Fiecare cotă, un număr. Program gratuit de balonare pentru Windows.",
  "Balões de inspeção": "Baloane de inspecție",
@@ -37,7 +37,7 @@
  "Código": "Cod",
  "Código aberto no GitHub. Sugestões são bem-vindas.": "Cod sursă deschis pe GitHub. Sugestiile sunt binevenite.",
  "Grátis.<br>Sempre.": "Gratuit.<br>Mereu.",
- "Se o Baloneamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "Dacă Balonare vă economisește timp, orice sumă ajută la întreținerea și îmbunătățirea programului. Puteți, de asemenea, să semnalați o eroare sau să propuneți o idee în <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.",
+ "Se o Mapeamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "Dacă Balonare vă economisește timp, orice sumă ajută la întreținerea și îmbunătățirea programului. Puteți, de asemenea, să semnalați o eroare sau să propuneți o idee în <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.",
  "Numere, meça e entregue.": "Numerotați, măsurați și livrați.",
  "Feito por Bruno Fukahori": "Realizat de Bruno Fukahori",
  "Componentes de terceiros": "Componente terțe",
@@ -55,5 +55,5 @@
  "Gostou? Ajude com qualquer valor pelo GitHub Sponsors.": "Vă place? Susțineți-l cu orice sumă prin GitHub Sponsors.",
  "Apoiar no GitHub Sponsors": "Susține pe GitHub",
  "Cartão de crédito, de qualquer país. Uma vez só ou todo mês.": "Card de credit, din orice țară. O singură dată sau lunar.",
- "Baloneamento": "Balonare"
+ "Mapeamento": "Balonare"
 }

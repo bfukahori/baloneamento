@@ -1,5 +1,5 @@
 {
- "Baloneamento — balões de inspeção em desenhos técnicos": "Balónikovanie — kontrolné balóniky na technických výkresoch",
+ "Mapeamento — balões de inspeção em desenhos técnicos": "Balónikovanie — kontrolné balóniky na technických výkresoch",
  "Programa gratuito para numerar as cotas de desenhos técnicos (PDF, DWG, DXF) com balões de inspeção e sair com a lista de características pronta para medir.": "Bezplatný program na číslovanie kót na technických výkresoch (PDF, DWG, DXF) kontrolnými balónikmi, ktorého výstupom je zoznam znakov pripravený na meranie.",
  "Cada cota, um número. Programa gratuito de baloneamento para Windows.": "Každá kóta, jedno číslo. Bezplatný program na balónikovanie výkresov pre Windows.",
  "Balões de inspeção": "Kontrolné balóniky",
@@ -37,7 +37,7 @@
  "Código": "Kód",
  "Código aberto no GitHub. Sugestões são bem-vindas.": "Otvorený kód na GitHube. Návrhy sú vítané.",
  "Grátis.<br>Sempre.": "Zadarmo.<br>Navždy.",
- "Se o Baloneamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "Ak vám Balónikovanie šetrí čas, akákoľvek suma pomôže program udržiavať a zlepšovať. Môžete tiež nahlásiť chybu alebo navrhnúť nápad v <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.",
+ "Se o Mapeamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "Ak vám Balónikovanie šetrí čas, akákoľvek suma pomôže program udržiavať a zlepšovať. Môžete tiež nahlásiť chybu alebo navrhnúť nápad v <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.",
  "Numere, meça e entregue.": "Očíslujte, zmerajte a odovzdajte.",
  "Feito por Bruno Fukahori": "Vytvoril Bruno Fukahori",
  "Componentes de terceiros": "Komponenty tretích strán",
@@ -55,5 +55,5 @@
  "Gostou? Ajude com qualquer valor pelo GitHub Sponsors.": "Páči sa vám? Podporte ho ľubovoľnou sumou cez GitHub Sponsors.",
  "Apoiar no GitHub Sponsors": "Podporiť na GitHube",
  "Cartão de crédito, de qualquer país. Uma vez só ou todo mês.": "Platobná karta, z akejkoľvek krajiny. Jednorazovo alebo mesačne.",
- "Baloneamento": "Balónikovanie"
+ "Mapeamento": "Balónikovanie"
 }

@@ -1,5 +1,5 @@
 {
- "Baloneamento — balões de inspeção em desenhos técnicos": "Αρίθμηση με μπαλόνια — μπαλόνια επιθεώρησης σε τεχνικά σχέδια",
+ "Mapeamento — balões de inspeção em desenhos técnicos": "Αρίθμηση με μπαλόνια — μπαλόνια επιθεώρησης σε τεχνικά σχέδια",
  "Programa gratuito para numerar as cotas de desenhos técnicos (PDF, DWG, DXF) com balões de inspeção e sair com a lista de características pronta para medir.": "Δωρεάν πρόγραμμα για την αρίθμηση των διαστάσεων τεχνικών σχεδίων (PDF, DWG, DXF) με μπαλόνια επιθεώρησης, με έτοιμη λίστα χαρακτηριστικών για μέτρηση.",
  "Cada cota, um número. Programa gratuito de baloneamento para Windows.": "Κάθε διάσταση, ένας αριθμός. Δωρεάν πρόγραμμα αρίθμησης με μπαλόνια για Windows.",
  "Balões de inspeção": "Μπαλόνια επιθεώρησης",
@@ -37,7 +37,7 @@
  "Código": "Κώδικας",
  "Código aberto no GitHub. Sugestões são bem-vindas.": "Ανοιχτός κώδικας στο GitHub. Οι προτάσεις είναι ευπρόσδεκτες.",
  "Grátis.<br>Sempre.": "Δωρεάν.<br>Πάντα.",
- "Se o Baloneamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "Αν το «Αρίθμηση με μπαλόνια» σάς εξοικονομεί χρόνο, κάθε ποσό βοηθά στη συντήρηση και τη βελτίωση του προγράμματος. Μπορείτε επίσης να αναφέρετε ένα σφάλμα ή να προτείνετε μια ιδέα στα <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.",
+ "Se o Mapeamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "Αν το «Αρίθμηση με μπαλόνια» σάς εξοικονομεί χρόνο, κάθε ποσό βοηθά στη συντήρηση και τη βελτίωση του προγράμματος. Μπορείτε επίσης να αναφέρετε ένα σφάλμα ή να προτείνετε μια ιδέα στα <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.",
  "Numere, meça e entregue.": "Αριθμήστε, μετρήστε, παραδώστε.",
  "Feito por Bruno Fukahori": "Δημιουργία: Bruno Fukahori",
  "Componentes de terceiros": "Στοιχεία τρίτων",
@@ -55,5 +55,5 @@
  "Gostou? Ajude com qualquer valor pelo GitHub Sponsors.": "Σας αρέσει; Στηρίξτε το με όποιο ποσό θέλετε μέσω του GitHub Sponsors.",
  "Apoiar no GitHub Sponsors": "Υποστήριξη στο GitHub",
  "Cartão de crédito, de qualquer país. Uma vez só ou todo mês.": "Πιστωτική κάρτα, από οποιαδήποτε χώρα. Μία φορά ή κάθε μήνα.",
- "Baloneamento": "Αρίθμηση με μπαλόνια"
+ "Mapeamento": "Αρίθμηση με μπαλόνια"
 }

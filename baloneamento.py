@@ -1,4 +1,4 @@
-r"""Baloneamento de desenhos técnicos: abre PDF, DWG, DXF ou imagem e numera as cotas com balões.
+r"""Mapeamento: baloneamento de desenhos técnicos — abre PDF, DWG, DXF ou imagem e numera as cotas com balões.
 
 1º clique: põe o balão com o próximo número. A seta fica presa na ponta do mouse.
 2º clique: fixa a ponta da seta na cota. O número seguinte já fica pronto.
@@ -414,6 +414,29 @@ def renderizar(pag, escala, avisar=None):
     return img
 
 
+def rotulo(d):
+    """Número escrito no balão: 3, ou 1.2 quando o balão é o 2º da zona 1."""
+    return f"{d['zona']}.{d['n']}" if d.get("zona") else str(d["n"])
+
+
+def ordem_balao(d):
+    """Ordem da lista, da tabela e do Excel: primeiro os balões sem zona, depois zona por zona."""
+    return (d.get("zona") or 0, d["n"], d["pag"])
+
+
+COR_ZONA = "#0a6cff"
+
+
+def nome_zona(n):
+    """Etiqueta da zona; no PDF a fonte padrão só tem letras latinas, então fora delas vira "Z 1"."""
+    t = tr("Zona {n}", n=n)
+    try:
+        t.encode("cp1252")
+        return t
+    except UnicodeEncodeError:
+        return f"Z {n}"
+
+
 def girar_ponto(x, y, w, h, graus):
     """Onde fica o ponto (x, y) de uma folha w × h depois de girá-la 'graus' no sentido horário."""
     return {90: (h - y, x), 180: (w - x, h - y), 270: (y, w - x)}.get(graus % 360, (x, y))
@@ -581,7 +604,7 @@ def geometria(d, est):
     """Medidas em pontos do PDF: centro, contorno, número, linha de chamada e ponta (a ponta fica exatamente em px, py)."""
     cx, cy, r = d["x"], d["y"], est["diametro"] * MM / 2
     pts = contorno(est["forma"], cx, cy, r)
-    texto, fs = str(d["n"]), est["numero"] * MM
+    texto, fs = rotulo(d), est["numero"] * MM
     larg = pymupdf.get_text_length(texto, "hebo", fs)
     cabe = r * {"Losango": 1.1, "Hexágono": 1.4}.get(est["forma"], 1.5)
     if larg > cabe:
@@ -622,6 +645,20 @@ def rgb(cor):
 
 def rgb255(cor):
     return tuple(int(cor[i:i + 2], 16) for i in (1, 3, 5))
+
+
+def desenhar_zona_pdf(pag, z):
+    """Retângulo tracejado da zona com a etiqueta "Zona 1" no canto de cima."""
+    x0, y0, x1, y1 = z["rect"]
+    cor, fs = rgb(COR_ZONA), 9
+    sh = pag.new_shape()
+    sh.draw_rect(pymupdf.Rect(x0, y0, x1, y1))
+    sh.finish(color=cor, width=0.7, dashes="[4 2] 0")
+    texto = nome_zona(z["n"])
+    sh.draw_rect(pymupdf.Rect(x0, y0, x0 + pymupdf.get_text_length(texto, "hebo", fs) + 6, y0 + fs + 4))
+    sh.finish(color=cor, fill=cor, width=0.7)
+    sh.commit()
+    pag.insert_text((x0 + 3, y0 + fs + 0.6), texto, fontname="hebo", fontsize=fs, color=(1, 1, 1))
 
 
 def desenhar_pdf(pag, d, est):
@@ -708,6 +745,21 @@ def balao_dxf(doc, lay, d, est, mapa, k):
     pintar(txt, est["cor_numero"])
 
 
+def zona_dxf(doc, lay, z, mapa, k):
+    """A zona no CAD: retângulo tracejado e a etiqueta, na camada ZONAS."""
+    if "ZONAS" not in doc.layers:
+        doc.layers.add("ZONAS", color=5)
+    if "BALAO_ZONA" not in doc.linetypes:
+        doc.linetypes.add("BALAO_ZONA", pattern=[6 * k, 4 * k, -2 * k])
+    x0, y0, x1, y1 = z["rect"]
+    cantos = [tuple(mapa(*p)) for p in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
+    e = lay.add_lwpolyline(cantos, close=True, dxfattribs={"layer": "ZONAS", "linetype": "BALAO_ZONA"})
+    e.rgb = rgb255(COR_ZONA)
+    t = lay.add_text(nome_zona(z["n"]), height=9 * 0.718 * k, dxfattribs={"layer": "ZONAS"})
+    t.dxf.insert = tuple(mapa(x0 + 3, y0 + 9.6))
+    t.rgb = rgb255(COR_ZONA)
+
+
 def bezier(p0, p1, p2, p3, n=10):
     return [((1 - t) ** 3 * p0.x + 3 * (1 - t) ** 2 * t * p1.x + 3 * (1 - t) * t * t * p2.x + t ** 3 * p3.x,
              (1 - t) ** 3 * p0.y + 3 * (1 - t) ** 2 * t * p1.y + 3 * (1 - t) * t * t * p2.y + t ** 3 * p3.y)
@@ -791,9 +843,9 @@ def gravar_excel(destino, baloes, desenho, medicoes=5, casas=0):
         cel.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
         cel.border = borda
         ws.column_dimensions[get_column_letter(c)].width = w
-    for i, d in enumerate(sorted(baloes, key=lambda b: (b["n"], b["pag"])), lin0 + 1):
+    for i, d in enumerate(sorted(baloes, key=ordem_balao), lin0 + 1):
         mn, mx = limites(d.get("cota", ""), d.get("tol", ""))
-        valores = [d["n"], d["pag"] + 1, d.get("cota", ""), d.get("tol", ""), mn, mx, tr(d.get("tipo", "Dimensional")),
+        valores = [rotulo(d) if d.get("zona") else d["n"], d["pag"] + 1, d.get("cota", ""), d.get("tol", ""), mn, mx, tr(d.get("tipo", "Dimensional")),
                    tr(d.get("especial", ""))]
         for c, v in enumerate(valores, 1):
             ws.cell(i, c, v)
@@ -1139,6 +1191,39 @@ class Balao(QGraphicsItem):
         pintar_balao(p, self.d, self.est(), self._px(), self.selecionado)
 
 
+class ZonaItem(QGraphicsItem):
+    """A zona na tela, igual ao que sai no arquivo: retângulo tracejado e etiqueta."""
+
+    def __init__(self, z):
+        super().__init__()
+        self.z = z
+        self.setZValue(5)
+        self.setAcceptedMouseButtons(Qt.NoButton)
+
+    def boundingRect(self):
+        x0, y0, x1, y1 = self.z["rect"]
+        return QRectF(x0 - 2, y0 - 2, x1 - x0 + 4, y1 - y0 + 4)
+
+    def paint(self, p, *_):
+        x0, y0, x1, y1 = self.z["rect"]
+        cor = QColor(COR_ZONA)
+        caneta = QPen(cor, 0.7, Qt.DashLine)
+        p.setPen(caneta)
+        p.setBrush(Qt.NoBrush)
+        p.drawRect(QRectF(x0, y0, x1 - x0, y1 - y0))
+        f = QFont("Arial")
+        f.setBold(True)
+        f.setPixelSize(9)
+        texto = nome_zona(self.z["n"])
+        etiqueta = QRectF(x0, y0, QFontMetricsF(f).horizontalAdvance(texto) + 6, 13)
+        p.setPen(QPen(cor, 0.7))
+        p.setBrush(cor)
+        p.drawRect(etiqueta)
+        p.setFont(f)
+        p.setPen(QColor("#ffffff"))
+        p.drawText(etiqueta, Qt.AlignCenter, texto)
+
+
 # ---------------------------------------------------------------- navegador (mapa da folha, aparece segurando o Ctrl)
 
 def ctrl_seguro():
@@ -1299,7 +1384,8 @@ class Visor(QGraphicsView):
         self.setFocusPolicy(Qt.StrongFocus)
         self.vazio = None  # clique no vazio: vira balão se soltar sem arrastar; arrastando, vira seleção
         self.itens, self.folha = [], QRectF()
-        self.pendente = self.fantasma = self.arrasto = self.pan = self.laco = None
+        self.pendente = self.fantasma = self.arrasto = self.pan = self.laco = self.nova_zona = None
+        self.itens_zona = []
         self.refazendo, self.espaco = None, False
         self.nav = Navegador(self)
         for barra in (self.horizontalScrollBar(), self.verticalScrollBar()):
@@ -1334,6 +1420,7 @@ class Visor(QGraphicsView):
     def mostrar(self, pix, escala, largura, altura):
         self.cena.clear()
         self.itens, self.pendente, self.fantasma, self.refazendo, self.laco = [], None, None, None, None
+        self.itens_zona, self.nova_zona = [], None
         fundo = self.cena.addPixmap(pix)
         fundo.setScale(1 / escala)
         fundo.setTransformationMode(Qt.SmoothTransformation)
@@ -1347,6 +1434,7 @@ class Visor(QGraphicsView):
     def limpar(self):
         self.cena.clear()
         self.itens, self.pendente, self.fantasma, self.laco, self.folha = [], None, None, None, QRectF()
+        self.itens_zona, self.nova_zona = [], None
         self.nav.limpar()
 
     def resizeEvent(self, e):
@@ -1354,8 +1442,14 @@ class Visor(QGraphicsView):
         self.nav.recalcular()
 
     def recarregar(self):
-        for it in self.itens:
+        for it in self.itens + self.itens_zona:
             self.cena.removeItem(it)
+        self.itens_zona = []
+        for z in self.j.zonas:
+            if z["pag"] == self.j.pagina:
+                it = ZonaItem(z)
+                self.cena.addItem(it)
+                self.itens_zona.append(it)
         self.itens = [self._novo(d) for d in self.j.baloes if d["pag"] == self.j.pagina]
         self.pintar_selecao()
 
@@ -1459,10 +1553,15 @@ class Visor(QGraphicsView):
             if self.fantasma:
                 self.fantasma.hide()
             return
+        novo = self.j.novo_balao(p.x(), p.y())
+        if not novo:  # fora das zonas: aqui não entra balão
+            if self.fantasma:
+                self.fantasma.hide()
+            return
         if not self.fantasma:
             self.fantasma = self._novo({"n": 0, "pag": -1, "x": 0, "y": 0, "px": None, "py": None})
             self.fantasma.setOpacity(0.35)
-        self.fantasma.d.update(n=self.j.proximo(), x=p.x(), y=p.y())
+        self.fantasma.d.update(n=novo["n"], zona=novo.get("zona"), x=p.x(), y=p.y())
         self.fantasma.show()
         self.fantasma.atualizar()
 
@@ -1496,7 +1595,7 @@ class Visor(QGraphicsView):
         if id(it.d) not in self.j.sel:
             self.j.selecionar([it.d])
         m = QMenu(self)
-        m.addAction(icone(0xE8AC), tr("Mudar o número ({n})…", n=it.d["n"]), lambda: self.j.mudar_numero(it.d))
+        m.addAction(icone(0xE8AC), tr("Mudar o número ({n})…", n=rotulo(it.d)), lambda: self.j.mudar_numero(it.d))
         m.addAction(icone(0xE72C), tr("Refazer a seta"), lambda: self.refazer_seta(it.d))
         m.addAction(icone(0xE9F9), tr("Editar a cota na tabela"), lambda: self.j.editar_na_tabela(it.d))
         m.addSeparator()
@@ -1538,6 +1637,8 @@ class Visor(QGraphicsView):
                 it, _ = self.achar(p)
                 if it:
                     self.menu(it, e.globalPosition().toPoint())
+                elif not self.folha.isEmpty():  # botão direito no vazio: arrastar cria zona; clique numa zona abre o menu dela
+                    self.nova_zona = {"p0": p, "tela": e.position(), "caixa": None}
             return
         if e.button() != Qt.LeftButton or self.folha.isEmpty():
             return
@@ -1569,6 +1670,17 @@ class Visor(QGraphicsView):
 
     def mouseMoveEvent(self, e):
         p = self._cena(e)
+        if self.nova_zona:
+            z = self.nova_zona
+            if not z["caixa"] and (e.position() - z["tela"]).manhattanLength() > 6:
+                cor = QColor(COR_ZONA)
+                fundo = QColor(COR_ZONA)
+                fundo.setAlpha(25)
+                z["caixa"] = self.cena.addRect(QRectF(z["p0"], p).normalized(), QPen(cor, 0, Qt.DashLine), fundo)
+                z["caixa"].setZValue(20)
+            if z["caixa"]:
+                z["caixa"].setRect(QRectF(z["p0"], p).normalized())
+            return
         if self.pan is not None:
             delta = e.position() - self.pan
             self.pan = e.position()
@@ -1610,6 +1722,18 @@ class Visor(QGraphicsView):
         self.viewport().setCursor(Qt.CrossCursor if not it or parte == "ponta" else Qt.SizeAllCursor)
 
     def mouseReleaseEvent(self, e):
+        if self.nova_zona and e.button() == Qt.RightButton:
+            z, self.nova_zona = self.nova_zona, None
+            if z["caixa"]:
+                area = z["caixa"].rect().intersected(self.folha)
+                self.cena.removeItem(z["caixa"])
+                if area.width() > 5 and area.height() > 5:
+                    self.j.criar_zona(area)
+            else:
+                zona = self.j.zona_em(self.j.pagina, z["p0"].x(), z["p0"].y())
+                if zona:
+                    self.j.menu_zona(zona, e.globalPosition().toPoint())
+            return
         if self.pan is not None and e.button() in (Qt.MiddleButton, Qt.LeftButton):
             self.pan = None
             self.cursor_do_modo()
@@ -1632,7 +1756,10 @@ class Visor(QGraphicsView):
                 return
             if self.j.sel:
                 self.j.selecionar([])
-            d = {"n": self.j.proximo(), "pag": self.j.pagina, "x": p.x(), "y": p.y(), "px": p.x(), "py": p.y()}
+            d = self.j.novo_balao(p.x(), p.y())
+            if not d:
+                self.j.msg.setText(tr("Esse ponto está fora das zonas: clique dentro de uma zona ou crie outra com o botão direito, arrastando."))
+                return
             self.pendente = self._novo(d)
             self.itens.append(self.pendente)
             self._seta_no_mouse()
@@ -1787,7 +1914,7 @@ class TelaInicial(QWidget):
         self.marca = QLabel()
         self.marca.setAlignment(Qt.AlignCenter)
         v.addWidget(self.marca)
-        self.titulo = QLabel(tr("Baloneamento").upper())  # o nome do programa acompanha o idioma
+        self.titulo = QLabel(tr("Mapeamento").upper())  # o nome do programa acompanha o idioma
         self.titulo.setObjectName("titulo")
         self.titulo.setAlignment(Qt.AlignCenter)
         self.brilho = QGraphicsDropShadowEffect(self.titulo)
@@ -2323,7 +2450,8 @@ ATALHOS = [
     ("Navegador (mapa da folha)", "segurar Ctrl · N deixa fixo"),
     ("Folha inteira / tamanho real", "F ou duplo clique na rodinha / Ctrl+1"), ("Arrastar o desenho", "botão do meio ou segurar Espaço"),
     ("Seta presa no mouse perto da borda", "a tela anda sozinha"),
-    ("Folha anterior / próxima", "PgUp / PgDn"), ("Girar a folha", "Ctrl+R / Ctrl+Shift+R"), ("Selecionar tudo", "Ctrl+A"), ("Somar à seleção", "Ctrl+clique"),
+    ("Folha anterior / próxima", "PgUp / PgDn"), ("Girar a folha", "Ctrl+R / Ctrl+Shift+R"),
+    ("Criar zona (balões 1.1, 1.2…)", "botão direito e arraste no vazio"), ("Selecionar tudo", "Ctrl+A"), ("Somar à seleção", "Ctrl+clique"),
     ("Selecionar vários", "arrastar no vazio"), ("Mover o selecionado", "setas (Shift = 5 mm)"),
     ("Mudar número", "F2 ou duplo clique"), ("Refazer a seta", "R"), ("Excluir", "Delete"),
     ("Copiar / colar estilo", "Ctrl+Shift+C / Ctrl+Shift+V"), ("Tabela de cotas", "Ctrl+T"), ("Esconder a faixa", "Ctrl+F1"),
@@ -2349,8 +2477,9 @@ class Janela(QMainWindow):
         self._tab_ocupada = self._sincronizando = False
         self.compacto, self.larguras = False, {}
         self.passo = {}  # o que o trabalho em segundo plano está fazendo agora ("Folha 2 de 5")
+        self.zonas = []  # {"n", "pag", "rect": [x0, y0, x1, y1]}: com zona, todo balão novo fica numa delas
         self.gravados = set()  # arquivos já gravados nesta sessão: o Ctrl+S regrava esses sem perguntar
-        self.setWindowTitle(tr("Baloneamento"))
+        self.setWindowTitle(tr("Mapeamento"))
         self.setAcceptDrops(True)
         self.visor = Visor(self)
         self.inicio = TelaInicial(self)
@@ -2469,7 +2598,7 @@ class Janela(QMainWindow):
         h.setSpacing(0)
         self.marca = QLabel()
         h.addWidget(self.marca)
-        nome = QLabel(tr("Baloneamento").upper())
+        nome = QLabel(tr("Mapeamento").upper())
         nome.setObjectName("marca")
         f = QFont("Segoe UI", 11, QFont.Black)
         f.setLetterSpacing(QFont.AbsoluteSpacing, 3)
@@ -2912,7 +3041,7 @@ class Janela(QMainWindow):
             novo = self.em_segundo_plano(tr("Abrindo {nome}…", nome=caminho.name), Desenho, caminho)
         except Exception as erro:
             QApplication.restoreOverrideCursor()
-            QMessageBox.critical(self, tr("Baloneamento"), tr("Não consegui abrir {nome}:", nome=caminho.name) + f"\n{erro}")
+            QMessageBox.critical(self, tr("Mapeamento"), tr("Não consegui abrir {nome}:", nome=caminho.name) + f"\n{erro}")
             return
         QApplication.restoreOverrideCursor()
         if self.desenho:
@@ -2920,10 +3049,11 @@ class Janela(QMainWindow):
         self.desenho, self.cache, self.sel = novo, {}, set()
         lista = [str(caminho)] + [c for c in self.recentes() if c.lower() != str(caminho).lower()]
         self.cfg.setValue("recentes", json.dumps(lista[:20]))
-        self.baloes, proximo, self.saida = [], self.op["numero_inicial"], None
+        self.baloes, self.zonas, proximo, self.saida = [], [], self.op["numero_inicial"], None
         if self.projeto().exists():
             dados = json.loads(self.projeto().read_text(encoding="utf-8"))
             self.baloes = [b for b in dados["baloes"] if b["pag"] < len(self.desenho.doc)]
+            self.zonas = [z for z in dados.get("zonas", []) if z["pag"] < len(self.desenho.doc)]
             self.estilo.clear()
             self.estilo.update(estilo_completo(dados.get("estilo", {})))
             proximo = dados.get("proximo", 1)
@@ -2954,7 +3084,7 @@ class Janela(QMainWindow):
             return
         self.visor.cancelar()
         self.desenho.fechar()
-        self.desenho, self.baloes, self.sel, self.cache = None, [], set(), {}
+        self.desenho, self.baloes, self.zonas, self.sel, self.cache = None, [], [], set(), {}
         self.visor.limpar()
         self.atualizar_lista()
         self.lista_pedida = self.doca.isVisible()
@@ -2965,7 +3095,7 @@ class Janela(QMainWindow):
         self.saida, self.alterado = None, False
         self.rot_arquivo.clear()
         self.rot_zoom.clear()
-        self.setWindowTitle(tr("Baloneamento"))
+        self.setWindowTitle(tr("Mapeamento"))
         self.inicio.atualizar()
         self.centro.setCurrentWidget(self.inicio)
         self.habilitar()
@@ -2983,7 +3113,7 @@ class Janela(QMainWindow):
         """Arquivo já salvo e com mudanças depois disso: pergunta se grava antes (os balões em si nunca se perdem)."""
         if not (self.desenho and self.saida and self.alterado):
             return True
-        r = QMessageBox.question(self, tr("Baloneamento"), tr("Salvar as alterações em {nome}?", nome=Path(self.saida["destino"]).name),
+        r = QMessageBox.question(self, tr("Mapeamento"), tr("Salvar as alterações em {nome}?", nome=Path(self.saida["destino"]).name),
                                  QMessageBox.Save | QMessageBox.Discard | QMessageBox.Cancel, QMessageBox.Save)
         if r == QMessageBox.Cancel:
             return False
@@ -2998,7 +3128,7 @@ class Janela(QMainWindow):
         self.rot_arquivo.setText(f"{nome}{destino}{marca}   ")
         self.rot_arquivo.setToolTip(tr("Salvar (Ctrl+S) grava em:") + f"\n{self.saida['destino']}" if self.saida else
                                     tr("O 1º Salvar pergunta onde gravar"))
-        self.setWindowTitle(f"{tr('Baloneamento')} — {nome}{' *' if self.alterado else ''}")
+        self.setWindowTitle(f"{tr('Mapeamento')} — {nome}{' *' if self.alterado else ''}")
 
     def projeto(self):
         h = hashlib.md5(str(self.desenho.caminho.resolve()).lower().encode()).hexdigest()[:6]
@@ -3009,7 +3139,7 @@ class Janela(QMainWindow):
             return
         PROJETOS.mkdir(exist_ok=True)
         dados = {"origem": str(self.desenho.caminho), "estilo": self.estilo, "proximo": self.spin.value(), "saida": self.saida,
-                 "rotacao": {str(p): g for p, g in self.desenho.rot.items()}, "baloes": self.baloes}
+                 "rotacao": {str(p): g for p, g in self.desenho.rot.items()}, "zonas": self.zonas, "baloes": self.baloes}
         self.projeto().write_text(json.dumps(dados, ensure_ascii=False, indent=1), encoding="utf-8")
 
     def dragEnterEvent(self, e):
@@ -3167,6 +3297,9 @@ class Janela(QMainWindow):
     def _baloneado(self, paginas):
         """PDF com os balões desenhados, só com as folhas pedidas."""
         doc = pymupdf.open("pdf", self.desenho.pdf)
+        for z in self.zonas:
+            if z["pag"] in paginas:
+                desenhar_zona_pdf(doc[z["pag"]], z)
         for d in self.baloes:
             if d["pag"] in paginas:
                 desenhar_pdf(doc[d["pag"]], d, efetivo(d, self.estilo))
@@ -3222,6 +3355,10 @@ class Janela(QMainWindow):
             onde = {i: (msp, mapas[i][0], mapas[i][1]) for i in paginas}
         if "BALOES" not in doc.layers:
             doc.layers.add("BALOES", color=1)
+        for z in self.zonas:
+            if z["pag"] in onde:
+                lay, mapa, k = onde[z["pag"]]
+                zona_dxf(doc, lay, z, mapa, k)
         for d in self.baloes:
             if d["pag"] in onde:
                 lay, mapa, k = onde[d["pag"]]
@@ -3313,6 +3450,11 @@ class Janela(QMainWindow):
                 d["x"], d["y"] = girar_ponto(d["x"], d["y"], r.width, r.height, graus)
                 if d.get("px") is not None:
                     d["px"], d["py"] = girar_ponto(d["px"], d["py"], r.width, r.height, graus)
+        for z in self.zonas:
+            if z["pag"] == p:
+                (ax, ay), (bx, by) = (girar_ponto(z["rect"][0], z["rect"][1], r.width, r.height, graus),
+                                      girar_ponto(z["rect"][2], z["rect"][3], r.width, r.height, graus))
+                z["rect"] = [min(ax, bx), min(ay, by), max(ax, bx), max(ay, by)]
         rot = dict(self.desenho.rot)
         rot[p] = rot.get(p, 0) + graus
         self.em_segundo_plano(tr("Girando a folha…"), self.desenho.aplicar_rotacao, rot)
@@ -3359,6 +3501,68 @@ class Janela(QMainWindow):
     def proximo(self):
         return self.spin.value()
 
+    def _proximo_sem_zona(self):
+        return max((b["n"] for b in self.baloes if not b.get("zona")), default=0) + 1
+
+    def zona_em(self, pag, x, y):
+        """Zona que contém o ponto (a menor, se uma estiver dentro da outra)."""
+        dentro = [z for z in self.zonas if z["pag"] == pag and z["rect"][0] <= x <= z["rect"][2] and z["rect"][1] <= y <= z["rect"][3]]
+        return min(dentro, key=lambda z: (z["rect"][2] - z["rect"][0]) * (z["rect"][3] - z["rect"][1]), default=None)
+
+    def novo_balao(self, x, y):
+        """Balão que um clique em (x, y) põe. Sem zonas: o próximo nº. Com zonas: o próximo da zona (1.1, 1.2…);
+        fora de todas as zonas não entra balão (devolve None)."""
+        d = {"pag": self.pagina, "x": x, "y": y, "px": x, "py": y}
+        if not self.zonas:
+            return dict(d, n=self.proximo())
+        z = self.zona_em(self.pagina, x, y)
+        if not z:
+            return None
+        return dict(d, zona=z["n"], n=max((b["n"] for b in self.baloes if b.get("zona") == z["n"]), default=0) + 1)
+
+    def criar_zona(self, area):
+        n = max((z["n"] for z in self.zonas), default=0) + 1
+        self.zonas.append({"n": n, "pag": self.pagina, "rect": [area.left(), area.top(), area.right(), area.bottom()]})
+        self.visor.recarregar()
+        self.mudou()
+        self.msg.setText(tr("Zona {n} criada: os balões dentro dela serão {n}.1, {n}.2…", n=n))
+
+    def menu_zona(self, z, onde):
+        m = QMenu(self)
+        m.addAction(icone(0xE8AC), tr("Mudar o número da zona ({n})…", n=z["n"]), lambda: self.renumerar_zona(z))
+        m.addSeparator()
+        m.addAction(icone(0xE74D), tr("Excluir a zona {n}", n=z["n"]), lambda: self.excluir_zona(z))
+        m.exec(onde)
+
+    def renumerar_zona(self, z):
+        n, ok = QInputDialog.getInt(self, tr("Número da zona"), tr("Novo número da zona:"), z["n"], 1, 999)
+        if not ok or n == z["n"]:
+            return
+        outra = next((o for o in self.zonas if o["n"] == n), None)  # número já usado: as duas trocam
+        for b in self.baloes:
+            if b.get("zona") == z["n"]:
+                b["zona"] = -1
+            elif outra and b.get("zona") == n:
+                b["zona"] = z["n"]
+        for b in self.baloes:
+            if b.get("zona") == -1:
+                b["zona"] = n
+        if outra:
+            outra["n"] = z["n"]
+        z["n"] = n
+        self.visor.recarregar()
+        self.mudou()
+
+    def excluir_zona(self, z):
+        dela = [b for b in self.baloes if b.get("zona") == z["n"]]
+        if dela and QMessageBox.question(self, tr("Excluir"), tr("Excluir a zona {n} e os {k} balões dela?", n=z["n"], k=len(dela))) != QMessageBox.Yes:
+            return
+        self.zonas = [o for o in self.zonas if o is not z]
+        self.baloes = [b for b in self.baloes if b.get("zona") != z["n"]]
+        self.sel = set()
+        self.visor.recarregar()
+        self.mudou(recalcular=True)
+
     def colocado(self, d):
         cota = self.desenho.ler_cota(d["pag"], d["px"], d["py"], self.op["raio_cota"] * MM) if self.op["ler_cota"] else ""
         if cota:
@@ -3366,14 +3570,15 @@ class Janela(QMainWindow):
         if self.op["tipo_padrao"] != "Dimensional":
             d["tipo"] = self.op["tipo_padrao"]
         self.baloes.append(d)
-        self.spin.setValue(d["n"] + 1)
+        if not d.get("zona"):
+            self.spin.setValue(d["n"] + 1)
         self.mudou()
         if cota:
-            self.msg.setText(tr("Balão {n}: cota lida do desenho → {cota}  (confira na tabela de cotas)", n=d["n"], cota=cota))
+            self.msg.setText(tr("Balão {n}: cota lida do desenho → {cota}  (confira na tabela de cotas)", n=rotulo(d), cota=cota))
 
     def mudou(self, recalcular=False, marca=None):
         if recalcular:
-            self.spin.setValue(max((b["n"] for b in self.baloes), default=0) + 1)
+            self.spin.setValue(self._proximo_sem_zona())
         self._guardar(marca)
         self.visor.nav.update()
         self.alterado = True
@@ -3384,7 +3589,7 @@ class Janela(QMainWindow):
         self.avisar()
 
     def _guardar(self, marca=None):
-        foto = json.dumps({"b": self.baloes, "e": self.estilo, "r": self.desenho.rot if self.desenho else {}})
+        foto = json.dumps({"b": self.baloes, "e": self.estilo, "r": self.desenho.rot if self.desenho else {}, "z": self.zonas})
         if marca and marca == self.ultima_marca and self.ih == len(self.hist) - 1 and self.ih > 0:
             self.hist[self.ih] = foto  # vários passos do mesmo ajuste = um só Desfazer
         else:
@@ -3408,12 +3613,13 @@ class Janela(QMainWindow):
             self.cache, self.pagina = {}, -1
             self.ir_para(max(0, min(self.folhas.currentIndex(), len(self.desenho.doc) - 1)))
         self.baloes = foto["b"]
+        self.zonas = foto.get("z", [])
         self.estilo.clear()
         self.estilo.update(foto["e"])
         self.alterado = True
         self.mostrar_titulo()
         self.sel = set()
-        self.spin.setValue(max((b["n"] for b in self.baloes), default=0) + 1)
+        self.spin.setValue(self._proximo_sem_zona())
         self.visor.recarregar()
         self.visor.atualizar_todos()
         self.salvar_projeto()
@@ -3440,9 +3646,10 @@ class Janela(QMainWindow):
         n, ok = QInputDialog.getInt(self, tr("Número do balão"), tr("Novo número:"), d["n"], 1, 9999)
         if not ok or n == d["n"]:
             return
-        outro = next((b for b in self.baloes if b["n"] == n), None)
+        outro = next((b for b in self.baloes if b["n"] == n and b.get("zona") == d.get("zona")), None)
         if outro:
-            if QMessageBox.question(self, tr("Número do balão"), tr("O balão {n} já existe. Trocar os dois números?", n=n)) != QMessageBox.Yes:
+            if QMessageBox.question(self, tr("Número do balão"), tr("O balão {n} já existe. Trocar os dois números?",
+                                                                    n=rotulo(dict(d, n=n)))) != QMessageBox.Yes:
                 return
             outro["n"] = d["n"]
         d["n"] = n
@@ -3450,8 +3657,9 @@ class Janela(QMainWindow):
         self.mudou(recalcular=True)
 
     def renumerar(self):
-        for i, d in enumerate(sorted(self.baloes, key=lambda b: (b["n"], b["pag"])), 1):
-            d["n"] = i
+        for zona in {b.get("zona") for b in self.baloes}:  # cada zona recomeça do 1 (1.1, 1.2…)
+            for i, d in enumerate(sorted((b for b in self.baloes if b.get("zona") == zona), key=ordem_balao), 1):
+                d["n"] = i
         self.visor.atualizar_todos()
         self.mudou(recalcular=True)
 
@@ -3461,28 +3669,30 @@ class Janela(QMainWindow):
                                     sel[0]["n"] if sel else self.spin.value(), 1, 9999)
         if not ok:
             return
+        zona = sel[0].get("zona") if sel else None  # com zona, o espaço abre só dentro dela
         for d in self.baloes:
-            if d["n"] >= n:
+            if d["n"] >= n and d.get("zona") == zona:
                 d["n"] += 1
         self.visor.atualizar_todos()
         self.mudou()
-        self.spin.setValue(n)
+        if not zona:
+            self.spin.setValue(n)
         self.selecionar([])
 
     # --- lista e tabela
     def atualizar_lista(self):
         contagem = {}
         for d in self.baloes:
-            contagem[d["n"]] = contagem.get(d["n"], 0) + 1
-        ordem = sorted(self.baloes, key=lambda b: (b["n"], b["pag"]))
+            contagem[rotulo(d)] = contagem.get(rotulo(d), 0) + 1
+        ordem = sorted(self.baloes, key=ordem_balao)
         self.lista.blockSignals(True)
         self.lista.clear()
         for d in ordem:
             est = efetivo(d, self.estilo)
-            texto = (" " + tr("folha {n}", n=d["pag"] + 1) + ("   " + tr("repetido") if contagem[d["n"]] > 1 else "")
+            texto = (" " + tr("folha {n}", n=d["pag"] + 1) + ("   " + tr("repetido") if contagem[rotulo(d)] > 1 else "")
                      + ("   ◆" if d.get("estilo") else ""))
-            item = QListWidgetItem(icone_imagem(amostra(est, 46, 26, str(d["n"]), papel=True)), texto)
-            if contagem[d["n"]] > 1:
+            item = QListWidgetItem(icone_imagem(amostra(est, 46, 26, rotulo(d), papel=True)), texto)
+            if contagem[rotulo(d)] > 1:
                 item.setForeground(QColor(T["alerta"]))
             item.setData(Qt.UserRole, id(d))
             item.setToolTip((d.get("cota") or "") + ("\n◆ = " + tr("estilo próprio") if d.get("estilo") else ""))
@@ -3495,7 +3705,7 @@ class Janela(QMainWindow):
         sep = local().decimalPoint() if self.op["separador"] == "auto" else self.op["separador"]
         for r, d in enumerate(ordem):
             mn, mx = limites(d.get("cota", ""), d.get("tol", ""))
-            valores = [str(d["n"]), str(d["pag"] + 1), d.get("cota", ""), d.get("tol", ""), numero_br(mn, sep, self.op["casas"]),
+            valores = [rotulo(d), str(d["pag"] + 1), d.get("cota", ""), d.get("tol", ""), numero_br(mn, sep, self.op["casas"]),
                        numero_br(mx, sep, self.op["casas"]), tr(d.get("tipo", "Dimensional")), tr(d.get("especial", "")), d.get("obs", "")]
             for c, v in enumerate(valores):
                 it = QTableWidgetItem(v)
@@ -3504,7 +3714,7 @@ class Janela(QMainWindow):
                     it.setFlags(it.flags() & ~Qt.ItemIsEditable)
                     it.setTextAlignment(Qt.AlignCenter)
                     it.setForeground(QColor(T["apagado"]))
-                if c == 0 and contagem[d["n"]] > 1:
+                if c == 0 and contagem[rotulo(d)] > 1:
                     it.setForeground(QColor(T["alerta"]))
                 if c == 7 and v:
                     it.setForeground(QColor(T["alerta"]))
@@ -3710,7 +3920,7 @@ class Janela(QMainWindow):
             antes = IDIOMA[0]
             self.cfg.setValue("idioma", v["idioma"])
             carregar_idioma(v["idioma"])  # a pergunta já sai no idioma novo
-            agora = QMessageBox.question(self, tr("Baloneamento"), tr("O idioma muda quando o programa reinicia. Reiniciar agora?"),
+            agora = QMessageBox.question(self, tr("Mapeamento"), tr("O idioma muda quando o programa reinicia. Reiniciar agora?"),
                                          QMessageBox.Yes | QMessageBox.No, QMessageBox.Yes) == QMessageBox.Yes
             carregar_idioma(antes)  # até reiniciar, a tela segue toda no idioma de antes
             if agora and self.pode_fechar():
@@ -3723,13 +3933,16 @@ class Janela(QMainWindow):
         self.rot_sel.setText(tr("{n} selecionado(s)", n=n) if n else "")
         self.rot_qtd.setText(tr("{n} balões", n=len(self.baloes)))
         p = self.proximo()
-        aviso = "   ⚠ " + tr("esse número já existe") if any(b["n"] == p for b in self.baloes) else ""
+        aviso = "   ⚠ " + tr("esse número já existe") if any(b["n"] == p and not b.get("zona") for b in self.baloes) else ""
         if not self.desenho:
             chip, cor = "● " + tr("PRONTO"), T["destaque"]
             texto = tr("Abra um desenho (Ctrl+O) ou arraste o arquivo para a janela.")
         elif self.visor.pendente:
             chip, cor = "↗ " + tr("SETA"), T["destaque"]
             texto = tr("Clique na cota para fixar a ponta da seta  ·  Esc ou botão direito cancela")
+        elif self.zonas and not n:
+            chip, cor = "▦ " + tr("ZONAS"), T["destaque"]
+            texto = tr("Clique dentro de uma zona para pôr o balão  ·  botão direito e arraste cria outra zona  ·  roda = zoom")
         elif n:
             chip, cor = "✎ " + (tr("{n} SELECIONADOS", n=n) if n > 1 else tr("1 SELECIONADO")), T["editar"]
             texto = tr("Arraste para mover · setas do teclado movem · aba Editar muda o estilo · Delete exclui · "

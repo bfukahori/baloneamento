@@ -12,10 +12,10 @@ INNO = {"en": "Default", "pt": "BrazilianPortuguese", "es": "Spanish", "de": "Ge
         "nl": "Dutch", "pl": "Polish", "cs": "Czech", "sk": "Slovak", "hu": "Hungarian", "sv": "Swedish", "fi": "Finnish",
         "ru": "Russian", "uk": "Ukrainian", "tr": "Turkish", "ar": "Arabic", "th": "Thai", "zh": "ChineseSimplified",
         "ja": "Japanese", "ko": "Korean"}
-MENSAGENS = {"NomePrograma": "Baloneamento", "Atalho": "Criar atalho na Área de Trabalho",
-             "Menu": "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF",
-             "Verbo": "Balonear com o Baloneamento",
-             "AbrirAgora": "Abrir o Baloneamento agora"}
+MENSAGENS = {"NomePrograma": "Mapeamento", "Atalho": "Criar atalho na Área de Trabalho",
+             "Menu": "Pôr \"Abrir no Mapeamento\" no botão direito de PDF, DWG e DXF",
+             "Verbo": "Abrir no Mapeamento",
+             "AbrirAgora": "Abrir o Mapeamento agora"}
 
 linhas = ["; Gerado por idiomas/gerar_instalador.py: não editar à mão.", "", "[Languages]"]
 for codigo, arquivo in INNO.items():

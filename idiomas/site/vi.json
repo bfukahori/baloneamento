@@ -1,5 +1,5 @@
 {
- "Baloneamento — balões de inspeção em desenhos técnicos": "Đánh số bóng — bóng kiểm tra trên bản vẽ kỹ thuật",
+ "Mapeamento — balões de inspeção em desenhos técnicos": "Đánh số bóng — bóng kiểm tra trên bản vẽ kỹ thuật",
  "Programa gratuito para numerar as cotas de desenhos técnicos (PDF, DWG, DXF) com balões de inspeção e sair com a lista de características pronta para medir.": "Chương trình miễn phí để đánh số các kích thước trên bản vẽ kỹ thuật (PDF, DWG, DXF) bằng bóng kiểm tra và xuất danh sách đặc tính sẵn sàng để đo.",
  "Cada cota, um número. Programa gratuito de baloneamento para Windows.": "Mỗi kích thước, một con số. Chương trình ballooning miễn phí cho Windows.",
  "Balões de inspeção": "Bóng kiểm tra",
@@ -37,7 +37,7 @@
  "Código": "Mã nguồn",
  "Código aberto no GitHub. Sugestões são bem-vindas.": "Mã nguồn mở trên GitHub. Mọi góp ý đều được hoan nghênh.",
  "Grátis.<br>Sempre.": "Miễn phí.<br>Mãi mãi.",
- "Se o Baloneamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "Nếu Đánh số bóng giúp bạn tiết kiệm thời gian, mọi khoản đóng góp đều giúp duy trì và cải thiện chương trình. Bạn cũng có thể báo lỗi hoặc đề xuất ý tưởng tại <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.",
+ "Se o Mapeamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "Nếu Đánh số bóng giúp bạn tiết kiệm thời gian, mọi khoản đóng góp đều giúp duy trì và cải thiện chương trình. Bạn cũng có thể báo lỗi hoặc đề xuất ý tưởng tại <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.",
  "Numere, meça e entregue.": "Đánh số, đo và bàn giao.",
  "Feito por Bruno Fukahori": "Phát triển bởi Bruno Fukahori",
  "Componentes de terceiros": "Thành phần của bên thứ ba",
@@ -55,5 +55,5 @@
  "Gostou? Ajude com qualquer valor pelo GitHub Sponsors.": "Bạn thấy hữu ích? Hãy ủng hộ bất kỳ số tiền nào qua GitHub Sponsors.",
  "Apoiar no GitHub Sponsors": "Ủng hộ trên GitHub",
  "Cartão de crédito, de qualquer país. Uma vez só ou todo mês.": "Thẻ tín dụng, từ mọi quốc gia. Một lần hoặc hằng tháng.",
- "Baloneamento": "Đánh số bóng"
+ "Mapeamento": "Đánh số bóng"
 }

@@ -1,5 +1,5 @@
 {
- "Baloneamento — balões de inspeção em desenhos técnicos": "बैलूनिंग — तकनीकी ड्रॉइंग पर निरीक्षण बैलून",
+ "Mapeamento — balões de inspeção em desenhos técnicos": "बैलूनिंग — तकनीकी ड्रॉइंग पर निरीक्षण बैलून",
  "Programa gratuito para numerar as cotas de desenhos técnicos (PDF, DWG, DXF) com balões de inspeção e sair com a lista de características pronta para medir.": "तकनीकी ड्रॉइंग (PDF, DWG, DXF) के डाइमेंशन को निरीक्षण बैलून से नंबर देने और मापने के लिए तैयार विशेषता सूची पाने का मुफ़्त प्रोग्राम।",
  "Cada cota, um número. Programa gratuito de baloneamento para Windows.": "हर डाइमेंशन, एक नंबर। Windows के लिए मुफ़्त बैलूनिंग प्रोग्राम।",
  "Balões de inspeção": "निरीक्षण बैलून",
@@ -37,7 +37,7 @@
  "Código": "कोड",
  "Código aberto no GitHub. Sugestões são bem-vindas.": "GitHub पर ओपन सोर्स। सुझावों का स्वागत है।",
  "Grátis.<br>Sempre.": "मुफ़्त।<br>हमेशा।",
- "Se o Baloneamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "अगर बैलूनिंग आपका समय बचाता है, तो कोई भी राशि प्रोग्राम को बनाए रखने और बेहतर करने में मदद करती है। आप <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a> में किसी त्रुटि की सूचना या कोई सुझाव भी दे सकते हैं।",
+ "Se o Mapeamento economiza o seu tempo, qualquer valor ajuda a manter e melhorar o programa. Também vale avisar de um erro ou sugerir uma ideia nas <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a>.": "अगर बैलूनिंग आपका समय बचाता है, तो कोई भी राशि प्रोग्राम को बनाए रखने और बेहतर करने में मदद करती है। आप <a href=\"https://github.com/bfukahori/baloneamento/issues\">Issues</a> में किसी त्रुटि की सूचना या कोई सुझाव भी दे सकते हैं।",
  "Numere, meça e entregue.": "नंबर दें, मापें और सौंपें।",
  "Feito por Bruno Fukahori": "Bruno Fukahori द्वारा निर्मित",
  "Componentes de terceiros": "तृतीय-पक्ष घटक",
@@ -55,5 +55,5 @@
  "Gostou? Ajude com qualquer valor pelo GitHub Sponsors.": "पसंद आया? GitHub Sponsors के ज़रिए किसी भी राशि से सहयोग करें।",
  "Apoiar no GitHub Sponsors": "GitHub पर सहयोग करें",
  "Cartão de crédito, de qualquer país. Uma vez só ou todo mês.": "क्रेडिट कार्ड, किसी भी देश से। एक बार या हर महीने।",
- "Baloneamento": "बैलूनिंग"
+ "Mapeamento": "बैलूनिंग"
 }

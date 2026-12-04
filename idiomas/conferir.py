@@ -20,8 +20,8 @@ LISTAS = {"PONTAS": None, "FORMAS": None, "LINHAS": None, "TIPOS": None, "ESPECI
           "ATALHOS": None, "CORES_RAPIDAS": 0, "DPIS": 0, "SECOES": 0, "FORMATOS": 1}  # None = todos; n = só a posição n
 SO_TECLAS = r"(?:(?:Ctrl|Shift|Alt)\+\S*|F\d+|[A-Z](?![A-Za-z])|Delete|PgUp|PgDn|PDF|JPEG|PNG|DWG|DXF|[ /])+"  # atalhos e siglas não se traduzem
 # textos do instalador (Instalador/baloneamento.iss lê das traduções pelo gerar_instalador.py)
-INSTALADOR = ["Criar atalho na Área de Trabalho", "Pôr \"Balonear com o Baloneamento\" no botão direito de PDF, DWG e DXF",
-              "Balonear com o Baloneamento", "Abrir o Baloneamento agora"]
+INSTALADOR = ["Criar atalho na Área de Trabalho", "Pôr \"Abrir no Mapeamento\" no botão direito de PDF, DWG e DXF",
+              "Abrir no Mapeamento", "Abrir o Mapeamento agora"]
 CHAMADAS = {"tr": (0,), "Grupo": (0,), "campo": (0,), "_linha": (0, 2), "_pagina": (0,)}
 
 
