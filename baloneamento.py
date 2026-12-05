@@ -41,8 +41,14 @@ from PySide6.QtWidgets import (
 )
 
 PASTA = Path(sys.executable).parent if getattr(sys, "frozen", False) else Path(__file__).parent  # no .exe: a pasta do .exe
-PROJETOS = PASTA / "Projetos"
-SAIDA = PASTA / "Baloneados"  # pasta padrão do Salvar como (não grava na pasta do cliente sem você escolher)
+# arquivos que vão junto (idiomas, logo): no Windows ficam ao lado do .exe; no Mac e no Linux, dentro do pacote
+RECURSOS = Path(getattr(sys, "_MEIPASS", PASTA)) if (Path(getattr(sys, "_MEIPASS", PASTA)) / "idiomas").exists() else PASTA
+if getattr(sys, "frozen", False) and sys.platform != "win32":  # o aplicativo do Mac/Linux não é gravável: dados na pasta do usuário
+    DADOS = Path.home() / ("Library/Application Support/Mapeamento" if sys.platform == "darwin" else ".local/share/mapeamento")
+    PROJETOS, SAIDA = DADOS / "Projetos", Path.home() / "Mapeamento"
+else:
+    PROJETOS = PASTA / "Projetos"
+    SAIDA = PASTA / "Baloneados"  # pasta padrão do Salvar como (não grava na pasta do cliente sem você escolher)
 # DWG: usa o CADCraft se estiver instalado (mais completo); senão, o LibreDWG que vai junto na pasta LibreDWG
 CADCRAFT = next((c for c in (PASTA / "CADCraft" / "cadcraft-cli.exe", Path(r"C:\Program Files\CADCraft\cadcraft-cli.exe")) if c.exists()),
                 Path(r"C:\Program Files\CADCraft\cadcraft-cli.exe"))
@@ -113,7 +119,7 @@ def carregar_idioma(codigo):
     codigo = codigo if codigo in IDIOMAS else "pt"
     IDIOMA[0] = codigo
     TXT.clear()
-    arquivo = PASTA / "idiomas" / f"{codigo}.json"
+    arquivo = RECURSOS / "idiomas" / f"{codigo}.json"
     if codigo != "pt" and arquivo.exists():
         TXT.update(json.loads(arquivo.read_text(encoding="utf-8")))
 
@@ -121,7 +127,9 @@ def carregar_idioma(codigo):
 # opções da janela Configurações (o tipo do padrão é o tipo guardado)
 PADROES = {"formato_padrao": "pdf", "dpi_padrao": 300, "qualidade_padrao": 92, "lembrar_pasta": True, "numero_inicial": 1,
            "ler_cota": True, "raio_cota": 7.0, "tipo_padrao": "Dimensional", "medicoes": 5, "casas": 0, "separador": "auto",
-           "navegador_ctrl": True, "qtd_recentes": 10, "confirmar_excluir": False}
+           "navegador_ctrl": True, "qtd_recentes": 10, "confirmar_excluir": False,
+           "zona_nome": "", "zona_id": "numero", "zona_sep": ".", "zona_cor": "#0a6cff", "zona_linha": "Tracejada",
+           "zona_espessura": 0.25, "zona_pos": "dentro_esq", "zona_etiqueta": "faixa", "zona_texto": 3.2, "zona_nos_arquivos": True}
 
 # ---------------------------------------------------------------- temas
 
@@ -140,6 +148,19 @@ TEMAS = {
               "titulo": "#0d1830", "alerta": "#d0263f", "nota": "#b45f00", "editar": "#c2188f", "barra": "#c3cee0"},
 }
 T = dict(TEMAS["escuro"])  # tema em uso
+
+
+_FONTE = {}
+
+
+def fonte_ui():
+    """Fonte da interface: Segoe UI no Windows; no Mac e no Linux, a primeira parecida que existir."""
+    if "nome" not in _FONTE:
+        from PySide6.QtGui import QFontDatabase
+        tem = set(QFontDatabase.families())
+        _FONTE["nome"] = next((f for f in ("Segoe UI", "SF Pro Text", "Helvetica Neue", "Noto Sans", "Ubuntu", "Cantarell",
+                                           "DejaVu Sans") if f in tem), QApplication.font().family())
+    return _FONTE["nome"]
 
 
 def alfa(cor, a):
@@ -170,7 +191,7 @@ def qss(t):
     d, d2 = t["destaque"], t["destaque2"]
     seta = setinhas(t)
     return f"""
-* {{ font-family: "Segoe UI"; font-size: 9.5pt; color: {t['texto']}; }}
+* {{ font-family: "{fonte_ui()}"; font-size: 9.5pt; color: {t['texto']}; }}
 QMainWindow, QDialog {{ background: {t['fundo']}; }}
 QWidget#cabecalho {{ background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {t['cab'][0]}, stop:0.55 {t['cab'][1]}, stop:1 {t['cab'][2]});
     border-bottom: 1px solid {t['borda']}; }}
@@ -414,9 +435,29 @@ def renderizar(pag, escala, avisar=None):
     return img
 
 
+# estilo das zonas em uso (as Configurações preenchem); nome vazio = a palavra do idioma ("Zona")
+ZONA = {"nome": "", "id": "numero", "sep": ".", "cor": "#0a6cff", "linha": "Tracejada", "espessura": 0.25,
+        "pos": "dentro_esq", "etiqueta": "faixa", "texto": 3.2, "nos_arquivos": True}
+POSICOES_ZONA = [("dentro_esq", "Dentro, em cima à esquerda"), ("dentro_dir", "Dentro, em cima à direita"),
+                 ("fora_esq", "Fora, em cima à esquerda"), ("fora_dir", "Fora, em cima à direita"),
+                 ("baixo_esq", "Dentro, embaixo à esquerda"), ("baixo_dir", "Dentro, embaixo à direita")]
+ETIQUETAS_ZONA = [("faixa", "Faixa colorida"), ("caixa", "Caixa com borda"), ("texto", "Só o texto")]
+
+
+def id_zona(n, ez=None):
+    """Identificação da zona: 1, 2, 3… ou A, B, C… (depois do Z vem AA)."""
+    if (ez or ZONA)["id"] != "letra":
+        return str(n)
+    letras = ""
+    while n > 0:
+        n, r = divmod(n - 1, 26)
+        letras = chr(65 + r) + letras
+    return letras
+
+
 def rotulo(d):
-    """Número escrito no balão: 3, ou 1.2 quando o balão é o 2º da zona 1."""
-    return f"{d['zona']}.{d['n']}" if d.get("zona") else str(d["n"])
+    """Número escrito no balão: 3, ou 1.2 (A.2, A2…) quando o balão é o 2º da zona 1."""
+    return f"{id_zona(d['zona'])}{ZONA['sep']}{d['n']}" if d.get("zona") else str(d["n"])
 
 
 def ordem_balao(d):
@@ -424,17 +465,78 @@ def ordem_balao(d):
     return (d.get("zona") or 0, d["n"], d["pag"])
 
 
-COR_ZONA = "#0a6cff"
+def nome_zona(z, ez=None, pdf=False):
+    """Etiqueta da zona: o nome próprio dela ou "Zona 1". No PDF e no CAD a fonte padrão só tem letras latinas;
+    fora delas, a etiqueta vira só a identificação."""
+    ez = ez or ZONA
+    t = z.get("nome") or (f"{ez['nome']} {id_zona(z['n'], ez)}" if ez["nome"] else tr("Zona {n}", n=id_zona(z["n"], ez)))
+    if pdf:
+        try:
+            t.encode("cp1252")
+        except UnicodeEncodeError:
+            return id_zona(z["n"], ez)
+    return t
 
 
-def nome_zona(n):
-    """Etiqueta da zona; no PDF a fonte padrão só tem letras latinas, então fora delas vira "Z 1"."""
-    t = tr("Zona {n}", n=n)
-    try:
-        t.encode("cp1252")
-        return t
-    except UnicodeEncodeError:
-        return f"Z {n}"
+def geometria_zona(z, ez=None, larg=None):
+    """Medidas da zona em pontos (iguais na tela, na prévia e nos arquivos): retângulo, traço e etiqueta."""
+    ez = ez or ZONA
+    x0, y0, x1, y1 = z["rect"]
+    lw, fs = max(ez["espessura"], 0.05) * MM, ez["texto"] * MM
+    texto = nome_zona(z, ez, pdf=larg is None)
+    if larg is None:
+        larg = pymupdf.get_text_length(texto, "hebo", fs)
+    w, h = larg + fs * 0.8, fs * 1.5
+    pos = ez["pos"]
+    x = x1 - w if pos.endswith("dir") else x0
+    y = y0 - h if pos.startswith("fora") else y1 - h if pos.startswith("baixo") else y0
+    tracos = {"Tracejada": (max(4.0, 8 * lw), max(2.0, 4 * lw)), "Pontilhada": (0.01, max(1.5, 3 * lw))}.get(ez["linha"])
+    return {"rect": (x0, y0, x1, y1), "lw": lw, "tracos": tracos, "texto": texto, "fs": fs, "etiqueta": (x, y, w, h),
+            "estilo": ez["etiqueta"], "cor": ez["cor"]}
+
+
+def pintar_zona(p, z, ez=None, px=1.0):
+    """Desenha a zona com o QPainter (tela e prévia das Configurações), em pontos da folha."""
+    f = QFont("Arial")
+    f.setBold(True)
+    f.setPixelSize(max(1, round((ez or ZONA)["texto"] * MM)))
+    texto = nome_zona(z, ez)
+    g = geometria_zona(z, ez, QFontMetricsF(f).horizontalAdvance(texto))
+    cor = QColor(g["cor"])
+    x0, y0, x1, y1 = g["rect"]
+    caneta = QPen(cor, max(g["lw"], px), Qt.SolidLine, Qt.FlatCap)
+    if g["tracos"]:
+        caneta.setDashPattern([max(g["tracos"][0] / caneta.widthF(), 0.01), g["tracos"][1] / caneta.widthF()])
+    p.setPen(caneta)
+    p.setBrush(Qt.NoBrush)
+    p.drawRect(QRectF(x0, y0, x1 - x0, y1 - y0))
+    x, y, w, h = g["etiqueta"]
+    if g["estilo"] != "texto":
+        p.setPen(QPen(cor, max(g["lw"], px)))
+        p.setBrush(cor if g["estilo"] == "faixa" else QColor("#ffffff"))
+        p.drawRect(QRectF(x, y, w, h))
+    p.setFont(f)
+    p.setPen(QColor("#ffffff") if g["estilo"] == "faixa" else cor)
+    p.drawText(QRectF(x, y, w, h), Qt.AlignCenter, texto)
+
+
+def amostra_zona(ez, w=300, h=120):
+    """Prévia da zona nas Configurações: um pedaço de folha com a zona e dois balões."""
+    pm = QPixmap(w * 2, h * 2)
+    pm.setDevicePixelRatio(2)
+    pm.fill(QColor("#ffffff"))
+    p = QPainter(pm)
+    p.setRenderHint(QPainter.Antialiasing)
+    k = 1.6  # pontos da folha → pixels da prévia
+    p.scale(k, k)
+    z = {"n": 1, "rect": [22, 24, w / k - 22, h / k - 12]}
+    pintar_zona(p, z, ez, 1 / k)
+    est = dict(ESTILO_PADRAO)
+    sep = ez["sep"]
+    for i, (cx, cy) in enumerate(((70, 50), (130, 52)), 1):
+        pintar_balao(p, {"n": f"{id_zona(1, ez)}{sep}{i}", "x": cx, "y": cy, "px": cx + 14, "py": cy + 12}, est, 1 / k)
+    p.end()
+    return pm
 
 
 def girar_ponto(x, y, w, h, graus):
@@ -479,15 +581,22 @@ def cad(*args):
         raise RuntimeError("CADCraft:\n" + r.stdout + r.stderr)
 
 
-def libredwg(programa, origem, destino):
-    r = rodar([str(LIBREDWG / programa), "-y", "-o", str(destino), str(origem)], "LibreDWG", cwd=str(LIBREDWG))
+def dwg2dxf():
+    """O conversor do LibreDWG: o que vai junto na pasta LibreDWG (Windows) ou o instalado no sistema (Mac/Linux)."""
+    junto = LIBREDWG / ("dwg2dxf.exe" if sys.platform == "win32" else "dwg2dxf")
+    return junto if junto.exists() else shutil.which("dwg2dxf")
+
+
+def libredwg(origem, destino):
+    programa = Path(dwg2dxf())
+    r = rodar([str(programa), "-y", "-o", str(destino), str(origem)], "LibreDWG", cwd=str(programa.parent))
     if r.returncode or not Path(destino).exists() or Path(destino).stat().st_size == 0:
         raise RuntimeError(tr("LibreDWG não conseguiu converter:") + "\n" + (r.stderr or r.stdout)[-1500:])
 
 
 def conversor_dwg():
     """Quem converte DWG nesta máquina: 'cadcraft', 'libredwg' ou None."""
-    return "cadcraft" if CADCRAFT.exists() else "libredwg" if (LIBREDWG / "dwg2dxf.exe").exists() else None
+    return "cadcraft" if CADCRAFT.exists() else "libredwg" if dwg2dxf() else None
 
 
 def dwg_para_dxf(origem, destino):
@@ -495,10 +604,12 @@ def dwg_para_dxf(origem, destino):
     if quem == "cadcraft":
         cad("convert", origem, destino)
     elif quem == "libredwg":
-        libredwg("dwg2dxf.exe", origem, destino)
-    else:
+        libredwg(origem, destino)
+    elif sys.platform == "win32":
         raise RuntimeError(tr("Para abrir DWG falta o conversor (pasta LibreDWG ao lado do programa ou o CADCraft).\n"
                               "PDF, DXF e imagens funcionam sem ele."))
+    else:
+        raise RuntimeError(tr("Para abrir DWG, instale o LibreDWG (programa dwg2dxf). PDF, DXF e imagens funcionam sem ele."))
 
 
 def dxf_para_dwg(origem, destino):
@@ -604,7 +715,7 @@ def geometria(d, est):
     """Medidas em pontos do PDF: centro, contorno, número, linha de chamada e ponta (a ponta fica exatamente em px, py)."""
     cx, cy, r = d["x"], d["y"], est["diametro"] * MM / 2
     pts = contorno(est["forma"], cx, cy, r)
-    texto, fs = rotulo(d), est["numero"] * MM
+    texto, fs = rotulo(d) if isinstance(d["n"], int) else str(d["n"]), est["numero"] * MM
     larg = pymupdf.get_text_length(texto, "hebo", fs)
     cabe = r * {"Losango": 1.1, "Hexágono": 1.4}.get(est["forma"], 1.5)
     if larg > cabe:
@@ -648,17 +759,20 @@ def rgb255(cor):
 
 
 def desenhar_zona_pdf(pag, z):
-    """Retângulo tracejado da zona com a etiqueta "Zona 1" no canto de cima."""
-    x0, y0, x1, y1 = z["rect"]
-    cor, fs = rgb(COR_ZONA), 9
+    """A zona no PDF, com o estilo das Configurações."""
+    g = geometria_zona(z)
+    cor = rgb(g["cor"])
     sh = pag.new_shape()
-    sh.draw_rect(pymupdf.Rect(x0, y0, x1, y1))
-    sh.finish(color=cor, width=0.7, dashes="[4 2] 0")
-    texto = nome_zona(z["n"])
-    sh.draw_rect(pymupdf.Rect(x0, y0, x0 + pymupdf.get_text_length(texto, "hebo", fs) + 6, y0 + fs + 4))
-    sh.finish(color=cor, fill=cor, width=0.7)
+    sh.draw_rect(pymupdf.Rect(*g["rect"]))
+    t = g["tracos"]
+    sh.finish(color=cor, width=g["lw"], dashes=f"[{t[0]:.2f} {t[1]:.2f}] 0" if t else None, lineCap=1 if t and t[0] < 0.1 else 0)
+    x, y, w, h = g["etiqueta"]
+    if g["estilo"] != "texto":
+        sh.draw_rect(pymupdf.Rect(x, y, x + w, y + h))
+        sh.finish(color=cor, fill=cor if g["estilo"] == "faixa" else (1, 1, 1), width=g["lw"])
     sh.commit()
-    pag.insert_text((x0 + 3, y0 + fs + 0.6), texto, fontname="hebo", fontsize=fs, color=(1, 1, 1))
+    pag.insert_text((x + g["fs"] * 0.4, y + h / 2 + 0.36 * g["fs"]), g["texto"], fontname="hebo", fontsize=g["fs"],
+                    color=(1, 1, 1) if g["estilo"] == "faixa" else cor)
 
 
 def desenhar_pdf(pag, d, est):
@@ -746,18 +860,34 @@ def balao_dxf(doc, lay, d, est, mapa, k):
 
 
 def zona_dxf(doc, lay, z, mapa, k):
-    """A zona no CAD: retângulo tracejado e a etiqueta, na camada ZONAS."""
+    """A zona no CAD (camada ZONAS), com o mesmo estilo do PDF."""
+    from ezdxf.enums import TextEntityAlignment
+
+    g = geometria_zona(z)
+    cor = rgb255(g["cor"])
     if "ZONAS" not in doc.layers:
         doc.layers.add("ZONAS", color=5)
-    if "BALAO_ZONA" not in doc.linetypes:
-        doc.linetypes.add("BALAO_ZONA", pattern=[6 * k, 4 * k, -2 * k])
-    x0, y0, x1, y1 = z["rect"]
-    cantos = [tuple(mapa(*p)) for p in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
-    e = lay.add_lwpolyline(cantos, close=True, dxfattribs={"layer": "ZONAS", "linetype": "BALAO_ZONA"})
-    e.rgb = rgb255(COR_ZONA)
-    t = lay.add_text(nome_zona(z["n"]), height=9 * 0.718 * k, dxfattribs={"layer": "ZONAS"})
-    t.dxf.insert = tuple(mapa(x0 + 3, y0 + 9.6))
-    t.rgb = rgb255(COR_ZONA)
+    base = {"layer": "ZONAS", "lineweight": espessura_dxf(g["lw"] / MM)}
+    if g["tracos"]:
+        nome = f"BALAO_ZONA_{ZONA['linha'].upper()[:5]}"
+        if nome not in doc.linetypes:
+            a, b = g["tracos"]
+            doc.linetypes.add(nome, pattern=[(a + b) * k, a * k if a > 0.1 else 0, -b * k])
+        base["linetype"] = nome
+    x0, y0, x1, y1 = g["rect"]
+    e = lay.add_lwpolyline([tuple(mapa(*p)) for p in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))], close=True, dxfattribs=base)
+    e.rgb = cor
+    x, y, w, h = g["etiqueta"]
+    caixa = [tuple(mapa(*p)) for p in ((x, y), (x + w, y), (x + w, y + h), (x, y + h))]
+    if g["estilo"] == "faixa":
+        hachura = lay.add_hatch(dxfattribs={"layer": "ZONAS"})
+        hachura.set_solid_fill(rgb=cor)
+        hachura.paths.add_polyline_path(caixa, is_closed=True)
+    if g["estilo"] != "texto":
+        lay.add_lwpolyline(caixa, close=True, dxfattribs={"layer": "ZONAS"}).rgb = cor
+    t = lay.add_text(g["texto"], height=g["fs"] * 0.718 * k, dxfattribs={"layer": "ZONAS"})
+    t.set_placement(tuple(mapa(x + w / 2, y + h / 2)), align=TextEntityAlignment.MIDDLE_CENTER)
+    t.rgb = (255, 255, 255) if g["estilo"] == "faixa" else cor
 
 
 def bezier(p0, p1, p2, p3, n=10):
@@ -984,7 +1114,41 @@ def amostra(est, w=54, h=30, numero="1", papel=False, foco="balao"):
 
 # ---------------------------------------------------------------- ícones (Segoe MDL2 + desenhados)
 
+# código do Segoe MDL2 → ícone equivalente do Material Design Icons (Mac/Linux, sem o Segoe)
+ICONES_LIVRES = {
+    0xE8E5: "folder-open-outline", 0xE81C: "history", 0xE74E: "content-save-outline", 0xE792: "content-save-edit-outline",
+    0xEA90: "file-pdf-box", 0xEB9F: "image-outline", 0xE8FD: "format-list-bulleted", 0xE9F9: "file-table-outline",
+    0xE749: "printer-outline", 0xE8BB: "close", 0xE7A7: "undo", 0xE7A6: "redo", 0xE8CB: "sort-numeric-ascending",
+    0xE710: "plus", 0xE8B3: "select-all", 0xE8E6: "selection-off", 0xE74D: "delete-outline", 0xE8AC: "pencil-outline",
+    0xE72C: "refresh", 0xE8C8: "content-copy", 0xE77F: "content-paste", 0xE777: "backup-restore", 0xE762: "equal-box",
+    0xE8A3: "magnify-plus-outline", 0xE71F: "magnify-minus-outline", 0xE9A6: "fit-to-page-outline", 0xE71E: "magnify",
+    0xE76B: "chevron-left", 0xE76C: "chevron-right", 0xE8B4: "rotate-left", -0xE8B4: "rotate-right", 0xE80A: "map-outline",
+    0xE706: "white-balance-sunny", 0xE708: "weather-night", 0xE793: "theme-light-dark", 0xE70E: "chevron-up",
+    0xE70D: "chevron-down", 0xE740: "fullscreen", 0xE897: "help-circle-outline", 0xE713: "cog-outline",
+    0xE711: "close-circle-outline", 0xE790: "palette-outline", 0xE7C3: "file-outline", 0xE8B9: "vector-curve",
+    0xE7EF: "tune", 0xE70F: "pencil",
+}
+_SEGOE = {}
+
+
+def tem_segoe():
+    if "ok" not in _SEGOE:
+        from PySide6.QtGui import QFontDatabase
+        _SEGOE["ok"] = os.environ.get("MAPEAMENTO_ICONES") != "livres" and "Segoe MDL2 Assets" in QFontDatabase.families()
+    return _SEGOE["ok"]
+
+
 def glifo(codigo, cor, px=64):
+    if not tem_segoe():
+        import qtawesome
+        pm = QPixmap(px, px)
+        pm.fill(Qt.transparent)
+        p = QPainter(pm)
+        lado = int(px * 0.82)
+        p.drawPixmap((px - lado) // 2, (px - lado) // 2,
+                     qtawesome.icon("mdi6." + ICONES_LIVRES.get(codigo, "square-rounded-outline"), color=cor).pixmap(lado, lado))
+        p.end()
+        return pm
     pm = QPixmap(px, px)
     pm.fill(Qt.transparent)
     p = QPainter(pm)
@@ -1012,7 +1176,7 @@ def pixmap_balao(cor, px=64, numero="1", fundo=None):
     p.drawPolygon(QPolygonF([QPointF(px * 0.92, px * 0.08), QPointF(px * 0.72, px * 0.16), QPointF(px * 0.84, px * 0.28)]))
     p.setBrush(QColor(fundo) if fundo else Qt.NoBrush)
     p.drawEllipse(QPointF(px * 0.36, px * 0.64), px * 0.27, px * 0.27)
-    f = QFont("Segoe UI")
+    f = QFont(fonte_ui())
     f.setBold(True)
     f.setPixelSize(int(px * 0.3))
     p.setFont(f)
@@ -1044,7 +1208,7 @@ def icone(codigo):
 MARCA_AZUL, MARCA_CIANO, MARCA_ESCURO = "#0a6cff", "#00c2ff", "#0b2e6b"
 
 
-LOGO_IMG = PASTA / "Ícone" / "logo.png"  # círculo branco recortado, fundo transparente
+LOGO_IMG = RECURSOS / "Ícone" / "logo.png"  # círculo branco recortado, fundo transparente
 _LOGO = {}
 
 
@@ -1085,7 +1249,7 @@ def desenhar_marca(p, s):
     p.setPen(QPen(escuro, max(0.8, s * 0.03)))  # balão
     p.setBrush(QBrush(gradiente))
     p.drawEllipse(QPointF(s * cx, s * cy), s * r, s * r)
-    f = QFont("Segoe UI")
+    f = QFont(fonte_ui())
     f.setWeight(QFont.Black)
     f.setPixelSize(max(6, int(s * 0.36)))
     p.setFont(f)
@@ -1202,26 +1366,16 @@ class ZonaItem(QGraphicsItem):
 
     def boundingRect(self):
         x0, y0, x1, y1 = self.z["rect"]
-        return QRectF(x0 - 2, y0 - 2, x1 - x0 + 4, y1 - y0 + 4)
+        x, y, w, h = geometria_zona(self.z, larg=600)["etiqueta"]  # largura de sobra: a etiqueta sempre cabe
+        return QRectF(x0, y0, x1 - x0, y1 - y0).united(QRectF(x - 600 if x < x0 + 1 else x, y, w + 600, h)).adjusted(-3, -3, 3, 3)
+
+    def atualizar(self):
+        self.prepareGeometryChange()
+        self.update()
 
     def paint(self, p, *_):
-        x0, y0, x1, y1 = self.z["rect"]
-        cor = QColor(COR_ZONA)
-        caneta = QPen(cor, 0.7, Qt.DashLine)
-        p.setPen(caneta)
-        p.setBrush(Qt.NoBrush)
-        p.drawRect(QRectF(x0, y0, x1 - x0, y1 - y0))
-        f = QFont("Arial")
-        f.setBold(True)
-        f.setPixelSize(9)
-        texto = nome_zona(self.z["n"])
-        etiqueta = QRectF(x0, y0, QFontMetricsF(f).horizontalAdvance(texto) + 6, 13)
-        p.setPen(QPen(cor, 0.7))
-        p.setBrush(cor)
-        p.drawRect(etiqueta)
-        p.setFont(f)
-        p.setPen(QColor("#ffffff"))
-        p.drawText(etiqueta, Qt.AlignCenter, texto)
+        vistas = self.scene().views() if self.scene() else []
+        pintar_zona(p, self.z, px=1 / vistas[0].transform().m11() if vistas else 1)
 
 
 # ---------------------------------------------------------------- navegador (mapa da folha, aparece segurando o Ctrl)
@@ -1313,7 +1467,7 @@ class Navegador(QWidget):
         p.setPen(QPen(borda, 1.2))
         p.setBrush(fundo)
         p.drawRoundedRect(QRectF(0.5, 0.5, self.width() - 1, self.height() - 1), 12, 12)
-        f = QFont("Segoe UI")
+        f = QFont(fonte_ui())
         f.setPixelSize(11)
         f.setBold(True)
         p.setFont(f)
@@ -1673,8 +1827,8 @@ class Visor(QGraphicsView):
         if self.nova_zona:
             z = self.nova_zona
             if not z["caixa"] and (e.position() - z["tela"]).manhattanLength() > 6:
-                cor = QColor(COR_ZONA)
-                fundo = QColor(COR_ZONA)
+                cor = QColor(ZONA["cor"])
+                fundo = QColor(ZONA["cor"])
                 fundo.setAlpha(25)
                 z["caixa"] = self.cena.addRect(QRectF(z["p0"], p).normalized(), QPen(cor, 0, Qt.DashLine), fundo)
                 z["caixa"].setZValue(20)
@@ -2246,7 +2400,8 @@ DPIS = [("150 dpi · rascunho", 150), ("200 dpi · normal", 200), ("300 dpi · a
 class DialogoConfig(QDialog):
     """Configurações do programa: seções à esquerda, opções à direita. Vale ao clicar em OK."""
 
-    SECOES = [("Geral", 0xE713), ("Salvar", 0xE74E), ("Balões novos", "balao"), ("Lista Excel", 0xE9F9), ("Comportamento", 0xE7EF)]
+    SECOES = [("Geral", 0xE713), ("Salvar", 0xE74E), ("Balões novos", "balao"), ("Zonas", 0xE80A), ("Lista Excel", 0xE9F9),
+              ("Comportamento", 0xE7EF)]
 
     def __init__(self, janela):
         super().__init__(janela)
@@ -2340,6 +2495,69 @@ class DialogoConfig(QDialog):
         p.addWidget(self._linha("Tipo da característica", self.w["tipo_padrao"]))
         p.addStretch()
 
+        # Zonas
+        p = self._pagina("Zonas")
+        self.previa_zona = QLabel()
+        self.previa_zona.setAlignment(Qt.AlignCenter)
+        p.addWidget(self.previa_zona)
+        grade = QWidget()
+        g = QHBoxLayout(grade)
+        g.setContentsMargins(0, 0, 0, 0)
+        g.setSpacing(14)
+        col1, col2 = QVBoxLayout(), QVBoxLayout()
+        g.addLayout(col1, 1)
+        g.addLayout(col2, 1)
+        self.w["zona_nome"] = QLineEdit()
+        self.w["zona_nome"].setPlaceholderText(tr("Zona"))
+        col1.addWidget(self._linha("Nome da área", self.w["zona_nome"], "Ex.: Zona, Área, Vista, Região. Vazio = Zona."))
+        self.w["zona_id"] = QComboBox()
+        self.w["zona_id"].addItem(tr("Números (1, 2, 3)"), "numero")
+        self.w["zona_id"].addItem(tr("Letras (A, B, C)"), "letra")
+        col1.addWidget(self._linha("Identificação", self.w["zona_id"]))
+        self.w["zona_sep"] = QComboBox()
+        for sep in (".", "-", "/"):
+            self.w["zona_sep"].addItem(f"1{sep}1  ·  A{sep}1", sep)
+        self.w["zona_sep"].addItem(tr("Sem separador (A1, B2)"), "")
+        col1.addWidget(self._linha("Número do balão na zona", self.w["zona_sep"]))
+        self.w["zona_nos_arquivos"] = QCheckBox(tr("Mostrar as zonas nos arquivos salvos"))
+        col1.addWidget(self.w["zona_nos_arquivos"])
+        col1.addStretch()
+        self.w["zona_cor"] = QPushButton()
+        self.w["zona_cor"].setObjectName("cor")
+        self.w["zona_cor"].setCursor(Qt.PointingHandCursor)
+        self.w["zona_cor"].clicked.connect(self._escolher_cor_zona)
+        self.w["zona_linha"] = QComboBox()
+        for t in LINHAS:
+            self.w["zona_linha"].addItem(tr(t), t)
+        self.w["zona_espessura"] = numero_mm(0.1, 2, 0.05, 2)
+        linha = QWidget()
+        hl = QHBoxLayout(linha)
+        hl.setContentsMargins(0, 0, 0, 0)
+        hl.addWidget(self.w["zona_cor"])
+        hl.addWidget(self.w["zona_linha"], 1)
+        hl.addWidget(self.w["zona_espessura"])
+        col2.addWidget(self._linha("Linha (cor, tipo e espessura)", linha))
+        self.w["zona_pos"] = QComboBox()
+        for chave, nome in POSICOES_ZONA:
+            self.w["zona_pos"].addItem(tr(nome), chave)
+        col2.addWidget(self._linha("Onde fica o nome da zona", self.w["zona_pos"]))
+        self.w["zona_etiqueta"] = QComboBox()
+        for chave, nome in ETIQUETAS_ZONA:
+            self.w["zona_etiqueta"].addItem(tr(nome), chave)
+        col2.addWidget(self._linha("Como fica escrito", self.w["zona_etiqueta"]))
+        self.w["zona_texto"] = numero_mm(1.5, 10, 0.25, 2)
+        col2.addWidget(self._linha("Altura do texto", self.w["zona_texto"]))
+        col2.addStretch()
+        p.addWidget(grade)
+        p.addWidget(self._dica("O nome de uma zona só (ex.: Vista frontal): botão direito dentro dela → Dar um nome à zona."))
+        p.addStretch()
+        for chave in ("zona_nome",):
+            self.w[chave].textChanged.connect(self._previa_zona)
+        for chave in ("zona_id", "zona_sep", "zona_linha", "zona_pos", "zona_etiqueta"):
+            self.w[chave].currentIndexChanged.connect(self._previa_zona)
+        for chave in ("zona_espessura", "zona_texto"):
+            self.w[chave].valueChanged.connect(self._previa_zona)
+
         # Lista Excel
         p = self._pagina("Lista Excel")
         self.w["medicoes"] = QSpinBox()
@@ -2404,6 +2622,29 @@ class DialogoConfig(QDialog):
             v.addWidget(d)
         return caixa
 
+    @staticmethod
+    def _dica(texto):
+        d = QLabel(tr(texto))
+        d.setObjectName("dica")
+        d.setWordWrap(True)
+        return d
+
+    def _escolher_cor_zona(self):
+        cor = QColorDialog.getColor(QColor(self.w["zona_cor"].property("cor")), self, tr("Escolher cor"))
+        if cor.isValid():
+            self._pintar_botao_cor(cor.name())
+            self._previa_zona()
+
+    def _pintar_botao_cor(self, cor):
+        self.w["zona_cor"].setProperty("cor", cor)
+        self.w["zona_cor"].setStyleSheet(f"QPushButton {{ background: {cor}; min-width: 34px; border-radius: 6px; }}")
+
+    def _previa_zona(self, *_):
+        if not self.w["zona_cor"].property("cor"):  # ainda montando a janela
+            return
+        v = self.valores()
+        self.previa_zona.setPixmap(amostra_zona({k[5:]: x for k, x in v.items() if k.startswith("zona_")}, 420, 150))
+
     def _procurar_pasta(self):
         c = QFileDialog.getExistingDirectory(self, tr("Pasta padrão"), self.w["pasta_saida"].text())
         if c:
@@ -2421,6 +2662,9 @@ class DialogoConfig(QDialog):
                 w.setValue(v)
             elif isinstance(w, QLineEdit):
                 w.setText(str(v))
+            elif isinstance(w, QPushButton):  # botão de cor
+                self._pintar_botao_cor(v)
+        self._previa_zona()
 
     def restaurar(self):
         self._mostrar(dict(PADROES, idioma=idioma_do_sistema(), tema="escuro", pasta_saida=str(SAIDA)))
@@ -2436,6 +2680,8 @@ class DialogoConfig(QDialog):
                 r[k] = w.value()
             elif isinstance(w, QLineEdit):
                 r[k] = w.text().strip()
+            elif isinstance(w, QPushButton):
+                r[k] = w.property("cor")
         return r
 
 
@@ -2600,7 +2846,7 @@ class Janela(QMainWindow):
         h.addWidget(self.marca)
         nome = QLabel(tr("Mapeamento").upper())
         nome.setObjectName("marca")
-        f = QFont("Segoe UI", 11, QFont.Black)
+        f = QFont(fonte_ui(), 11, QFont.Black)
         f.setLetterSpacing(QFont.AbsoluteSpacing, 3)
         nome.setFont(f)
         h.addWidget(nome)
@@ -3137,7 +3383,7 @@ class Janela(QMainWindow):
     def salvar_projeto(self):
         if not self.desenho:
             return
-        PROJETOS.mkdir(exist_ok=True)
+        PROJETOS.mkdir(parents=True, exist_ok=True)
         dados = {"origem": str(self.desenho.caminho), "estilo": self.estilo, "proximo": self.spin.value(), "saida": self.saida,
                  "rotacao": {str(p): g for p, g in self.desenho.rot.items()}, "zonas": self.zonas, "baloes": self.baloes}
         self.projeto().write_text(json.dumps(dados, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -3261,7 +3507,7 @@ class Janela(QMainWindow):
         if not self.desenho:
             return False
         self.visor.cancelar()
-        SAIDA.mkdir(exist_ok=True)
+        SAIDA.mkdir(parents=True, exist_ok=True)
         dlg = DialogoSalvar(self, formato or (self.saida["formato"] if self.saida else self.op["formato_padrao"]), self.saida)
         if dlg.exec() != QDialog.Accepted:
             return False
@@ -3289,15 +3535,15 @@ class Janela(QMainWindow):
         caixa.addButton(tr("Fechar"), QMessageBox.RejectRole)
         caixa.exec()
         if caixa.clickedButton() is abrir:
-            os.startfile(arquivos[0])
+            abrir_no_sistema(arquivos[0])
         elif caixa.clickedButton() is pasta:
-            subprocess.Popen(["explorer", "/select,", str(arquivos[0])])
+            abrir_no_sistema(arquivos[0], na_pasta=True)
         return True
 
     def _baloneado(self, paginas):
         """PDF com os balões desenhados, só com as folhas pedidas."""
         doc = pymupdf.open("pdf", self.desenho.pdf)
-        for z in self.zonas:
+        for z in self.zonas if ZONA["nos_arquivos"] else []:
             if z["pag"] in paginas:
                 desenhar_zona_pdf(doc[z["pag"]], z)
         for d in self.baloes:
@@ -3355,7 +3601,7 @@ class Janela(QMainWindow):
             onde = {i: (msp, mapas[i][0], mapas[i][1]) for i in paginas}
         if "BALOES" not in doc.layers:
             doc.layers.add("BALOES", color=1)
-        for z in self.zonas:
+        for z in self.zonas if ZONA["nos_arquivos"] else []:
             if z["pag"] in onde:
                 lay, mapa, k = onde[z["pag"]]
                 zona_dxf(doc, lay, z, mapa, k)
@@ -3529,10 +3775,23 @@ class Janela(QMainWindow):
 
     def menu_zona(self, z, onde):
         m = QMenu(self)
-        m.addAction(icone(0xE8AC), tr("Mudar o número da zona ({n})…", n=z["n"]), lambda: self.renumerar_zona(z))
+        m.addAction(icone(0xE8AC), tr("Mudar o número da zona ({n})…", n=id_zona(z["n"])), lambda: self.renumerar_zona(z))
+        m.addAction(icone(0xE70F), tr("Dar um nome à zona…"), lambda: self.nomear_zona(z))
         m.addSeparator()
         m.addAction(icone(0xE74D), tr("Excluir a zona {n}", n=z["n"]), lambda: self.excluir_zona(z))
         m.exec(onde)
+
+    def nomear_zona(self, z):
+        nome, ok = QInputDialog.getText(self, tr("Nome da zona"), tr("Nome que aparece na etiqueta (vazio = automático):"),
+                                        text=z.get("nome", ""))
+        if not ok:
+            return
+        if nome.strip():
+            z["nome"] = nome.strip()
+        else:
+            z.pop("nome", None)
+        self.visor.recarregar()
+        self.mudou()
 
     def renumerar_zona(self, z):
         n, ok = QInputDialog.getInt(self, tr("Número da zona"), tr("Novo número da zona:"), z["n"], 1, 999)
@@ -3902,6 +4161,7 @@ class Janela(QMainWindow):
                 self.op[k] = type(padrao)(self.cfg.value(k, padrao, type=type(padrao)))
             except (TypeError, ValueError):
                 self.op[k] = padrao
+        ZONA.update({k[5:]: v for k, v in self.op.items() if k.startswith("zona_")})
 
     def configuracoes(self):
         dlg = DialogoConfig(self)
@@ -3916,6 +4176,8 @@ class Janela(QMainWindow):
         if v["tema"] != self.cfg.value("tema", "escuro"):
             self.aplicar_tema(v["tema"])
         self.atualizar_lista()
+        self.visor.recarregar()  # zonas e balões com o estilo novo
+        self.visor.atualizar_todos()
         if v["idioma"] != IDIOMA[0]:
             antes = IDIOMA[0]
             self.cfg.setValue("idioma", v["idioma"])
@@ -3956,6 +4218,19 @@ class Janela(QMainWindow):
         self.msg.setText(texto)
 
 
+def abrir_no_sistema(caminho, na_pasta=False):
+    """Abre o arquivo no programa padrão, ou a pasta com ele marcado (Windows, Mac e Linux)."""
+    if sys.platform == "win32":
+        if na_pasta:
+            subprocess.Popen(["explorer", "/select,", str(caminho)])
+        else:
+            os.startfile(caminho)
+    elif sys.platform == "darwin":
+        subprocess.Popen(["open", "-R", str(caminho)] if na_pasta else ["open", str(caminho)])
+    else:
+        subprocess.Popen(["xdg-open", str(Path(caminho).parent if na_pasta else caminho)])
+
+
 def reiniciar_programa(arquivo=None):
     """Abre o programa de novo (para valer o idioma novo); quem chama fecha esta janela depois."""
     args = [] if getattr(sys, "frozen", False) else [str(Path(__file__).resolve())]
@@ -3987,6 +4262,8 @@ def main():
         app.setLayoutDirection(Qt.RightToLeft)
     j = Janela()
     j.ajustar_a_tela()
+    if os.environ.get("MAPEAMENTO_FECHAR_SOZINHO"):  # usado na montagem automática: confere que o programa empacotado abre
+        QTimer.singleShot(4000, lambda: (print("abriu:", j.windowTitle(), "| idioma:", IDIOMA[0], "| textos:", len(TXT)), app.quit()))
     if len(sys.argv) > 1:
         j.abrir(sys.argv[1])
     sys.exit(app.exec())

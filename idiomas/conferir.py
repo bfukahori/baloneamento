@@ -17,12 +17,13 @@ from pathlib import Path
 AQUI = Path(__file__).parent
 PROGRAMA = AQUI.parent / "baloneamento.py"
 LISTAS = {"PONTAS": None, "FORMAS": None, "LINHAS": None, "TIPOS": None, "ESPECIAIS": None, "COLUNAS": None,
-          "ATALHOS": None, "CORES_RAPIDAS": 0, "DPIS": 0, "SECOES": 0, "FORMATOS": 1}  # None = todos; n = só a posição n
+          "ATALHOS": None, "CORES_RAPIDAS": 0, "DPIS": 0, "SECOES": 0, "FORMATOS": 1,
+          "POSICOES_ZONA": 1, "ETIQUETAS_ZONA": 1}  # None = todos; n = só a posição n
 SO_TECLAS = r"(?:(?:Ctrl|Shift|Alt)\+\S*|F\d+|[A-Z](?![A-Za-z])|Delete|PgUp|PgDn|PDF|JPEG|PNG|DWG|DXF|[ /])+"  # atalhos e siglas não se traduzem
 # textos do instalador (Instalador/baloneamento.iss lê das traduções pelo gerar_instalador.py)
 INSTALADOR = ["Criar atalho na Área de Trabalho", "Pôr \"Abrir no Mapeamento\" no botão direito de PDF, DWG e DXF",
               "Abrir no Mapeamento", "Abrir o Mapeamento agora"]
-CHAMADAS = {"tr": (0,), "Grupo": (0,), "campo": (0,), "_linha": (0, 2), "_pagina": (0,)}
+CHAMADAS = {"tr": (0,), "Grupo": (0,), "campo": (0,), "_linha": (0, 2), "_pagina": (0,), "_dica": (0,)}
 
 
 def textos():
