@@ -8,12 +8,12 @@
 #
 # Uso:  powershell -ExecutionPolicy Bypass -File construir.ps1 [-Versao 1.0.0]
 param(
-    [string]$Versao = "",  # vazio = a VERSAO do baloneamento.py
+    [string]$Versao = "",  # vazio = a VERSAO do motor.py
     [string]$Iscc = "$env:LOCALAPPDATA\Programs\Inno Setup 7\ISCC.exe"
 )
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
-if (-not $Versao) { $Versao = [regex]::Match((Get-Content baloneamento.py -Raw -Encoding UTF8), 'VERSAO = "([\d.]+)"').Groups[1].Value }
+if (-not $Versao) { $Versao = [regex]::Match((Get-Content motor.py -Raw -Encoding UTF8), 'VERSAO = "([\d.]+)"').Groups[1].Value }
 
 $sobra = @("scipy", "pandas", "lxml", "matplotlib", "tkinter", "IPython",
            "PySide6.QtQml", "PySide6.QtQuick", "PySide6.QtPdf", "PySide6.QtNetwork", "PySide6.QtOpenGL")

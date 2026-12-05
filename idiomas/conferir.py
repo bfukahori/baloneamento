@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 AQUI = Path(__file__).parent
-PROGRAMA = AQUI.parent / "baloneamento.py"
+PROGRAMAS = [AQUI.parent / "baloneamento.py", AQUI.parent / "motor.py"]
 LISTAS = {"PONTAS": None, "FORMAS": None, "LINHAS": None, "TIPOS": None, "ESPECIAIS": None, "COLUNAS": None,
           "ATALHOS": None, "CORES_RAPIDAS": 0, "DPIS": 0, "SECOES": 0, "FORMATOS": 1,
           "POSICOES_ZONA": 1, "ETIQUETAS_ZONA": 1}  # None = todos; n = só a posição n
@@ -27,54 +27,57 @@ CHAMADAS = {"tr": (0,), "Grupo": (0,), "campo": (0,), "_linha": (0, 2), "_pagina
 
 
 def textos():
-    arvore = ast.parse(PROGRAMA.read_text(encoding="utf-8"))
     achados = {}
+    base = 0
 
     def guarda(no):
         if (isinstance(no, ast.Constant) and isinstance(no.value, str) and re.search(r"[^\W\d_]", no.value)
                 and not re.fullmatch(SO_TECLAS, no.value)):
-            achados.setdefault(no.value, no.lineno)
+            achados.setdefault(no.value, base + no.lineno)
 
     def nome_func(f):
         return f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) else None
 
-    for no in ast.walk(arvore):
-        if isinstance(no, ast.Call):
-            nome = nome_func(no.func)
-            for i in CHAMADAS.get(nome, ()):
-                if i < len(no.args):
-                    guarda(no.args[i])
-            if nome == "A":  # A(nome, texto, ícone, função, atalho, dica)
-                for i in (1, 5):
+    for n, programa in enumerate(PROGRAMAS):
+        base = n * 10 ** 5  # os textos do programa vêm antes dos do motor
+        arvore = ast.parse(programa.read_text(encoding="utf-8"))
+        for no in ast.walk(arvore):
+            if isinstance(no, ast.Call):
+                nome = nome_func(no.func)
+                for i in CHAMADAS.get(nome, ()):
                     if i < len(no.args):
                         guarda(no.args[i])
-        elif isinstance(no, ast.Assign) and len(no.targets) == 1 and isinstance(no.targets[0], ast.Name) and no.targets[0].id in LISTAS:
-            pos = LISTAS[no.targets[0].id]
-            valor = no.value
-            itens = valor.values if isinstance(valor, ast.Dict) else valor.elts if isinstance(valor, (ast.List, ast.Tuple)) else []
-            for item in itens:
-                if pos is None:
-                    for sub in ast.walk(item):
-                        guarda(sub)
-                elif isinstance(item, ast.Tuple) and pos < len(item.elts):
-                    guarda(item.elts[pos])
-        elif isinstance(no, (ast.For, ast.ListComp, ast.GeneratorExp)):  # for x in ("A", "B"): … tr(x)
-            corpo = no.body if isinstance(no, ast.For) else [no.elt]
-            if not isinstance(no, ast.For):
-                no = no.generators[0]
-            alvo, it = no.target, no.iter
-            if isinstance(it, ast.Call) and nome_func(it.func) == "enumerate" and it.args:
-                it, alvo = it.args[0], alvo.elts[1] if isinstance(alvo, ast.Tuple) else alvo
-            if not isinstance(it, (ast.Tuple, ast.List)):
-                continue
-            nomes = [alvo.id] if isinstance(alvo, ast.Name) else [e.id if isinstance(e, ast.Name) else None for e in getattr(alvo, "elts", [])]
-            usados = {n.args[0].id for c in corpo for n in ast.walk(c) if isinstance(n, ast.Call) and nome_func(n.func) == "tr"
-                      and n.args and isinstance(n.args[0], ast.Name)}
-            for el in it.elts:
-                partes = [el] if isinstance(alvo, ast.Name) else getattr(el, "elts", [])
-                for nome, parte in zip(nomes, partes):
-                    if nome in usados:
-                        guarda(parte)
+                if nome == "A":  # A(nome, texto, ícone, função, atalho, dica)
+                    for i in (1, 5):
+                        if i < len(no.args):
+                            guarda(no.args[i])
+            elif isinstance(no, ast.Assign) and len(no.targets) == 1 and isinstance(no.targets[0], ast.Name) and no.targets[0].id in LISTAS:
+                pos = LISTAS[no.targets[0].id]
+                valor = no.value
+                itens = valor.values if isinstance(valor, ast.Dict) else valor.elts if isinstance(valor, (ast.List, ast.Tuple)) else []
+                for item in itens:
+                    if pos is None:
+                        for sub in ast.walk(item):
+                            guarda(sub)
+                    elif isinstance(item, ast.Tuple) and pos < len(item.elts):
+                        guarda(item.elts[pos])
+            elif isinstance(no, (ast.For, ast.ListComp, ast.GeneratorExp)):  # for x in ("A", "B"): … tr(x)
+                corpo = no.body if isinstance(no, ast.For) else [no.elt]
+                if not isinstance(no, ast.For):
+                    no = no.generators[0]
+                alvo, it = no.target, no.iter
+                if isinstance(it, ast.Call) and nome_func(it.func) == "enumerate" and it.args:
+                    it, alvo = it.args[0], alvo.elts[1] if isinstance(alvo, ast.Tuple) else alvo
+                if not isinstance(it, (ast.Tuple, ast.List)):
+                    continue
+                nomes = [alvo.id] if isinstance(alvo, ast.Name) else [e.id if isinstance(e, ast.Name) else None for e in getattr(alvo, "elts", [])]
+                usados = {n.args[0].id for c in corpo for n in ast.walk(c) if isinstance(n, ast.Call) and nome_func(n.func) == "tr"
+                          and n.args and isinstance(n.args[0], ast.Name)}
+                for el in it.elts:
+                    partes = [el] if isinstance(alvo, ast.Name) else getattr(el, "elts", [])
+                    for nome, parte in zip(nomes, partes):
+                        if nome in usados:
+                            guarda(parte)
     for t in INSTALADOR:
         achados.setdefault(t, 10 ** 6)
     return dict(sorted(achados.items(), key=lambda kv: kv[1]))
