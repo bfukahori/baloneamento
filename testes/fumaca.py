@@ -63,6 +63,13 @@ for formato in ("pdf", "png", "dxf", "xlsx"):
     except Exception as erro:  # noqa: BLE001
         confere(False, f"salva {formato.upper()}: {erro}")
 
+confere(b.numero_versao("v1.10.0") > b.numero_versao("1.9.2") > b.numero_versao("1.9"), "compara versões (1.10 > 1.9.2 > 1.9)")
+confere(b.tem_versao_nova({"versao": "99.0.0"}) and not b.tem_versao_nova({"versao": b.VERSAO}), "reconhece versão nova")
+info = {"versao": "99.0.0", "notas": "**Teste**", "pagina": "https://example.com", "arquivo": None, "tamanho": 0, "sha256": ""}
+confere(b.DialogoAtualizacao(j, info).windowTitle() != "", "janela de versão nova")
+cfg = b.DialogoConfig(j)
+confere(cfg.secoes.count() == len(b.DialogoConfig.SECOES) and "atualizar_auto" in cfg.valores(), "configurações com Atualizações")
+
 j.alterado = False
 QSettings("Mapeamento-teste", "Mapeamento").clear()
 print(f"\n{'tudo certo' if not confere.falhas else str(confere.falhas) + ' falha(s)'}  ({sys.platform})")

@@ -26,9 +26,9 @@ import time
 from pathlib import Path
 
 import pymupdf
-from PySide6.QtCore import QEvent, QEventLoop, QLibraryInfo, QDate, QLocale, QPointF, QProcess, QRectF, QSettings, QSize, Qt, QTimer, QTranslator
+from PySide6.QtCore import QEvent, QEventLoop, QLibraryInfo, QDate, QDateTime, QLocale, QPointF, QProcess, QRectF, QSettings, QSize, Qt, QTimer, QTranslator, QUrl
 from PySide6.QtGui import (
-    QAction, QActionGroup, QBrush, QColor, QCursor, QFont, QFontMetricsF, QGuiApplication, QIcon, QImage, QKeySequence,
+    QAction, QActionGroup, QBrush, QColor, QCursor, QDesktopServices, QFont, QFontMetricsF, QGuiApplication, QIcon, QImage, QKeySequence,
     QLinearGradient, QPageLayout,
     QPainter, QPainterPath, QPalette, QPen, QPixmap, QPolygonF,
 )
@@ -37,9 +37,11 @@ from PySide6.QtWidgets import (
     QFileDialog, QFrame, QGraphicsDropShadowEffect, QGraphicsItem, QGraphicsScene, QGraphicsView, QHBoxLayout, QHeaderView,
     QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMainWindow, QMenu, QMessageBox, QProgressBar, QPushButton, QRadioButton,
     QScrollArea, QSizePolicy, QSlider, QSpinBox, QStackedWidget, QStyledItemDelegate, QTableWidget, QTableWidgetItem,
-    QToolButton, QVBoxLayout, QWidget,
+    QTextBrowser, QToolButton, QVBoxLayout, QWidget,
 )
 
+VERSAO = "1.4.0"  # o construir.ps1 e o instalador leem daqui; a release no GitHub tem de ser v + este número
+REPOSITORIO = "bfukahori/baloneamento"
 PASTA = Path(sys.executable).parent if getattr(sys, "frozen", False) else Path(__file__).parent  # no .exe: a pasta do .exe
 # arquivos que vão junto (idiomas, logo): no Windows ficam ao lado do .exe; no Mac e no Linux, dentro do pacote
 RECURSOS = Path(getattr(sys, "_MEIPASS", PASTA)) if (Path(getattr(sys, "_MEIPASS", PASTA)) / "idiomas").exists() else PASTA
@@ -129,7 +131,8 @@ PADROES = {"formato_padrao": "pdf", "dpi_padrao": 300, "qualidade_padrao": 92, "
            "ler_cota": True, "raio_cota": 7.0, "tipo_padrao": "Dimensional", "medicoes": 5, "casas": 0, "separador": "auto",
            "navegador_ctrl": True, "qtd_recentes": 10, "confirmar_excluir": False,
            "zona_nome": "", "zona_id": "numero", "zona_sep": ".", "zona_cor": "#0a6cff", "zona_linha": "Tracejada",
-           "zona_espessura": 0.25, "zona_pos": "dentro_esq", "zona_etiqueta": "faixa", "zona_texto": 3.2, "zona_nos_arquivos": True}
+           "zona_espessura": 0.25, "zona_pos": "dentro_esq", "zona_etiqueta": "faixa", "zona_texto": 3.2, "zona_nos_arquivos": True,
+           "atualizar_auto": True}
 
 # ---------------------------------------------------------------- temas
 
@@ -1126,7 +1129,7 @@ ICONES_LIVRES = {
     0xE706: "white-balance-sunny", 0xE708: "weather-night", 0xE793: "theme-light-dark", 0xE70E: "chevron-up",
     0xE70D: "chevron-down", 0xE740: "fullscreen", 0xE897: "help-circle-outline", 0xE713: "cog-outline",
     0xE711: "close-circle-outline", 0xE790: "palette-outline", 0xE7C3: "file-outline", 0xE8B9: "vector-curve",
-    0xE7EF: "tune", 0xE70F: "pencil",
+    0xE7EF: "tune", 0xE70F: "pencil", 0xE895: "update",
 }
 _SEGOE = {}
 
@@ -2401,7 +2404,7 @@ class DialogoConfig(QDialog):
     """Configurações do programa: seções à esquerda, opções à direita. Vale ao clicar em OK."""
 
     SECOES = [("Geral", 0xE713), ("Salvar", 0xE74E), ("Balões novos", "balao"), ("Zonas", 0xE80A), ("Lista Excel", 0xE9F9),
-              ("Comportamento", 0xE7EF)]
+              ("Comportamento", 0xE7EF), ("Atualizações", 0xE895)]
 
     def __init__(self, janela):
         super().__init__(janela)
@@ -2586,6 +2589,31 @@ class DialogoConfig(QDialog):
         p.addWidget(self._linha("Arquivos recentes na lista", self.w["qtd_recentes"]))
         p.addStretch()
 
+        # Atualizações
+        p = self._pagina("Atualizações")
+        versao = QLabel(tr("Versão instalada: {v}", v=VERSAO))
+        versao.setStyleSheet("font-size: 11pt;")
+        p.addWidget(versao)
+        self.w["atualizar_auto"] = QCheckBox(tr("Procurar atualizações ao abrir o programa"))
+        p.addWidget(self.w["atualizar_auto"])
+        procurar = QPushButton(tr("Procurar agora"))
+        procurar.setIcon(icone(0xE895))
+        procurar.clicked.connect(self._procurar_atualizacao)
+        self.situacao = QLabel()
+        self.situacao.setObjectName("rotulo")
+        self.situacao.setWordWrap(True)
+        caixa = QWidget()
+        hl = QHBoxLayout(caixa)
+        hl.setContentsMargins(0, 0, 0, 0)
+        hl.addWidget(procurar)
+        hl.addWidget(self.situacao, 1)
+        p.addWidget(caixa)
+        quando = float(janela.cfg.value("ultima_consulta", 0) or 0)
+        self.situacao.setText(tr("Última consulta: {quando}", quando=local().toString(
+            QDateTime.fromSecsSinceEpoch(int(quando)), QLocale.ShortFormat)) if quando else tr("Ainda não consultado."))
+        p.addWidget(self._dica("A consulta só lê a página de versões do GitHub; nada dos seus desenhos é enviado."))
+        p.addStretch()
+
         valores = dict(op, idioma=IDIOMA[0], tema=janela.cfg.value("tema", "escuro"),
                        pasta_saida=janela.cfg.value("pasta_saida", str(SAIDA)))
         self._mostrar(valores)
@@ -2645,6 +2673,21 @@ class DialogoConfig(QDialog):
         v = self.valores()
         self.previa_zona.setPixmap(amostra_zona({k[5:]: x for k, x in v.items() if k.startswith("zona_")}, 420, 150))
 
+    def _procurar_atualizacao(self):
+        try:
+            info = self.j.em_segundo_plano(tr("Procurando atualizações…"), ultima_versao)
+        except Exception:
+            self.situacao.setText(tr("Não consegui consultar. Confira a internet e tente de novo."))
+            return
+        self.j.cfg.setValue("ultima_consulta", time.time())
+        if not tem_versao_nova(info):
+            self.situacao.setText(tr("Você está com a versão mais nova ({v}).", v=VERSAO))
+            return
+        self.situacao.setText(tr("Versão {v} disponível", v=info["versao"]))
+        if self.j.oferecer_atualizacao(info) == "atualizar":
+            self.reject()  # fecha as configurações antes de o programa fechar para instalar
+            QTimer.singleShot(0, lambda: self.j.atualizar_programa(info))
+
     def _procurar_pasta(self):
         c = QFileDialog.getExistingDirectory(self, tr("Pasta padrão"), self.w["pasta_saida"].text())
         if c:
@@ -2683,6 +2726,121 @@ class DialogoConfig(QDialog):
             elif isinstance(w, QPushButton):
                 r[k] = w.property("cor")
         return r
+
+
+# ---------------------------------------------------------------- atualizações
+# A versão nova é a última publicada na página de versões do GitHub (releases/latest).
+# A cópia instalada no Windows baixa o instalador e se atualiza; a portátil, a do Mac e a do Linux abrem a página para baixar.
+
+def numero_versao(texto):
+    """'v1.10.2' → (1, 10, 2), para comparar versões como números."""
+    return tuple(int(n) for n in re.findall(r"\d+", texto or "")[:3])
+
+
+def abrir_url(url, tempo, **cab):
+    """HTTPS com os certificados do sistema; no Mac e no Linux empacotados, os do certifi (vão junto no pacote)."""
+    import ssl
+    import urllib.request
+    contexto = ssl.create_default_context()
+    if sys.platform != "win32":
+        try:
+            import certifi
+            contexto = ssl.create_default_context(cafile=certifi.where())
+        except ImportError:
+            pass
+    pedido = urllib.request.Request(url, headers={"User-Agent": f"Mapeamento/{VERSAO}", **cab})
+    return urllib.request.urlopen(pedido, timeout=tempo, context=contexto)
+
+
+def ultima_versao():
+    """Consulta o GitHub (só leitura, sem enviar nada do usuário) e devolve a última versão e o arquivo deste sistema."""
+    with abrir_url(f"https://api.github.com/repos/{REPOSITORIO}/releases/latest", 10, Accept="application/vnd.github+json") as r:
+        dados = json.loads(r.read().decode("utf-8"))
+    nome = {"win32": "Ballooning-Setup.exe", "darwin": "Mapeamento-Mac.dmg"}.get(sys.platform, "Mapeamento-Linux-x86_64.AppImage")
+    anexo = next((a for a in dados.get("assets", []) if a.get("name") == nome), {})
+    return {"versao": dados.get("tag_name", "").lstrip("vV"), "notas": dados.get("body") or "",
+            "pagina": dados.get("html_url") or f"https://github.com/{REPOSITORIO}/releases/latest",
+            "arquivo": anexo.get("browser_download_url"), "tamanho": anexo.get("size", 0),
+            "sha256": (anexo.get("digest") or "").removeprefix("sha256:")}
+
+
+def notas_no_idioma(texto):
+    """As notas da versão vêm em português e em inglês (**Português** … **English** …): mostra só a parte do idioma."""
+    partes = re.split(r"^\*\*English\*\*\s*$", texto, maxsplit=1, flags=re.M)
+    if len(partes) < 2:
+        return texto
+    return re.sub(r"^\*\*Português\*\*\s*$", "", partes[0], flags=re.M).strip() if IDIOMA[0] == "pt" else partes[1].strip()
+
+
+def tem_versao_nova(info):
+    return numero_versao(info.get("versao")) > numero_versao(VERSAO)
+
+
+def instalado_pelo_instalador():
+    """Cópia do Windows instalada pelo instalador (tem o desinstalador ao lado do .exe)."""
+    return sys.platform == "win32" and getattr(sys, "frozen", False) and any(PASTA.glob("unins*.exe"))
+
+
+def baixar(url, destino, tamanho, passo):
+    """Baixa em blocos, contando os MB no passo (o aviso de espera mostra), e devolve o SHA-256 do arquivo."""
+    soma, feito = hashlib.sha256(), 0
+    with abrir_url(url, 30) as r, open(destino, "wb") as f:
+        while bloco := r.read(256 * 1024):
+            f.write(bloco)
+            soma.update(bloco)
+            feito += len(bloco)
+            passo["texto"] = tr("{feito} de {total} MB", feito=feito // 2**20, total=max(tamanho, feito) // 2**20)
+    if tamanho and feito != tamanho:
+        raise RuntimeError(tr("O arquivo baixado não confere com o publicado. Tente de novo."))
+    return soma.hexdigest()
+
+
+class DialogoAtualizacao(QDialog):
+    """Versão nova encontrada: mostra as novidades e pergunta o que fazer (escolha: atualizar, pular ou depois)."""
+
+    def __init__(self, janela, info):
+        super().__init__(janela)
+        self.escolha = "depois"
+        self.setWindowTitle(tr("Atualização disponível"))
+        self.resize(min(620, int(janela.width() * 0.9)), min(520, int(janela.height() * 0.85)))
+        v = QVBoxLayout(self)
+        v.setContentsMargins(20, 18, 20, 16)
+        v.setSpacing(10)
+        titulo = QLabel(tr("{programa} {v} está disponível", programa=tr("Mapeamento"), v=info["versao"]))
+        titulo.setObjectName("tituloDlg")
+        titulo.setStyleSheet("font-size: 14pt;")
+        v.addWidget(titulo)
+        atual = QLabel(tr("Você está com a versão {v}.", v=VERSAO))
+        atual.setObjectName("rotulo")
+        v.addWidget(atual)
+        notas = QTextBrowser()
+        notas.setOpenExternalLinks(True)
+        notas.setMarkdown(f"### {tr('Novidades')}\n\n{notas_no_idioma(info['notas'])}" if info["notas"] else tr("Novidades"))
+        v.addWidget(notas, 1)
+        instala = instalado_pelo_instalador() and info.get("arquivo")
+        dica = QLabel(tr("O programa fecha, instala a versão nova e abre de novo.") if instala
+                      else tr("A página de download abre no navegador."))
+        dica.setObjectName("dica")
+        dica.setWordWrap(True)
+        v.addWidget(dica)
+        botoes = QHBoxLayout()
+        pular = QPushButton(tr("Pular esta versão"))
+        pular.clicked.connect(lambda: self._sair("pular"))
+        botoes.addWidget(pular)
+        botoes.addStretch()
+        depois = QPushButton(tr("Depois"))
+        depois.clicked.connect(self.reject)
+        botoes.addWidget(depois)
+        ir = QPushButton(tr("Atualizar agora") if instala else tr("Baixar"))
+        ir.setObjectName("primario")
+        ir.setDefault(True)
+        ir.clicked.connect(lambda: self._sair("atualizar"))
+        botoes.addWidget(ir)
+        v.addLayout(botoes)
+
+    def _sair(self, escolha):
+        self.escolha = escolha
+        self.accept()
 
 
 # ---------------------------------------------------------------- janela
@@ -3164,6 +3322,12 @@ class Janela(QMainWindow):
         self.rot_qtd = QLabel()
         for w in (self.rot_sel, self.rot_zoom, self.rot_qtd):
             sb.addPermanentWidget(w)
+        self.bt_versao = QPushButton()  # aparece quando a consulta ao abrir acha versão nova
+        self.bt_versao.setObjectName("primario")
+        self.bt_versao.setCursor(Qt.PointingHandCursor)
+        self.bt_versao.clicked.connect(lambda: self.oferecer_atualizacao(self.versao_nova, agir=True))
+        self.bt_versao.hide()
+        sb.addPermanentWidget(self.bt_versao)
 
     # --- tema e tamanho da tela
     def aplicar_tema(self, nome):
@@ -4190,6 +4354,73 @@ class Janela(QMainWindow):
                 reiniciar_programa(self.desenho.caminho if self.desenho else None)
                 self.close()
 
+    # --- atualizações
+    def procurar_ao_abrir(self):
+        """Consulta o GitHub em segundo plano, no máximo 1 vez a cada 20 h; sem internet, tenta na próxima abertura."""
+        if not self.op["atualizar_auto"] or time.time() - float(self.cfg.value("ultima_consulta", 0) or 0) < 20 * 3600:
+            return
+        resultado = {}
+
+        def consultar():
+            try:
+                resultado["info"] = ultima_versao()
+            except Exception:
+                pass
+
+        fio = threading.Thread(target=consultar, daemon=True)
+        fio.start()
+
+        def ver():
+            if fio.is_alive():
+                QTimer.singleShot(500, ver)
+                return
+            info = resultado.get("info")
+            if not info:
+                return
+            self.cfg.setValue("ultima_consulta", time.time())
+            if not tem_versao_nova(info) or info["versao"] == self.cfg.value("pular_versao", ""):
+                return
+            self.versao_nova = info
+            self.bt_versao.setText("⬆ " + tr("Versão {v} disponível", v=info["versao"]))
+            self.bt_versao.show()
+            if not self.desenho and not QApplication.activeModalWidget():  # sem desenho aberto, já pergunta
+                self.oferecer_atualizacao(info, agir=True)
+
+        QTimer.singleShot(500, ver)
+
+    def oferecer_atualizacao(self, info, agir=False):
+        """Mostra a versão nova; devolve a escolha. agir=True já atualiza quando a escolha é atualizar."""
+        dlg = DialogoAtualizacao(self, info)
+        dlg.exec()
+        if dlg.escolha == "pular":
+            self.cfg.setValue("pular_versao", info["versao"])
+            self.bt_versao.hide()
+        elif dlg.escolha == "atualizar" and agir:
+            self.atualizar_programa(info)
+        return dlg.escolha
+
+    def atualizar_programa(self, info):
+        """Instalado no Windows: baixa o instalador, confere, fecha e instala (ele abre o programa de novo).
+        Portátil, Mac e Linux: abre a página da versão no navegador."""
+        if not (instalado_pelo_instalador() and info.get("arquivo")):
+            QDesktopServices.openUrl(QUrl(info["pagina"]))
+            return
+        if not self.pode_fechar():
+            return
+        destino = Path(tempfile.gettempdir()) / f"Mapeamento-{info['versao']}-Setup.exe"
+        try:
+            soma = self.em_segundo_plano(tr("Baixando a versão {v}…", v=info["versao"]),
+                                         lambda: baixar(info["arquivo"], destino, info["tamanho"], self.passo), imediato=True)
+            if info["sha256"] and soma != info["sha256"]:
+                raise RuntimeError(tr("O arquivo baixado não confere com o publicado. Tente de novo."))
+        except Exception as erro:
+            destino.unlink(missing_ok=True)
+            QMessageBox.warning(self, tr("Atualizações"), tr("Não consegui baixar a atualização:") + f"\n{erro}")
+            return
+        subprocess.Popen([str(destino), "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/REABRIR=1"])
+        self.alterado = False
+        self.close()
+
     def avisar(self):
         n = len(self.selecionados())
         self.rot_sel.setText(tr("{n} selecionado(s)", n=n) if n else "")
@@ -4266,6 +4497,8 @@ def main():
         QTimer.singleShot(4000, lambda: (print("abriu:", j.windowTitle(), "| idioma:", IDIOMA[0], "| textos:", len(TXT)), app.quit()))
     if len(sys.argv) > 1:
         j.abrir(sys.argv[1])
+    if not os.environ.get("MAPEAMENTO_FECHAR_SOZINHO"):
+        QTimer.singleShot(3000, j.procurar_ao_abrir)
     sys.exit(app.exec())
 
 

@@ -66,3 +66,11 @@ Root: HKCU; Subkey: "Software\Classes\SystemFileAssociations\.dxf\shell\Baloneam
 
 [Run]
 Filename: "{app}\Baloneamento.exe"; Description: "{cm:AbrirAgora}"; Flags: nowait postinstall skipifsilent
+; atualização feita pelo próprio programa (instalador silencioso com /REABRIR=1): abre de novo no fim
+Filename: "{app}\Baloneamento.exe"; Flags: nowait; Check: Reabrir
+
+[Code]
+function Reabrir: Boolean;
+begin
+  Result := ExpandConstant('{param:REABRIR|0}') = '1';
+end;
