@@ -1,0 +1,113 @@
+# Monta o Mapeamento para Mac (Apple Silicon) e Linux nas máquinas do próprio GitHub.
+# Roda à mão (aba Actions → "Mac e Linux" → Run workflow) e sozinho quando uma versão é publicada:
+# aí os arquivos .dmg e .AppImage entram na página da versão, ao lado do instalador do Windows.
+name: Mac e Linux
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  montar:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-14
+            sistema: Mac
+          - os: ubuntu-22.04
+            sistema: Linux
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Bibliotecas do Linux para o Qt
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxcb-cursor0 libxkbcommon-x11-0 libegl1 libgl1 libfontconfig1 libdbus-1-3 \
+            libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-shape0 \
+            libxcb-xinerama0 libxcb-xkb1 file
+
+      - name: Instalar dependências
+        run: pip install -r requirements.txt pyinstaller
+
+      - name: Teste do programa (sem janela)
+        run: python testes/fumaca.py
+
+      - name: Separar os arquivos que vão junto
+        shell: bash
+        run: |
+          mkdir -p junto/idiomas junto/Ícone
+          cp idiomas/??.json junto/idiomas/
+          cp Ícone/logo.png junto/Ícone/
+
+      - name: Ícone do Mac
+        if: runner.os == 'macOS'
+        run: |
+          mkdir Mapeamento.iconset
+          for t in 16 32 128 256 512; do
+            sips -z $t $t Ícone/logo.png --out Mapeamento.iconset/icon_${t}x${t}.png
+            sips -z $((t*2)) $((t*2)) Ícone/logo.png --out Mapeamento.iconset/icon_${t}x${t}@2x.png
+          done
+          iconutil -c icns Mapeamento.iconset -o Mapeamento.icns
+
+      - name: Empacotar (PyInstaller)
+        shell: bash
+        run: |
+          ICONE=""
+          if [ "$RUNNER_OS" = "macOS" ]; then ICONE="--icon Mapeamento.icns --osx-bundle-identifier io.github.bfukahori.mapeamento"; fi
+          python -m PyInstaller --noconfirm --windowed --name Mapeamento $ICONE \
+            --add-data "junto/idiomas:idiomas" --add-data "junto/Ícone:Ícone" --collect-data qtawesome \
+            --exclude-module tkinter --exclude-module matplotlib --exclude-module pandas --exclude-module scipy \
+            baloneamento.py
+
+      - name: Conferir que o programa empacotado abre
+        shell: bash
+        env:
+          QT_QPA_PLATFORM: offscreen
+          MAPEAMENTO_FECHAR_SOZINHO: "1"
+        run: |
+          if [ "$RUNNER_OS" = "macOS" ]; then ./dist/Mapeamento.app/Contents/MacOS/Mapeamento; else ./dist/Mapeamento/Mapeamento; fi
+
+      - name: Montar o .dmg (Mac)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir dmg
+          cp -R dist/Mapeamento.app dmg/
+          ln -s /Applications dmg/Aplicativos
+          hdiutil create -volname Mapeamento -srcfolder dmg -ov -format UDZO Mapeamento-Mac.dmg
+          echo "ARQUIVO=Mapeamento-Mac.dmg" >> $GITHUB_ENV
+
+      - name: Montar o AppImage (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p AppDir/usr/bin
+          cp -r dist/Mapeamento/* AppDir/usr/bin/
+          printf '#!/bin/sh\nexec "$(dirname "$(readlink -f "$0")")/usr/bin/Mapeamento" "$@"\n' > AppDir/AppRun
+          chmod +x AppDir/AppRun
+          printf '[Desktop Entry]\nType=Application\nName=Mapeamento\nComment=Inspection ballooning for technical drawings\nExec=Mapeamento %%f\nIcon=mapeamento\nCategories=Graphics;Engineering;\nMimeType=application/pdf;image/vnd.dxf;\n' > AppDir/mapeamento.desktop
+          python -c "from PIL import Image; Image.open('Ícone/logo.png').resize((256, 256)).save('AppDir/mapeamento.png')"
+          wget -q https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool-x86_64.AppImage
+          ARCH=x86_64 ./appimagetool-x86_64.AppImage --appimage-extract-and-run AppDir Mapeamento-Linux-x86_64.AppImage
+          echo "ARQUIVO=Mapeamento-Linux-x86_64.AppImage" >> $GITHUB_ENV
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Mapeamento-${{ matrix.sistema }}
+          path: ${{ env.ARQUIVO }}
+
+      - name: Pôr na página da versão
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" "${{ env.ARQUIVO }}" --clobber
