@@ -17,7 +17,7 @@ pronto.catch(() => {}); // a falha de carga já volta em cada chamada; evita rej
 self.onmessage = async ({ data: { id, func, args } }) => {
   try {
     await pronto;
-    if (func === "pronto") return self.postMessage({ id, ok: true });
+    if (func === "pronto") return self.postMessage({ id, valor: true });
     if (func === "abrir") {
       const caminho = "/tmp/" + args[1].replace(/[\\/]/g, "_");
       py.FS.writeFile(caminho, new Uint8Array(args[0]));
@@ -25,8 +25,10 @@ self.onmessage = async ({ data: { id, func, args } }) => {
     }
     let r = ponte[func](...args);
     if (r && typeof r.toJs === "function") { const v = r.toJs(); r.destroy(); r = v; }
-    self.postMessage({ id, ok: r }, r instanceof Uint8Array ? [r.buffer] : []);
+    self.postMessage({ id, valor: r }, r instanceof Uint8Array ? [r.buffer] : []);
   } catch (e) {
-    self.postMessage({ id, erro: String((e && e.message) || e) });
+    // o PythonError traz o traceback inteiro; para a tela só vale a última linha ("Tipo: mensagem")
+    const msg = String((e && e.message) || e).trim();
+    self.postMessage({ id, erro: msg.split("\n").pop().trim() || msg });
   }
 };

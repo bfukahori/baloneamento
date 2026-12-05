@@ -31,6 +31,12 @@ def confere(ok, texto):
 
 
 confere.falhas = 0
+
+# o motor da versão web (docs/app/py) é cópia do da raiz; esquecer de rodar gerar_app.py publicaria motor velho
+for nome in ("motor.py", "ponte.py"):
+    raiz_b = (RAIZ / nome).read_bytes().replace(b"\r\n", b"\n")
+    web_b = (RAIZ / "docs" / "app" / "py" / nome).read_bytes().replace(b"\r\n", b"\n")
+    confere(raiz_b == web_b, f"versão web: docs/app/py/{nome} igual ao da raiz" + ("" if raiz_b == web_b else " (rode: python gerar_app.py)"))
 app = QApplication(sys.argv)
 b.carregar_idioma("pt")
 j = b.Janela()

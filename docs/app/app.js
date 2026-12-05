@@ -5,6 +5,7 @@ import { definirLarguras, geometria, tracos, ESTILO_PADRAO, MM } from "./geometr
 const T = (t, kw = {}) => t.replace(/\{(\w+)\}/g, (_, k) => kw[k]);  // fase 3: tradução pelos idiomas/xx.json
 const $ = id => document.getElementById(id);
 const NS = "http://www.w3.org/2000/svg";
+const PIXELS_MAX = 5000; // lado maior da folha renderizada, como no programa de mesa
 let motorPronto = false;
 const estado = { nome: "", folhas: [], pagina: 0, baloes: [], proximo: 1, pendente: null, estilo: { ...ESTILO_PADRAO } };
 
@@ -82,7 +83,8 @@ async function abrirArquivo(arquivo) {
 
 async function mostrarFolha() {
   const [w, h] = estado.folhas[estado.pagina];
-  const png = await chamar("folha_png", estado.pagina, 2.0);
+  const escala = Math.min(2, PIXELS_MAX / Math.max(w, h)); // como no programa de mesa: lado maior até 5000 px
+  const png = await chamar("folha_png", estado.pagina, escala);
   const img = $("imagem");
   if (img.src) URL.revokeObjectURL(img.src);
   img.src = URL.createObjectURL(new Blob([png], { type: "image/png" }));
@@ -114,7 +116,11 @@ function ligar() {
   $("arquivo").onchange = ev => { const f = ev.target.files[0]; ev.target.value = ""; abrirArquivo(f); };
   $("salvar").onclick = salvarPdf;
   document.addEventListener("dragover", ev => ev.preventDefault());
-  document.addEventListener("drop", ev => { ev.preventDefault(); abrirArquivo(ev.dataTransfer.files[0]); });
+  document.addEventListener("drop", ev => { ev.preventDefault();
+    const f = ev.dataTransfer.files[0];
+    if (f && !/\.pdf$/i.test(f.name)) return alert(T("Nesta versão do site, abra um PDF."));
+    abrirArquivo(f);
+  });
   const svg = $("baloes");
   svg.addEventListener("click", async ev => {
     const p = pontoDaFolha(ev);
