@@ -122,9 +122,13 @@ function ligar() {
     } else {
       const d = Object.assign(estado.pendente, { px: p.x, py: p.y });
       estado.pendente = null;
-      d.cota = await chamar("ler_cota", d.pag, d.px, d.py, 7 * MM);
       estado.baloes.push(d);
       estado.proximo++;
+      redesenhar();
+      chamar("ler_cota", d.pag, d.px, d.py, 7 * MM)
+        .then(c => { d.cota = c; })
+        .catch(e => console.warn("ler_cota falhou:", e));
+      return;
     }
     redesenhar();
   });
