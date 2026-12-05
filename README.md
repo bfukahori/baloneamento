@@ -38,7 +38,7 @@ Fazer isso à mão no PDF ou no CAD é lento e fácil de errar. **O Mapeamento f
 - **Salva em 10 formatos**: PDF (vetorial), JPEG, PNG, TIFF, WebP, BMP, SVG, DXF, DWG\* e Excel — escolhendo a resolução e a qualidade.
 - **Balões do seu jeito**: forma (círculo, hexágono, losango, quadrado), tamanho, cores, tipo de ponta, comprimento e largura da seta, linha contínua/tracejada — para todos, só os selecionados ou só os próximos, com **prévia em imagem** de cada opção.
 - **Editar é simples**: clique no balão para selecionar, arraste para mover, duplo clique muda o número, Ctrl+Z desfaz. Renumerar e inserir número no meio da sequência.
-- **Baloneamento por zona**: botão direito e arraste no vazio cria a zona 1, 2, 3…; os balões dentro dela ficam 1.1, 1.2, 1.3… A zona sai também nos arquivos.
+- **Baloneamento por zona**: botão direito e arraste no vazio cria a zona 1, 2, 3…; os balões dentro dela ficam 1.1, 1.2, 1.3… Nome, letras ou números, separador, linha e etiqueta da zona são escolhidos em Configurações.
 - **Girar a folha** de 90 em 90° (desenho escaneado de lado): os balões giram junto e os arquivos saem girados.
 - **Navegação rápida**: zoom no ponto do mouse; segurando **Ctrl** aparece um mapa da folha para ir direto a qualquer canto.
 - **Nunca perde o trabalho**: o projeto é salvo sozinho; reabrir o desenho continua de onde parou.
@@ -55,6 +55,8 @@ Fazer isso à mão no PDF ou no CAD é lento e fácil de errar. **O Mapeamento f
 
 ## Como instalar
 
+### Windows
+
 1. Baixe o **`Ballooning-Setup.exe`** na [página de versões](../../releases/latest).
 2. Dê dois cliques e siga o assistente (ele e o programa abrem no idioma do Windows). **Não precisa de senha de administrador.**
 3. Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações → Executar assim mesmo** (o instalador não tem assinatura digital paga).
@@ -62,6 +64,19 @@ Fazer isso à mão no PDF ou no CAD é lento e fácil de errar. **O Mapeamento f
 Prefere sem instalar? Baixe o **`Ballooning-Portable.zip`**, extraia numa pasta e abra o `Baloneamento.exe`.
 
 Requisitos: Windows 10 ou 11, 64 bits.
+
+### Mac (chip Apple: M1, M2, M3…)
+
+1. Baixe o **`Mapeamento-Mac.dmg`** na [página de versões](../../releases/latest), abra e arraste o Mapeamento para **Aplicativos**.
+2. Na 1ª vez, o Mac avisa que o desenvolvedor não foi identificado (o app não tem a assinatura paga da Apple):
+   abra **Ajustes do Sistema → Privacidade e Segurança** e clique em **Abrir Mesmo Assim**.
+
+### Linux (64 bits)
+
+1. Baixe o **`Mapeamento-Linux-x86_64.AppImage`** na [página de versões](../../releases/latest).
+2. Dê permissão de execução (botão direito → Propriedades → Permitir executar, ou `chmod +x`) e abra.
+
+No Mac e no Linux, abrir DWG precisa do LibreDWG instalado (`brew install libredwg` no Mac; no Linux, o pacote `libredwg` da distribuição). PDF, DXF e imagens funcionam sem ele.
 
 ## Como usar
 
