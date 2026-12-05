@@ -2,7 +2,7 @@ r"""Mapeamento: baloneamento de desenhos técnicos — abre PDF, DWG, DXF ou ima
 
 1º clique: põe o balão com o próximo número. A seta fica presa na ponta do mouse.
 2º clique: fixa a ponta da seta na cota. O número seguinte já fica pronto.
-Cada balão pode ter estilo próprio (aba Editar: aplicar nos selecionados, em todos ou só nos próximos);
+Cada balão pode ter estilo próprio (aba Estilo: nos selecionados ou, sem seleção, em todos);
 as opções mostram a prévia de como o balão fica com cada mudança.
 Tabela de cotas: lê o texto da cota quando o PDF tem texto, calcula mín/máx e exporta para Excel.
 O projeto é salvo sozinho em Projetos\ (reabrir o mesmo desenho continua de onde parou).
@@ -27,13 +27,13 @@ from pathlib import Path
 import pymupdf
 from PySide6.QtCore import QEvent, QEventLoop, QLibraryInfo, QDate, QDateTime, QLocale, QPointF, QProcess, QRectF, QSettings, QSize, Qt, QTimer, QTranslator, QUrl
 from PySide6.QtGui import (
-    QAction, QActionGroup, QBrush, QColor, QCursor, QDesktopServices, QFont, QFontMetricsF, QGuiApplication, QIcon, QImage, QKeySequence,
+    QAction, QBrush, QColor, QCursor, QDesktopServices, QFont, QFontMetricsF, QGuiApplication, QIcon, QImage, QKeySequence,
     QLinearGradient, QPageLayout,
     QPainter, QPainterPath, QPalette, QPen, QPixmap, QPolygonF,
 )
 from PySide6.QtWidgets import (
     QAbstractItemView, QApplication, QButtonGroup, QCheckBox, QColorDialog, QComboBox, QDialog, QDockWidget, QDoubleSpinBox,
-    QFileDialog, QFrame, QGraphicsDropShadowEffect, QGraphicsItem, QGraphicsScene, QGraphicsView, QHBoxLayout, QHeaderView,
+    QFileDialog, QFrame, QGraphicsItem, QGraphicsScene, QGraphicsView, QGridLayout, QHBoxLayout, QHeaderView,
     QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMainWindow, QMenu, QMessageBox, QProgressBar, QPushButton, QRadioButton,
     QScrollArea, QSizePolicy, QSlider, QSpinBox, QStackedWidget, QStyledItemDelegate, QTableWidget, QTableWidgetItem,
     QTextBrowser, QToolButton, QVBoxLayout, QWidget,
@@ -87,23 +87,23 @@ PADROES = {"formato_padrao": "pdf", "dpi_padrao": 300, "qualidade_padrao": 92, "
            "navegador_ctrl": True, "qtd_recentes": 10, "confirmar_excluir": False,
            "zona_nome": "", "zona_id": "numero", "zona_sep": ".", "zona_cor": "#0a6cff", "zona_linha": "Tracejada",
            "zona_espessura": 0.25, "zona_pos": "dentro_esq", "zona_etiqueta": "faixa", "zona_texto": 3.2, "zona_nos_arquivos": True,
-           "atualizar_auto": True}
+           "atualizar_auto": True, "dicas": True}
 
 # ---------------------------------------------------------------- temas
 
 TEMAS = {
-    "escuro": {"fundo": "#070b14", "painel": "#0c1324", "cartao": "#101a30", "borda": "#1c2947", "texto": "#d6e2ff",
-               "apagado": "#7f8db0", "fraco": "#56668e", "destaque": "#00e5ff", "destaque2": "#7c4dff", "sobre": "#04101c",
-               "campo": "#0a1120", "campo_borda": "#253456", "botao": "#13203b", "botao_borda": "#2a3b63", "menu": "#0d1528",
-               "area": "#080d18", "grade": (0, 229, 255, 13), "cab": ("#08101f", "#0b1a33", "#150d34"),
-               "ini": ("#10244a", "#070d1c", "#04070e"), "icone": "#bcd3f5", "icone_on": "#ffffff", "icone_off": "#3b4766",
-               "titulo": "#ffffff", "alerta": "#ff5f7a", "nota": "#ffb86b", "editar": "#ff5fd2", "barra": "#24345a"},
-    "claro": {"fundo": "#eef2f8", "painel": "#ffffff", "cartao": "#f6f8fc", "borda": "#d8e0ee", "texto": "#172338",
-              "apagado": "#5b6880", "fraco": "#8a96ad", "destaque": "#0a6cff", "destaque2": "#00b8e6", "sobre": "#ffffff",
-              "campo": "#ffffff", "campo_borda": "#c9d4e6", "botao": "#ffffff", "botao_borda": "#c9d4e6", "menu": "#ffffff",
-              "area": "#e1e7f0", "grade": (10, 108, 255, 16), "cab": ("#ffffff", "#f3f7ff", "#e6efff"),
-              "ini": ("#ffffff", "#eef3fb", "#dbe5f4"), "icone": "#2b3d5c", "icone_on": "#0a6cff", "icone_off": "#b5c0d3",
-              "titulo": "#0d1830", "alerta": "#d0263f", "nota": "#b45f00", "editar": "#c2188f", "barra": "#c3cee0"},
+    "escuro": {"fundo": "#1b1c1e", "painel": "#222326", "cartao": "#26272a", "borda": "#2e3034", "texto": "#d9d9d6",
+               "apagado": "#8d8e8a", "fraco": "#66676a", "destaque": "#4c8dff", "ativo": "#2c3a52", "ativo_texto": "#cfe0ff",
+               "sobre": "#0b1220", "campo": "#161719", "campo_borda": "#3a3c40", "botao": "#2a2b2e", "botao_borda": "#3a3c40",
+               "menu": "#222326", "area": "#141516", "folha_borda": "#3a3c40", "icone": "#c4c5c1", "icone_on": "#ffffff",
+               "icone_off": "#4a4b4e", "titulo": "#f2f2ef", "alerta": "#ff6b6b", "nota": "#e0a44a", "editar": "#e0a44a",
+               "barra": "#3a3c40"},
+    "claro": {"fundo": "#f5f5f3", "painel": "#fbfbfa", "cartao": "#ffffff", "borda": "#dcdcd8", "texto": "#1f2023",
+              "apagado": "#64666b", "fraco": "#9a9b9f", "destaque": "#2563eb", "ativo": "#e3ebfc", "ativo_texto": "#1a3f9e",
+              "sobre": "#ffffff", "campo": "#ffffff", "campo_borda": "#cfcfcb", "botao": "#ffffff", "botao_borda": "#cfcfcb",
+              "menu": "#ffffff", "area": "#e6e6e3", "folha_borda": "#c8c8c4", "icone": "#3a3c40", "icone_on": "#2563eb",
+              "icone_off": "#b8b9bc", "titulo": "#141518", "alerta": "#c62828", "nota": "#a35a00", "editar": "#a35a00",
+              "barra": "#cfcfcb"},
 }
 T = dict(TEMAS["escuro"])  # tema em uso
 
@@ -127,130 +127,133 @@ def alfa(cor, a):
 
 
 def setinhas(t):
-    """Desenha as setinhas dos campos (▲ ▼) na cor do tema e devolve os caminhos para o estilo."""
+    """Desenha as setinhas dos campos (▲ ▼) e o ✓ das caixas na cor do tema e devolve os caminhos para o estilo."""
     pasta = Path(tempfile.gettempdir()) / "baloneamento_setas"
     pasta.mkdir(exist_ok=True)
     caminhos = {}
-    for nome, pontos in (("cima", [(1, 7), (5, 2.5), (9, 7)]), ("baixo", [(1, 3), (5, 7.5), (9, 3)])):
+    for nome, pontos, cor in (("cima", [(1, 7), (5, 2.5), (9, 7)], t["apagado"]), ("baixo", [(1, 3), (5, 7.5), (9, 3)], t["apagado"]),
+                              ("certo", [(1.8, 5.2), (4, 7.4), (8.4, 2.8)], t["sobre"])):
         pm = QPixmap(20, 20)
         pm.fill(Qt.transparent)
         p = QPainter(pm)
         p.setRenderHint(QPainter.Antialiasing)
-        p.setPen(QPen(QColor(t["apagado"]), 3.2, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        p.setPen(QPen(QColor(cor), 3.2, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
         p.drawPolyline(QPolygonF([QPointF(x * 2, y * 2) for x, y in pontos]))
         p.end()
-        arquivo = pasta / f"{nome}_{t['apagado'][1:]}.png"
+        arquivo = pasta / f"{nome}_{cor[1:]}.png"
         pm.save(str(arquivo))
         caminhos[nome] = arquivo.as_posix()
     return caminhos
 
 
 def qss(t):
-    d, d2 = t["destaque"], t["destaque2"]
+    d = t["destaque"]
     seta = setinhas(t)
     return f"""
 * {{ font-family: "{fonte_ui()}"; font-size: 9.5pt; color: {t['texto']}; }}
 QMainWindow, QDialog {{ background: {t['fundo']}; }}
-QWidget#cabecalho {{ background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {t['cab'][0]}, stop:0.55 {t['cab'][1]}, stop:1 {t['cab'][2]});
-    border-bottom: 1px solid {t['borda']}; }}
-QLabel#marca {{ color: {t['titulo']}; padding-right: 18px; }}
+QWidget#cabecalho {{ background: {t['fundo']}; border-bottom: 1px solid {t['borda']}; }}
+QLabel#marca {{ color: {t['titulo']}; padding-right: 16px; }}
 QToolButton#aba {{ background: transparent; border: none; border-bottom: 2px solid transparent; color: {t['apagado']};
-    padding: 12px 18px 9px 18px; font-weight: 700; font-size: 9pt; }}
+    padding: 10px 12px 8px 12px; font-weight: 500; }}
 QToolButton#aba:hover {{ color: {t['texto']}; }}
-QToolButton#aba:checked {{ color: {d}; border-bottom: 2px solid {d};
-    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {alfa(d, 0)}, stop:1 {alfa(d, 38)}); }}
-QToolButton#topo {{ background: transparent; border: 1px solid transparent; border-radius: 15px; padding: 4px; }}
-QToolButton#topo:hover {{ background: {alfa(d, 30)}; border: 1px solid {alfa(d, 110)}; }}
+QToolButton#aba:checked {{ color: {t['titulo']}; border-bottom: 2px solid {d}; }}
+QToolButton#topo {{ background: transparent; border: none; border-radius: 5px; padding: 4px; }}
+QToolButton#topo:hover {{ background: {t['botao']}; }}
 QLabel#arquivo {{ color: {t['apagado']}; padding: 0 12px; }}
 QWidget#faixa, QScrollArea#rolagem, QScrollArea#rolagem > QWidget > QWidget {{ background: {t['painel']}; }}
 QScrollArea#rolagem {{ border: none; border-bottom: 1px solid {t['borda']}; }}
-QFrame#grupo {{ background: {t['cartao']}; border: 1px solid {t['borda']}; border-radius: 10px; }}
-QLabel#tituloGrupo {{ color: {t['fraco']}; font-size: 7.5pt; font-weight: 700; }}
+QFrame#grupo {{ background: transparent; border: none; border-right: 1px solid {t['borda']}; border-radius: 0; }}
+QLabel#tituloGrupo {{ color: {t['fraco']}; font-size: 8pt; }}
 QLabel#rotulo {{ color: {t['apagado']}; }}
-QLabel#previa {{ background: {t['campo']}; border: 1px solid {t['campo_borda']}; border-radius: 8px; }}
-QToolButton#grande, QToolButton#pequeno {{ background: transparent; border: 1px solid transparent; border-radius: 8px; }}
-QToolButton#grande {{ padding: 3px 6px; min-width: 56px; }}
+QLabel#previa {{ background: {t['campo']}; border: 1px solid {t['campo_borda']}; border-radius: 5px; }}
+QToolButton#grande, QToolButton#pequeno {{ background: transparent; border: none; border-radius: 5px; }}
+QToolButton#grande {{ padding: 3px 6px; min-width: 52px; }}
 QToolButton#pequeno {{ padding: 3px 8px; text-align: left; }}
-QToolButton#grande:hover, QToolButton#pequeno:hover {{ background: {alfa(d, 22)}; border: 1px solid {alfa(d, 100)}; }}
-QToolButton#grande:pressed, QToolButton#pequeno:pressed {{ background: {alfa(d, 50)}; }}
-QToolButton#grande:checked, QToolButton#pequeno:checked {{ border: 1px solid {d};
-    background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 {alfa(d, 70)}, stop:1 {alfa(d2, 70)}); }}
+QToolButton#grande:hover, QToolButton#pequeno:hover {{ background: {t['botao']}; }}
+QToolButton#grande:pressed, QToolButton#pequeno:pressed {{ background: {t['campo_borda']}; }}
+QToolButton#grande:checked, QToolButton#pequeno:checked {{ background: {t['ativo']}; color: {t['ativo_texto']}; }}
+QToolButton#sub {{ background: transparent; border: none; border-radius: 4px; padding: 5px 10px; color: {t['apagado']};
+    text-align: left; }}
+QToolButton#sub:hover {{ background: {t['botao']}; color: {t['texto']}; }}
+QToolButton#sub:checked {{ background: {t['ativo']}; color: {t['ativo_texto']}; }}
 QToolButton:disabled {{ color: {t['icone_off']}; }}
 QToolButton::menu-indicator {{ image: none; }}
-QToolButton#cor {{ border: 2px solid {t['botao_borda']}; border-radius: 6px; min-width: 40px; min-height: 18px; }}
-QToolButton#cor:hover {{ border: 2px solid {d}; }}
-QSpinBox, QDoubleSpinBox, QComboBox, QLineEdit {{ background: {t['campo']}; border: 1px solid {t['campo_borda']}; border-radius: 6px;
+QToolButton#cor {{ border: 1px solid {t['botao_borda']}; border-radius: 4px; min-width: 40px; min-height: 18px; }}
+QToolButton#cor:hover {{ border: 1px solid {d}; }}
+QSpinBox, QDoubleSpinBox, QComboBox, QLineEdit {{ background: {t['campo']}; border: 1px solid {t['campo_borda']}; border-radius: 4px;
     padding: 2px 6px; min-height: 20px; selection-background-color: {alfa(d, 140)}; }}
-QSpinBox:hover, QDoubleSpinBox:hover, QComboBox:hover, QLineEdit:hover,
+QSpinBox:hover, QDoubleSpinBox:hover, QComboBox:hover, QLineEdit:hover {{ border: 1px solid {t['apagado']}; }}
 QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus, QLineEdit:focus {{ border: 1px solid {d}; }}
 QComboBox::drop-down {{ border: none; width: 20px; }}
 QComboBox::down-arrow {{ image: url({seta['baixo']}); width: 10px; height: 10px; }}
 QAbstractSpinBox {{ padding-right: 2px; }}
 QAbstractSpinBox::up-button, QAbstractSpinBox::down-button {{ subcontrol-origin: border; width: 18px; border: none;
     border-left: 1px solid {t['campo_borda']}; background: transparent; }}
-QAbstractSpinBox::up-button {{ subcontrol-position: top right; border-top-right-radius: 6px; }}
-QAbstractSpinBox::down-button {{ subcontrol-position: bottom right; border-bottom-right-radius: 6px; }}
-QAbstractSpinBox::up-button:hover, QAbstractSpinBox::down-button:hover {{ background: {alfa(d, 45)}; }}
+QAbstractSpinBox::up-button {{ subcontrol-position: top right; border-top-right-radius: 4px; }}
+QAbstractSpinBox::down-button {{ subcontrol-position: bottom right; border-bottom-right-radius: 4px; }}
+QAbstractSpinBox::up-button:hover, QAbstractSpinBox::down-button:hover {{ background: {t['botao']}; }}
 QAbstractSpinBox::up-arrow {{ image: url({seta['cima']}); width: 9px; height: 9px; }}
 QAbstractSpinBox::down-arrow {{ image: url({seta['baixo']}); width: 9px; height: 9px; }}
-QComboBox QAbstractItemView {{ background: {t['menu']}; border: 1px solid {d}; selection-background-color: {alfa(d, 45)};
-    selection-color: {t['titulo']}; outline: 0; padding: 4px; }}
+QComboBox QAbstractItemView {{ background: {t['menu']}; border: 1px solid {t['campo_borda']}; selection-background-color: {t['ativo']};
+    selection-color: {t['ativo_texto']}; outline: 0; padding: 4px; }}
 QRadioButton, QCheckBox {{ spacing: 6px; }}
 QRadioButton::indicator, QCheckBox::indicator {{ width: 14px; height: 14px; border: 1px solid {t['campo_borda']}; background: {t['campo']}; }}
 QRadioButton::indicator {{ border-radius: 8px; }}
-QCheckBox::indicator {{ border-radius: 4px; }}
+QCheckBox::indicator {{ border-radius: 3px; }}
 QRadioButton::indicator:hover, QCheckBox::indicator:hover {{ border: 1px solid {d}; }}
 QRadioButton::indicator:checked {{ border: 1px solid {d};
     background: qradialgradient(cx:0.5, cy:0.5, radius:0.5, fx:0.5, fy:0.5, stop:0 {d}, stop:0.55 {d}, stop:0.65 {t['campo']}); }}
-QCheckBox::indicator:checked {{ border: 1px solid {d}; background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 {d}, stop:1 {d2}); }}
+QCheckBox::indicator:checked {{ border: 1px solid {d}; background: {d}; image: url({seta['certo']}); }}
 QRadioButton:disabled {{ color: {t['icone_off']}; }}
-QDockWidget {{ color: {t['apagado']}; font-weight: 700; }}
-QDockWidget::title {{ background: {t['painel']}; padding: 9px 10px; border-bottom: 1px solid {t['borda']}; }}
+QDockWidget {{ color: {t['apagado']}; font-weight: 600; }}
+QDockWidget::title {{ background: {t['painel']}; padding: 8px 10px; border-bottom: 1px solid {t['borda']}; }}
 QListWidget, QTableWidget {{ background: {t['campo']}; border: none; outline: 0; }}
 QListWidget {{ padding: 4px; }}
-QListWidget::item {{ padding: 6px 8px; border-radius: 7px; margin: 1px 2px; }}
-QListWidget::item:hover {{ background: {alfa(d, 18)}; }}
-QListWidget::item:selected {{ color: {t['titulo']}; border: 1px solid {d};
-    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {alfa(d, 60)}, stop:1 {alfa(d2, 60)}); }}
-QTableWidget {{ gridline-color: {t['borda']}; selection-background-color: {alfa(d, 55)}; selection-color: {t['titulo']}; }}
+QListWidget::item {{ padding: 6px 8px; border-radius: 4px; margin: 1px 2px; }}
+QListWidget::item:hover {{ background: {t['botao']}; }}
+QListWidget::item:selected {{ color: {t['ativo_texto']}; background: {t['ativo']}; }}
+QTableWidget {{ gridline-color: {t['borda']}; selection-background-color: {t['ativo']}; selection-color: {t['ativo_texto']}; }}
 QTableWidget::item {{ padding: 2px 6px; }}
 QHeaderView::section {{ background: {t['painel']}; color: {t['apagado']}; border: none; border-right: 1px solid {t['borda']};
-    border-bottom: 1px solid {t['borda']}; padding: 5px 6px; font-weight: 700; }}
+    border-bottom: 1px solid {t['borda']}; padding: 5px 6px; font-weight: 600; }}
 QTableCornerButton::section {{ background: {t['painel']}; border: none; }}
-QStatusBar {{ background: {t['campo']}; border-top: 1px solid {t['borda']}; }}
+QStatusBar {{ background: {t['fundo']}; border-top: 1px solid {t['borda']}; }}
 QStatusBar::item {{ border: none; }}
 QStatusBar QLabel {{ color: {t['apagado']}; padding: 0 6px; }}
-QLabel#chip {{ border: 1px solid; border-radius: 9px; padding: 1px 10px; font-weight: 700; }}
-QMenu {{ background: {t['menu']}; border: 1px solid {t['campo_borda']}; padding: 6px; }}
-QMenu::item {{ padding: 6px 24px 6px 12px; border-radius: 5px; }}
-QMenu::item:selected {{ background: {alfa(d, 55)}; }}
-QMenu::separator {{ height: 1px; background: {t['campo_borda']}; margin: 4px 6px; }}
+QLabel#chip {{ font-weight: 600; padding: 0 6px; }}
+QMenu {{ background: {t['menu']}; border: 1px solid {t['campo_borda']}; padding: 4px; }}
+QMenu::item {{ padding: 5px 24px 5px 12px; border-radius: 4px; }}
+QMenu::item:selected {{ background: {t['ativo']}; color: {t['ativo_texto']}; }}
+QMenu::separator {{ height: 1px; background: {t['borda']}; margin: 4px 6px; }}
 QScrollBar:vertical {{ background: transparent; width: 10px; margin: 0; }}
 QScrollBar:horizontal {{ background: transparent; height: 10px; margin: 0; }}
 QScrollBar::handle {{ background: {t['barra']}; border-radius: 5px; min-height: 30px; min-width: 30px; }}
-QScrollBar::handle:hover {{ background: {d}; }}
+QScrollBar::handle:hover {{ background: {t['apagado']}; }}
 QScrollBar::add-line, QScrollBar::sub-line {{ width: 0; height: 0; }}
 QScrollBar::add-page, QScrollBar::sub-page {{ background: transparent; }}
-QPushButton {{ background: {t['botao']}; border: 1px solid {t['botao_borda']}; border-radius: 8px; padding: 6px 14px; }}
-QPushButton:hover {{ border: 1px solid {d}; }}
-QPushButton#primario {{ color: {t['sobre']}; font-weight: 800; border: none; padding: 10px 26px; border-radius: 10px;
-    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {d}, stop:1 {d2}); }}
-QPushButton#recente {{ text-align: left; padding: 8px 14px; background: {alfa(t['cartao'], 220)}; }}
-QToolTip {{ background: {t['menu']}; color: {t['texto']}; border: 1px solid {d}; padding: 5px; }}
+QPushButton {{ background: {t['botao']}; border: 1px solid {t['botao_borda']}; border-radius: 5px; padding: 6px 14px; }}
+QPushButton:hover {{ border: 1px solid {t['apagado']}; }}
+QPushButton#primario {{ color: {t['sobre']}; background: {d}; font-weight: 600; border: none; padding: 9px 22px; border-radius: 5px; }}
+QPushButton#primario:hover {{ background: {alfa(d, 220)}; }}
+QPushButton#recente {{ text-align: left; padding: 8px 14px; background: transparent; border: none; border-bottom: 1px solid {t['borda']};
+    border-radius: 0; }}
+QPushButton#recente:hover {{ background: {t['botao']}; }}
+QToolTip {{ background: {t['menu']}; color: {t['texto']}; border: 1px solid {t['campo_borda']}; padding: 5px; }}
 QSlider::groove:horizontal {{ height: 4px; background: {t['barra']}; border-radius: 2px; }}
-QSlider::sub-page:horizontal {{ background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {d}, stop:1 {d2}); border-radius: 2px; }}
+QSlider::sub-page:horizontal {{ background: {d}; border-radius: 2px; }}
 QSlider::handle:horizontal {{ background: {d}; width: 14px; margin: -6px 0; border-radius: 7px; }}
-QWidget#inicio {{ background: qradialgradient(cx:0.5, cy:0.32, radius:0.9, fx:0.5, fy:0.32, stop:0 {t['ini'][0]}, stop:0.6 {t['ini'][1]}, stop:1 {t['ini'][2]}); }}
-QLabel#titulo {{ color: {t['titulo']}; font-weight: 800; }}
+QWidget#inicio {{ background: {t['fundo']}; }}
+QLabel#titulo {{ color: {t['titulo']}; font-weight: 600; }}
 QLabel#subtitulo {{ color: {t['apagado']}; font-size: 11pt; }}
 QLabel#dica {{ color: {t['fraco']}; }}
-QLabel#tituloDlg {{ font-size: 15pt; font-weight: 800; color: {d}; }}
+QLabel#tituloDlg {{ font-size: 14pt; font-weight: 600; color: {t['titulo']}; }}
 QListWidget#formatos::item {{ padding: 10px 10px; margin: 3px 2px; }}
-QFrame#opcoes {{ background: {t['cartao']}; border: 1px solid {t['borda']}; border-radius: 12px; }}
+QFrame#opcoes {{ background: {t['cartao']}; border: 1px solid {t['borda']}; border-radius: 6px; }}
 QLabel#nota {{ color: {t['nota']}; }}
-QFrame#aguarde {{ background: {t['cartao']}; border: 1px solid {d}; border-radius: 14px; }}
+QFrame#aguarde {{ background: {t['cartao']}; border: 1px solid {t['borda']}; border-radius: 8px; }}
 QProgressBar {{ background: {t['campo']}; border: none; border-radius: 3px; max-height: 6px; }}
-QProgressBar::chunk {{ border-radius: 3px; background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {d}, stop:1 {d2}); }}
+QProgressBar::chunk {{ border-radius: 3px; background: {d}; }}
 """
 
 
@@ -591,7 +594,7 @@ ICONES_LIVRES = {
     0xE706: "white-balance-sunny", 0xE708: "weather-night", 0xE793: "theme-light-dark", 0xE70E: "chevron-up",
     0xE70D: "chevron-down", 0xE740: "fullscreen", 0xE897: "help-circle-outline", 0xE713: "cog-outline",
     0xE711: "close-circle-outline", 0xE790: "palette-outline", 0xE7C3: "file-outline", 0xE8B9: "vector-curve",
-    0xE7EF: "tune", 0xE70F: "pencil", 0xE895: "update",
+    0xE7EF: "tune", 0xE70F: "pencil", 0xE895: "update", 0xE7A8: "vector-rectangle",
 }
 _SEGOE = {}
 
@@ -722,24 +725,14 @@ def desenhar_marca(p, s):
     p.drawText(QRectF(s * (cx - r), s * (cy - r), s * 2 * r, s * 2 * r), Qt.AlignCenter, "1")
 
 
-def logo(px=128, brilho=False):
-    """Logo do programa (círculo branco); brilho=True põe o halo na cor do tema (tela inicial)."""
+def logo(px=128):
+    """Logo do programa (círculo branco)."""
     pm = QPixmap(px * 2, px * 2)
     pm.setDevicePixelRatio(2)
     pm.fill(Qt.transparent)
     p = QPainter(pm)
     p.setRenderHint(QPainter.Antialiasing)
-    if brilho:
-        for largura, a in ((px * 0.09, 22), (px * 0.05, 45), (px * 0.02, 90)):
-            c = QColor(T["destaque"])
-            c.setAlpha(a)
-            p.setPen(QPen(c, largura))
-            p.setBrush(Qt.NoBrush)
-            p.drawEllipse(QRectF(px * 0.06, px * 0.06, px * 0.88, px * 0.88))
-        p.translate(px * 0.08, px * 0.08)
-        desenhar_marca(p, px * 0.84)
-    else:
-        desenhar_marca(p, px)
+    desenhar_marca(p, px)
     p.end()
     return pm
 
@@ -937,7 +930,7 @@ class Navegador(QWidget):
         f.setBold(True)
         p.setFont(f)
         p.setPen(QColor(T["destaque"]))
-        p.drawText(QRectF(self.MARGEM, 4, self.width(), self.TOPO - 6), Qt.AlignVCenter, tr("NAVEGADOR"))
+        p.drawText(QRectF(self.MARGEM, 4, self.width(), self.TOPO - 6), Qt.AlignVCenter, tr("Navegador"))
         f.setBold(False)
         p.setFont(f)
         p.setPen(QColor(T["apagado"]))
@@ -1019,21 +1012,11 @@ class Visor(QGraphicsView):
         p.resetTransform()
         vr = self.viewport().rect()
         p.fillRect(vr, QColor(T["area"]))
-        p.setPen(QPen(QColor(*T["grade"]), 1))
-        for x in range(0, vr.width(), 32):
-            p.drawLine(x, 0, x, vr.height())
-        for y in range(0, vr.height(), 32):
-            p.drawLine(0, y, vr.width(), y)
         p.restore()
         if not self.folha.isEmpty():
-            px = 1 / self.transform().m11()
-            p.setBrush(Qt.NoBrush)
-            for largura, a in ((18, 14), (10, 26), (5, 50), (2, 110)):
-                c = QColor(T["destaque"])
-                c.setAlpha(a)
-                p.setPen(QPen(c, largura * px))
-                p.drawRect(self.folha)
-            p.fillRect(self.folha, Qt.white)
+            p.setBrush(Qt.white)
+            p.setPen(QPen(QColor(T["folha_borda"]), 1 / self.transform().m11()))
+            p.drawRect(self.folha)
 
     # --- folha e balões
     def mostrar(self, pix, escala, largura, altura):
@@ -1261,6 +1244,9 @@ class Visor(QGraphicsView):
             return
         if e.button() != Qt.LeftButton or self.folha.isEmpty():
             return
+        if self.j.a["zona"].isChecked() and not self.pendente:  # Nova zona ligada: arrastar desenha a zona
+            self.nova_zona = {"p0": p, "tela": e.position(), "caixa": None, "botao": Qt.LeftButton}
+            return
         if self.pendente:  # 2º clique: a ponta da seta fica onde está o mouse
             it = self.pendente
             it.d["px"], it.d["py"] = p.x(), p.y()
@@ -1341,17 +1327,20 @@ class Visor(QGraphicsView):
         self.viewport().setCursor(Qt.CrossCursor if not it or parte == "ponta" else Qt.SizeAllCursor)
 
     def mouseReleaseEvent(self, e):
-        if self.nova_zona and e.button() == Qt.RightButton:
+        if self.nova_zona and e.button() == self.nova_zona.get("botao", Qt.RightButton):
             z, self.nova_zona = self.nova_zona, None
             if z["caixa"]:
                 area = z["caixa"].rect().intersected(self.folha)
                 self.cena.removeItem(z["caixa"])
                 if area.width() > 5 and area.height() > 5:
                     self.j.criar_zona(area)
-            else:
+                    self.j.a["zona"].setChecked(False)
+            elif e.button() == Qt.RightButton:
                 zona = self.j.zona_em(self.j.pagina, z["p0"].x(), z["p0"].y())
                 if zona:
                     self.j.menu_zona(zona, e.globalPosition().toPoint())
+                else:
+                    self.j.menu_vazio(e.globalPosition().toPoint())
             return
         if self.pan is not None and e.button() in (Qt.MiddleButton, Qt.LeftButton):
             self.pan = None
@@ -1433,26 +1422,37 @@ class Grupo(QFrame):
         self.setObjectName("grupo")
         self.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Preferred)
         v = QVBoxLayout(self)
-        v.setContentsMargins(6, 6, 6, 3)
+        v.setContentsMargins(8, 4, 8, 2)
         v.setSpacing(2)
         self.linha = QHBoxLayout()
         self.linha.setSpacing(4)
-        v.addLayout(self.linha, 1)
-        t = QLabel(tr(titulo).upper())
+        v.addLayout(self.linha)
+        v.addStretch(1)
+        t = QLabel(tr(titulo))
         t.setObjectName("tituloGrupo")
         t.setAlignment(Qt.AlignCenter)
+        t.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)  # todos os títulos no pé do grupo, na mesma linha
         v.addWidget(t)
+        self.colunas = []  # rótulos de cada coluna: ficam da largura do maior, no idioma em uso
 
     def add(self, *ws):
         if len(ws) == 1:
             self.linha.addWidget(ws[0])
-            return
-        col = QVBoxLayout()
-        col.setSpacing(3)
-        for w in ws:
-            col.addWidget(w)
-        col.addStretch()
-        self.linha.addLayout(col)
+        else:
+            col = QVBoxLayout()
+            col.setSpacing(3)
+            for w in ws:
+                col.addWidget(w)
+            col.addStretch()
+            self.linha.addLayout(col)
+        self.colunas.append([w.rotulo for w in ws if hasattr(w, "rotulo")])
+
+    def showEvent(self, e):
+        for rotulos in self.colunas:
+            largura = max((r.fontMetrics().horizontalAdvance(r.text()) for r in rotulos), default=0)
+            for r in rotulos:
+                r.setMinimumWidth(largura + 4)
+        super().showEvent(e)
 
 
 def botao(acao, grande=True):
@@ -1460,12 +1460,13 @@ def botao(acao, grande=True):
     b.setDefaultAction(acao)
     b.setObjectName("grande" if grande else "pequeno")
     b.setToolButtonStyle(Qt.ToolButtonTextUnderIcon if grande else Qt.ToolButtonTextBesideIcon)
-    b.setIconSize(QSize(26, 26) if grande else QSize(16, 16))
+    b.setIconSize(QSize(24, 24) if grande else QSize(16, 16))
     b.setCursor(Qt.PointingHandCursor)
+    b.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)  # nunca encolhe a ponto de cortar o nome
     return b
 
 
-def campo(rotulo, w, largura=74):
+def campo(rotulo, w, largura=0):
     caixa = QWidget()
     h = QHBoxLayout(caixa)
     h.setContentsMargins(0, 0, 0, 0)
@@ -1475,6 +1476,7 @@ def campo(rotulo, w, largura=74):
     r.setMinimumWidth(largura)
     h.addWidget(r)
     h.addWidget(w, 1)
+    caixa.rotulo = r
     return caixa
 
 
@@ -1533,13 +1535,9 @@ class TelaInicial(QWidget):
         self.marca = QLabel()
         self.marca.setAlignment(Qt.AlignCenter)
         v.addWidget(self.marca)
-        self.titulo = QLabel(tr("Mapeamento").upper())  # o nome do programa acompanha o idioma
+        self.titulo = QLabel(tr("Mapeamento"))  # o nome do programa acompanha o idioma
         self.titulo.setObjectName("titulo")
         self.titulo.setAlignment(Qt.AlignCenter)
-        self.brilho = QGraphicsDropShadowEffect(self.titulo)
-        self.brilho.setBlurRadius(45)
-        self.brilho.setOffset(0, 0)
-        self.titulo.setGraphicsEffect(self.brilho)
         v.addWidget(self.titulo)
         sub = QLabel(tr("Numeração de cotas em desenhos técnicos  ·  PDF  ·  DWG  ·  DXF  ·  imagem"))
         sub.setObjectName("subtitulo")
@@ -1547,7 +1545,7 @@ class TelaInicial(QWidget):
         sub.setWordWrap(True)
         v.addWidget(sub)
         v.addSpacing(26)
-        self.abrir = QPushButton("  " + tr("ABRIR DESENHO"))
+        self.abrir = QPushButton("  " + tr("Abrir desenho"))
         self.abrir.setObjectName("primario")
         self.abrir.setIconSize(QSize(20, 20))
         self.abrir.setCursor(Qt.PointingHandCursor)
@@ -1578,10 +1576,9 @@ class TelaInicial(QWidget):
     def tamanhos(self):
         """Logo, título e lista acompanham o tamanho da janela."""
         alt = max(self.height(), 300)
-        self.marca.setPixmap(logo(int(min(150, alt * 0.18)), brilho=True))
+        self.marca.setPixmap(logo(int(min(112, alt * 0.13))))
         f = self.titulo.font()
-        f.setPointSizeF(max(18, min(34, alt * 0.04)))
-        f.setLetterSpacing(QFont.AbsoluteSpacing, f.pointSizeF() / 4)
+        f.setPointSizeF(max(18, min(30, alt * 0.035)))
         self.titulo.setFont(f)
         for i in range(self.recentes.count()):
             w = self.recentes.itemAt(i).widget()
@@ -1589,7 +1586,6 @@ class TelaInicial(QWidget):
                 w.setMinimumWidth(int(min(560, self.width() * 0.6)))
 
     def atualizar(self):
-        self.brilho.setColor(QColor(T["destaque"]))
         self.abrir.setIcon(QIcon(glifo(0xE8E5, T["sobre"])))
         while self.recentes.count():
             w = self.recentes.takeAt(0).widget()
@@ -1598,7 +1594,7 @@ class TelaInicial(QWidget):
                 w.deleteLater()
         lista = [c for c in self.j.recentes() if Path(c).exists()][:min(6, self.j.op["qtd_recentes"])]
         if lista:
-            t = QLabel(tr("RECENTES"))
+            t = QLabel(tr("Recentes"))
             t.setObjectName("tituloGrupo")
             self.recentes.addWidget(t)
         for c in lista:
@@ -1733,7 +1729,7 @@ class DialogoSalvar(QDialog):
         self.caixa_folhas = QWidget()
         vf = QVBoxLayout(self.caixa_folhas)
         vf.setContentsMargins(0, 0, 0, 0)
-        r = QLabel(tr("FOLHAS"))
+        r = QLabel(tr("Folhas"))
         r.setObjectName("tituloGrupo")
         vf.addWidget(r)
         self.f_todas, self.f_atual, self.f_baloes = (QRadioButton(tr("Todas")), QRadioButton(tr("Só a folha atual")),
@@ -1762,7 +1758,7 @@ class DialogoSalvar(QDialog):
         botoes.addStretch()
         cancelar = QPushButton(tr("Cancelar"))
         cancelar.clicked.connect(self.reject)
-        salvar = QPushButton("  " + tr("SALVAR"))
+        salvar = QPushButton("  " + tr("Salvar"))
         salvar.setObjectName("primario")
         salvar.setIcon(QIcon(glifo(0xE74E, T["sobre"])))
         salvar.clicked.connect(self.accept)
@@ -1865,7 +1861,7 @@ DPIS = [("150 dpi · rascunho", 150), ("200 dpi · normal", 200), ("300 dpi · a
 class DialogoConfig(QDialog):
     """Configurações do programa: seções à esquerda, opções à direita. Vale ao clicar em OK."""
 
-    SECOES = [("Geral", 0xE713), ("Salvar", 0xE74E), ("Balões novos", "balao"), ("Zonas", 0xE80A), ("Lista Excel", 0xE9F9),
+    SECOES = [("Geral", 0xE713), ("Balões", "balao"), ("Cotas", 0xE9F9), ("Zonas", 0xE80A), ("Salvar e exportar", 0xE74E),
               ("Comportamento", 0xE7EF), ("Atualizações", 0xE895)]
 
     def __init__(self, janela):
@@ -1915,40 +1911,82 @@ class DialogoConfig(QDialog):
         self.w["tema"].addItem(tr("Escuro"), "escuro")
         self.w["tema"].addItem(tr("Claro"), "claro")
         p.addWidget(self._linha("Tema", self.w["tema"]))
+        self.w["qtd_recentes"] = QSpinBox()
+        self.w["qtd_recentes"].setRange(0, 20)
+        p.addWidget(self._linha("Arquivos recentes na lista", self.w["qtd_recentes"]))
         p.addStretch()
 
-        # Salvar
-        p = self._pagina("Salvar")
-        self.w["formato_padrao"] = QComboBox()
-        for chave, (nome, desc, _, _) in FORMATOS.items():
-            self.w["formato_padrao"].addItem(f"{nome}  ·  {tr(desc)}", chave)
-        p.addWidget(self._linha("Formato padrão", self.w["formato_padrao"], "Usado no 1º Salvar de cada desenho."))
-        self.w["dpi_padrao"] = QComboBox()
-        for rot, val in DPIS[:-1]:
-            self.w["dpi_padrao"].addItem(tr(rot), val)
-        p.addWidget(self._linha("Resolução das imagens", self.w["dpi_padrao"]))
-        self.w["qualidade_padrao"] = QSpinBox()
-        self.w["qualidade_padrao"].setRange(40, 100)
-        self.w["qualidade_padrao"].setSuffix(" %")
-        p.addWidget(self._linha("Qualidade JPEG / WebP", self.w["qualidade_padrao"]))
-        self.w["pasta_saida"] = QLineEdit()
-        procurar = QPushButton(tr("Procurar…"))
-        procurar.clicked.connect(self._procurar_pasta)
-        caixa = QWidget()
-        hl = QHBoxLayout(caixa)
-        hl.setContentsMargins(0, 0, 0, 0)
-        hl.addWidget(self.w["pasta_saida"], 1)
-        hl.addWidget(procurar)
-        p.addWidget(self._linha("Pasta padrão", caixa))
-        self.w["lembrar_pasta"] = QCheckBox(tr("Usar a última pasta onde salvei"))
-        p.addWidget(self.w["lembrar_pasta"])
-        p.addStretch()
-
-        # Balões novos
-        p = self._pagina("Balões novos")
+        # Balões: o estilo padrão dos balões novos
+        p = self._pagina("Balões")
+        self.est = estilo_completo(json.loads(janela.cfg.value("estilo", "{}")))
+        self.e = {}
+        self.previa_est = QLabel()
+        self.previa_est.setObjectName("previa")
+        self.previa_est.setAlignment(Qt.AlignCenter)
+        self.previa_est.setFixedSize(150, 84)
+        for chave, opcoes in (("forma", FORMAS), ("ponta", PONTAS), ("tipo_linha", LINHAS)):
+            c = QComboBox()
+            for o in opcoes:
+                c.addItem(tr(o), o)
+            c.currentIndexChanged.connect(lambda _, k=chave, c=c: self._mudar_est(k, c.currentData()))
+            self.e[chave] = c
+        for chave, faixa in (("diametro", (3, 30, 0.5)), ("contorno", (0.1, 2, 0.05, 2)), ("numero", (1, 15, 0.5)),
+                             ("linha", (0.1, 2, 0.05, 2)), ("seta", (0.5, 20, 0.5)), ("largura_seta", (0.3, 15, 0.25, 2))):
+            n = numero_mm(*faixa)
+            n.valueChanged.connect(lambda v, k=chave: self._mudar_est(k, v))
+            self.e[chave] = n
+        for chave in ("cor", "cor_numero", "cor_fundo"):
+            b = QPushButton()
+            b.setObjectName("cor")
+            b.setCursor(Qt.PointingHandCursor)
+            b.clicked.connect(lambda _=False, k=chave: self._escolher_cor_est(k))
+            self.e[chave] = b
+        self.e["preenchido"] = QCheckBox(tr("Preencher"))
+        self.e["preenchido"].toggled.connect(lambda v: self._mudar_est("preenchido", v))
+        grade = QGridLayout()
+        grade.setHorizontalSpacing(10)
+        grade.setVerticalSpacing(6)
+        fundo = QWidget()
+        hf = QHBoxLayout(fundo)
+        hf.setContentsMargins(0, 0, 0, 0)
+        hf.addWidget(self.e["cor_fundo"])
+        hf.addWidget(self.e["preenchido"])
+        hf.addStretch()
+        linhas = [(("Forma", "forma"), ("Ponta", "ponta")), (("Tamanho", "diametro"), ("Linha", "tipo_linha")),
+                  (("Contorno", "contorno"), ("Espessura", "linha")), (("Altura do número", "numero"), ("Comprimento", "seta")),
+                  (("Cor do número", "cor_numero"), ("Largura", "largura_seta")), (("Cor da linha", "cor"), ("Fundo", None))]
+        for r, pares in enumerate(linhas):
+            for c, (rot, chave) in enumerate(pares):
+                rotulo_ = QLabel(tr(rot))
+                rotulo_.setObjectName("rotulo")
+                grade.addWidget(rotulo_, r, c * 2)
+                grade.addWidget(fundo if chave is None else self.e[chave], r, c * 2 + 1)
+        topo = QHBoxLayout()
+        topo.addWidget(self.previa_est)
+        topo.addSpacing(10)
+        botoes_est = QVBoxLayout()
+        copiar = QPushButton(tr("Copiar do desenho aberto"))
+        copiar.setEnabled(janela.desenho is not None)
+        copiar.clicked.connect(lambda: self._mostrar_est(janela.estilo))
+        original = QPushButton(tr("Voltar ao estilo original do programa"))
+        original.clicked.connect(lambda: self._mostrar_est(estilo_completo({})))
+        botoes_est.addWidget(copiar)
+        botoes_est.addWidget(original)
+        botoes_est.addStretch()
+        topo.addLayout(botoes_est)
+        topo.addStretch()
+        p.addLayout(topo)
+        p.addLayout(grade)
+        p.addWidget(self._dica("Vale para os desenhos novos e para os próximos balões do desenho aberto; "
+                               "os balões já postos não mudam. Para mudar os do desenho, use a aba Estilo."))
         self.w["numero_inicial"] = QSpinBox()
         self.w["numero_inicial"].setRange(1, 9999)
         p.addWidget(self._linha("Número inicial", self.w["numero_inicial"], "Primeiro número de um desenho novo."))
+        p.addStretch()
+        self._mostrar_est(self.est)
+
+        # Cotas
+        p = self._pagina("Cotas")
         self.w["ler_cota"] = QCheckBox(tr("Ler a cota do PDF sozinho ao fixar a seta"))
         p.addWidget(self.w["ler_cota"])
         self.w["raio_cota"] = numero_mm(1, 30, 0.5)
@@ -1958,6 +1996,16 @@ class DialogoConfig(QDialog):
         for t in TIPOS:
             self.w["tipo_padrao"].addItem(tr(t), t)
         p.addWidget(self._linha("Tipo da característica", self.w["tipo_padrao"]))
+        self.w["casas"] = QComboBox()
+        self.w["casas"].addItem(tr("Automático (até 4)"), 0)
+        for k in range(1, 5):
+            self.w["casas"].addItem(str(k), k)
+        p.addWidget(self._linha("Casas decimais de Mín / Máx", self.w["casas"]))
+        self.w["separador"] = QComboBox()
+        self.w["separador"].addItem(tr("Do idioma"), "auto")
+        self.w["separador"].addItem(tr("Vírgula (25,4)"), ",")
+        self.w["separador"].addItem(tr("Ponto (25.4)"), ".")
+        p.addWidget(self._linha("Separador decimal na tabela", self.w["separador"]))
         p.addStretch()
 
         # Zonas
@@ -2023,21 +2071,34 @@ class DialogoConfig(QDialog):
         for chave in ("zona_espessura", "zona_texto"):
             self.w[chave].valueChanged.connect(self._previa_zona)
 
-        # Lista Excel
-        p = self._pagina("Lista Excel")
+        # Salvar e exportar
+        p = self._pagina("Salvar e exportar")
+        self.w["formato_padrao"] = QComboBox()
+        for chave, (nome, desc, _, _) in FORMATOS.items():
+            self.w["formato_padrao"].addItem(f"{nome}  ·  {tr(desc)}", chave)
+        p.addWidget(self._linha("Formato padrão", self.w["formato_padrao"], "Usado no 1º Salvar de cada desenho."))
+        self.w["dpi_padrao"] = QComboBox()
+        for rot, val in DPIS[:-1]:
+            self.w["dpi_padrao"].addItem(tr(rot), val)
+        p.addWidget(self._linha("Resolução das imagens", self.w["dpi_padrao"]))
+        self.w["qualidade_padrao"] = QSpinBox()
+        self.w["qualidade_padrao"].setRange(40, 100)
+        self.w["qualidade_padrao"].setSuffix(" %")
+        p.addWidget(self._linha("Qualidade JPEG / WebP", self.w["qualidade_padrao"]))
+        self.w["pasta_saida"] = QLineEdit()
+        procurar = QPushButton(tr("Procurar…"))
+        procurar.clicked.connect(self._procurar_pasta)
+        caixa = QWidget()
+        hl = QHBoxLayout(caixa)
+        hl.setContentsMargins(0, 0, 0, 0)
+        hl.addWidget(self.w["pasta_saida"], 1)
+        hl.addWidget(procurar)
+        p.addWidget(self._linha("Pasta padrão", caixa))
+        self.w["lembrar_pasta"] = QCheckBox(tr("Usar a última pasta onde salvei"))
+        p.addWidget(self.w["lembrar_pasta"])
         self.w["medicoes"] = QSpinBox()
         self.w["medicoes"].setRange(1, 10)
-        p.addWidget(self._linha("Colunas de medição", self.w["medicoes"]))
-        self.w["casas"] = QComboBox()
-        self.w["casas"].addItem(tr("Automático (até 4)"), 0)
-        for k in range(1, 5):
-            self.w["casas"].addItem(str(k), k)
-        p.addWidget(self._linha("Casas decimais de Mín / Máx", self.w["casas"]))
-        self.w["separador"] = QComboBox()
-        self.w["separador"].addItem(tr("Do idioma"), "auto")
-        self.w["separador"].addItem(tr("Vírgula (25,4)"), ",")
-        self.w["separador"].addItem(tr("Ponto (25.4)"), ".")
-        p.addWidget(self._linha("Separador decimal na tabela", self.w["separador"]))
+        p.addWidget(self._linha("Colunas de medição na lista Excel", self.w["medicoes"]))
         p.addStretch()
 
         # Comportamento
@@ -2046,9 +2107,8 @@ class DialogoConfig(QDialog):
         p.addWidget(self.w["navegador_ctrl"])
         self.w["confirmar_excluir"] = QCheckBox(tr("Perguntar antes de excluir balões"))
         p.addWidget(self.w["confirmar_excluir"])
-        self.w["qtd_recentes"] = QSpinBox()
-        self.w["qtd_recentes"].setRange(0, 20)
-        p.addWidget(self._linha("Arquivos recentes na lista", self.w["qtd_recentes"]))
+        self.w["dicas"] = QCheckBox(tr("Mostrar dicas de uso na barra de status"))
+        p.addWidget(self.w["dicas"])
         p.addStretch()
 
         # Atualizações
@@ -2118,6 +2178,43 @@ class DialogoConfig(QDialog):
         d.setObjectName("dica")
         d.setWordWrap(True)
         return d
+
+    def _mudar_est(self, chave, valor):
+        if getattr(self, "_mostrando", False):
+            return
+        self.est[chave] = valor
+        if chave == "cor_fundo":
+            self.est["preenchido"] = True
+            self.e["preenchido"].setChecked(True)
+        self._previa_est()
+
+    def _previa_est(self):
+        self.previa_est.setPixmap(amostra(self.est, 146, 80, "12", papel=True))
+
+    def _mostrar_est(self, est):
+        self._mostrando = True
+        self.est = dict(est)
+        for chave, w in self.e.items():
+            v = self.est[chave]
+            if isinstance(w, QComboBox):
+                w.setCurrentIndex(max(w.findData(v), 0))
+            elif isinstance(w, QDoubleSpinBox):
+                w.setValue(v)
+            elif isinstance(w, QCheckBox):
+                w.setChecked(v)
+            else:
+                w.setStyleSheet(f"QPushButton {{ background: {v}; min-width: 34px; border-radius: 4px; }}")
+        self._mostrando = False
+        self._previa_est()
+
+    def _escolher_cor_est(self, chave):
+        cor = QColorDialog.getColor(QColor(self.est[chave]), self, tr("Escolher cor"))
+        if cor.isValid():
+            self._mudar_est(chave, cor.name())
+            self._mostrar_est(self.est)
+
+    def estilo_padrao(self):
+        return dict(self.est)
 
     def _escolher_cor_zona(self):
         cor = QColorDialog.getColor(QColor(self.w["zona_cor"].property("cor")), self, tr("Escolher cor"))
@@ -2320,7 +2417,8 @@ ATALHOS = [
     ("Criar zona (balões 1.1, 1.2…)", "botão direito e arraste no vazio"), ("Selecionar tudo", "Ctrl+A"), ("Somar à seleção", "Ctrl+clique"),
     ("Selecionar vários", "arrastar no vazio"), ("Mover o selecionado", "setas (Shift = 5 mm)"),
     ("Mudar número", "F2 ou duplo clique"), ("Refazer a seta", "R"), ("Excluir", "Delete"),
-    ("Copiar / colar estilo", "Ctrl+Shift+C / Ctrl+Shift+V"), ("Tabela de cotas", "Ctrl+T"), ("Esconder a faixa", "Ctrl+F1"),
+    ("Copiar / colar estilo", "Ctrl+Shift+C / Ctrl+Shift+V"), ("Tabela de cotas", "Ctrl+T"), ("Lista Excel", "Ctrl+E"),
+    ("Nova zona", "Z"), ("Painel de balões", "L"), ("Esconder a faixa", "Ctrl+F1"),
     ("Tema claro / escuro", "Ctrl+Shift+L"), ("Tela cheia", "F11"), ("Configurações", "Ctrl+,"),
 ]
 
@@ -2399,7 +2497,8 @@ class Janela(QMainWindow):
         A("png", "PNG", 0xEB9F, lambda: self.salvar_como("png"), dica="Salvar como imagem PNG")
         A("dwg", "DWG", 0xE8FD, lambda: self.salvar_como("dwg"), dica="Salvar em DWG (AutoCAD)")
         A("dxf", "DXF", 0xE8FD, lambda: self.salvar_como("dxf"), dica="Salvar em DXF")
-        A("excel", "Lista Excel", 0xE9F9, lambda: self.salvar_como("xlsx"), dica="Relatório de cotas em Excel, com mín/máx e OK/NOK")
+        A("excel", "Lista Excel", 0xE9F9, lambda: self.salvar_como("xlsx"), "Ctrl+E",
+          "Relatório de cotas em Excel, com mín/máx e OK/NOK")
         A("imprimir", "Imprimir", 0xE749, self.imprimir, "Ctrl+P", "Imprimir o desenho com os balões")
         A("fechar", "Fechar", 0xE8BB, self.fechar_desenho, "Ctrl+W", "Fechar o desenho")
         A("desfazer", "Desfazer", 0xE7A7, lambda: self.voltar(-1), "Ctrl+Z")
@@ -2415,10 +2514,10 @@ class Janela(QMainWindow):
         A("copiar", "Copiar estilo", 0xE8C8, self.copiar_estilo, "Ctrl+Shift+C", "Copia o estilo do balão selecionado")
         A("colar", "Colar estilo", 0xE77F, self.colar_estilo, "Ctrl+Shift+V", "Aplica o estilo copiado nos selecionados")
         A("restaurar", "Estilo padrão", 0xE777, self.restaurar_estilo, dica="Os selecionados voltam ao estilo padrão")
-        A("igualar", "Igualar todos", 0xE762, self.igualar_todos, dica="O estilo do selecionado vira o padrão e todos ficam iguais")
-        A("mais", "Aproximar", 0xE8A3, lambda: self.visor.zoom(1.25), "Ctrl+=")
-        A("menos", "Afastar", 0xE71F, lambda: self.visor.zoom(0.8), "Ctrl+-")
-        A("ajustar", "Ajustar", 0xE9A6, self.visor.ajustar, "F", "Mostra a folha inteira")
+        A("igualar", "Igualar todos", 0xE762, self.igualar_todos, dica="Todos os balões do desenho ficam com o estilo do selecionado")
+        A("mais", "Ampliar", 0xE8A3, lambda: self.visor.zoom(1.25), "Ctrl+=")
+        A("menos", "Reduzir", 0xE71F, lambda: self.visor.zoom(0.8), "Ctrl+-")
+        A("ajustar", "Folha inteira", 0xE9A6, self.visor.ajustar, "F", "Mostra a folha inteira")
         A("real", "100 %", 0xE71E, self.tamanho_real, "Ctrl+1", "Tamanho real da folha")
         A("anterior", "Anterior", 0xE76B, lambda: self.ir_para(self.pagina - 1), "PgUp", "Folha anterior")
         A("seguinte", "Próxima", 0xE76C, lambda: self.ir_para(self.pagina + 1), "PgDown", "Próxima folha")
@@ -2426,16 +2525,13 @@ class Janela(QMainWindow):
           "Gira a folha 90° no sentido anti-horário (os balões giram junto)")
         A("girar_dir", "Girar à direita", -0xE8B4, lambda: self.girar(90), "Ctrl+R",
           "Gira a folha 90° no sentido horário (os balões giram junto)")
-        A("lista", "Lista de balões", 0xE8FD, lambda v: self.doca.setVisible(v), dica="Mostra ou esconde a lista", checavel=True)
+        A("lista", "Balões", 0xE8FD, lambda v: self.doca.setVisible(v), "L", "Mostra ou esconde a lista de balões", True)
         A("navegador", "Navegador", 0xE80A, lambda v: self.visor.nav.fixar(v), "N",
           "Mapa da folha para ir rápido a qualquer ponto. Também aparece enquanto você segura o Ctrl", True)
         A("tabela", "Tabela de cotas", 0xE9F9, lambda v: self.doca_tab.setVisible(v), "Ctrl+T",
           "Tabela com cota, tolerância, mín/máx, tipo e característica especial de cada balão", True)
-        A("claro", "Claro", 0xE706, lambda: self.aplicar_tema("claro"), dica="Tema claro", checavel=True)
-        A("escuro", "Escuro", 0xE708, lambda: self.aplicar_tema("escuro"), dica="Tema escuro", checavel=True)
-        temas = QActionGroup(self)
-        temas.addAction(self.a["claro"])
-        temas.addAction(self.a["escuro"])
+        A("zona", "Nova zona", 0xE7A8, self.modo_zona, "Z",
+          "Arraste na folha para desenhar a zona (o botão direito arrastando também cria)", True)
         A("tema", "Trocar tema", 0xE793, lambda: self.aplicar_tema("claro" if T["fundo"] == TEMAS["escuro"]["fundo"] else "escuro"),
           "Ctrl+Shift+L", "Alterna entre tema claro e escuro")
         A("recolher", "Esconder a faixa", 0xE70E, self.recolher_faixa, "Ctrl+F1", "Esconde ou mostra a faixa de botões (mais espaço para o desenho)")
@@ -2443,12 +2539,21 @@ class Janela(QMainWindow):
         A("ajuda", "Atalhos", 0xE897, self.ajuda, "F1", "Atalhos do teclado")
         A("config", "Configurações", 0xE713, self.configuracoes, "Ctrl+,", "Idioma, tema, padrões de salvar, balões e lista Excel")
         A("esc", "Cancelar", 0xE711, self._esc, "Esc")
-        for nome, curto in (("copiar", "Copiar"), ("colar", "Colar"), ("restaurar", "Padrão"), ("igualar", "Igualar"),
-                            ("tudo", "Todos"), ("nada", "Nenhum"), ("numero", "Nº"), ("seta", "Seta")):
+        for nome, curto in (("copiar", "Copiar"), ("colar", "Colar"), ("restaurar", "Padrão"),
+                            ("girar_esq", "À esquerda"), ("girar_dir", "À direita")):
             self.a[nome].setIconText(tr(curto))  # nome curto no botão da faixa; o completo fica na dica
+        self.a["nada"].setToolTip(tr("Tira a seleção") + "  (Esc)")
+        for a in self.a.values():  # tecla sem Ctrl só vale no desenho: na tabela e nos campos ela digita
+            if len(a.shortcut().toString()) == 1:
+                self.removeAction(a)
+                self.visor.addAction(a)
+                a.setShortcutContext(Qt.WidgetWithChildrenShortcut)
 
     def _esc(self):
-        if self.visor.pendente:
+        if self.a["zona"].isChecked():
+            self.a["zona"].setChecked(False)
+            self.avisar()
+        elif self.visor.pendente:
             self.visor.cancelar()
         elif self.isFullScreen():
             self.tela_cheia()
@@ -2464,15 +2569,13 @@ class Janela(QMainWindow):
         h.setSpacing(0)
         self.marca = QLabel()
         h.addWidget(self.marca)
-        nome = QLabel(tr("Mapeamento").upper())
+        nome = QLabel(tr("Mapeamento"))
         nome.setObjectName("marca")
-        f = QFont(fonte_ui(), 11, QFont.Black)
-        f.setLetterSpacing(QFont.AbsoluteSpacing, 3)
-        nome.setFont(f)
+        nome.setFont(QFont(fonte_ui(), 10, QFont.DemiBold))
         h.addWidget(nome)
         self.nome_app = nome
         self.abas = QButtonGroup(self)
-        for i, texto in enumerate(("ARQUIVO", "INÍCIO", "EDITAR", "EXIBIR")):
+        for i, texto in enumerate(("Arquivo", "Início", "Estilo", "Exibir")):
             b = QToolButton()
             b.setText(tr(texto))
             b.setObjectName("aba")
@@ -2483,24 +2586,31 @@ class Janela(QMainWindow):
             self.abas.addButton(b, i)
             h.addWidget(b)
         self.abas.idClicked.connect(self._aba)
+
+        def botoes(nomes):
+            for nome_acao in nomes:
+                b = QToolButton()
+                b.setDefaultAction(self.a[nome_acao])
+                b.setObjectName("topo")
+                b.setIconSize(QSize(18, 18))
+                b.setCursor(Qt.PointingHandCursor)
+                h.addWidget(b)
+
+        h.addSpacing(14)
+        botoes(("salvar", "desfazer", "refazer"))  # acesso rápido: à mão em qualquer aba
         h.addStretch()
         self.rot_arquivo = QLabel()
         self.rot_arquivo.setObjectName("arquivo")
+        self.rot_arquivo.setToolTip(tr("O trabalho é guardado sozinho: reabrir o mesmo desenho continua de onde parou."))
         h.addWidget(self.rot_arquivo)
         h.addSpacing(10)
-        for nome_acao in ("tema", "config", "recolher", "ajuda"):
-            b = QToolButton()
-            b.setDefaultAction(self.a[nome_acao])
-            b.setObjectName("topo")
-            b.setIconSize(QSize(18, 18))
-            b.setCursor(Qt.PointingHandCursor)
-            h.addWidget(b)
+        botoes(("tema", "config", "recolher", "ajuda"))
         return w
 
     def _faixa(self):
         a = self.a
-        # ARQUIVO
-        g1 = Grupo("Arquivo")
+        # ARQUIVO: abrir e entregar
+        g1 = Grupo("Abrir")
         g1.add(botao(a["abrir"]))
         rec = botao(a["recentes"])
         self.menu_recentes = QMenu(self)
@@ -2512,60 +2622,42 @@ class Janela(QMainWindow):
         g2 = Grupo("Salvar")
         g2.add(botao(a["salvar"]))
         g2.add(botao(a["salvar_como"]))
-        g2.add(botao(a["pdf"], False), botao(a["jpg"], False), botao(a["png"], False))
-        g2.add(botao(a["dwg"], False), botao(a["dxf"], False), botao(a["excel"], False))
-        g3 = Grupo("Imprimir")
-        g3.add(botao(a["imprimir"]))
-        info = QLabel(tr("O trabalho é guardado sozinho:\nreabrir o mesmo desenho continua\nde onde parou."))
-        info.setObjectName("rotulo")
-        g4 = Grupo("Projeto")
-        g4.add(info)
-        g5 = Grupo("Programa")
-        g5.add(botao(a["config"]))
-        arquivo = pagina_faixa(g1, g2, g3, g4, g5)
+        g3 = Grupo("Exportar")
+        g3.add(botao(a["excel"]))
+        g3.add(botao(a["pdf"], False), botao(a["jpg"], False), botao(a["png"], False))
+        g3.add(botao(a["dwg"], False), botao(a["dxf"], False))
+        g4 = Grupo("Imprimir")
+        g4.add(botao(a["imprimir"]))
+        arquivo = pagina_faixa(g1, g2, g3, g4)
 
-        # INÍCIO
-        g1 = Grupo("Mouse")
-        dica = QLabel(tr("Clique no vazio: põe balão\nClique no balão: seleciona e arrasta\nArraste no vazio: seleciona vários"))
-        dica.setObjectName("rotulo")
-        g1.add(dica)
-        g2 = Grupo("Numeração")
+        # INÍCIO: pôr, numerar, selecionar, conferir
+        g1 = Grupo("Numeração")
         self.spin = QSpinBox()
         self.spin.setRange(1, 9999)
         self.spin.setFixedWidth(80)
         self.spin.valueChanged.connect(lambda _: (self.avisar(), self.visor.mover_fantasma(self.visor.mapToScene(
             self.visor.viewport().mapFromGlobal(QCursor.pos())))))
-        g2.add(campo("Próximo nº", self.spin, 70), botao(a["renumerar"], False), botao(a["espaco"], False))
-        g3 = Grupo("Histórico")
-        g3.add(botao(a["desfazer"]))
-        g3.add(botao(a["refazer"]))
-        g4 = Grupo("Cotas")
-        g4.add(botao(a["tabela"]))
-        g4.add(botao(a["excel"]))
-        g5 = Grupo("Salvar")
-        g5.add(botao(a["salvar"]))
-        g5.add(botao(a["salvar_como"]))
-        g5.add(botao(a["imprimir"]))
+        g1.add(campo("Próximo nº", self.spin), botao(a["renumerar"], False), botao(a["espaco"], False))
+        g2 = Grupo("Seleção")
+        g2.add(botao(a["tudo"], False), botao(a["nada"], False))
+        g3 = Grupo("Balão")
+        g3.add(botao(a["numero"], False), botao(a["seta"], False), botao(a["excluir"], False))
+        g4 = Grupo("Zonas")
+        g4.add(botao(a["zona"]))
+        g5 = Grupo("Cotas")
+        g5.add(botao(a["tabela"]))
+        g5.add(botao(a["excel"]))
         inicio = pagina_faixa(g1, g2, g3, g4, g5)
 
-        # EDITAR
-        self.ctl = {}
-        g0 = Grupo("Aplicar em")
-        self.r_sel, self.r_todos, self.r_novos = (QRadioButton(tr("Selecionados")), QRadioButton(tr("Todos os balões")),
-                                                  QRadioButton(tr("Só os próximos")))
-        self.r_sel.setToolTip(tr("Muda só os balões selecionados"))
-        self.r_todos.setToolTip(tr("Muda todos os balões, inclusive os que tinham estilo próprio, e os próximos"))
-        self.r_novos.setToolTip(tr("Os balões que já existem ficam como estão; muda só os que você ainda vai colocar"))
-        self.r_todos.setChecked(True)
-        for r in (self.r_sel, self.r_todos, self.r_novos):
-            r.toggled.connect(lambda v: v and self.sincronizar_controles())
-        g0.add(self.r_sel, self.r_todos, self.r_novos)
+        # ESTILO: como fica o desenho. Submenu à esquerda: Balões, Setas e Zonas
+        # (balões e setas mudam os selecionados; sem seleção, todos)
+        self.ctl, self.ctl_extra, self.zctl = {}, [], {}
         gp = Grupo("Prévia")
         self.previa = QLabel()
         self.previa.setObjectName("previa")
         self.previa.setAlignment(Qt.AlignCenter)
         self.previa.setFixedSize(112, 70)
-        self.rot_previa = QLabel(tr("Como está"))
+        self.rot_previa = QLabel()
         self.rot_previa.setObjectName("rotulo")
         self.rot_previa.setAlignment(Qt.AlignCenter)
         caixa = QWidget()
@@ -2575,86 +2667,209 @@ class Janela(QMainWindow):
         vp.addWidget(self.previa)
         vp.addWidget(self.rot_previa)
         gp.add(caixa)
-        gb = Grupo("Balão")
         self.ctl["forma"] = self._combo(FORMAS, "forma")
         self.ctl["diametro"] = numero_mm(3, 30, 0.5)
-        self.ctl["numero"] = numero_mm(1, 15, 0.5)
         self.ctl["contorno"] = numero_mm(0.1, 2, 0.05, 2)
         self.ctl["contorno"].setToolTip(tr("Espessura da linha do balão"))
-        gb.add(campo("Forma", self.ctl["forma"], 66), campo("Tamanho", self.ctl["diametro"], 66), campo("Nº (altura)", self.ctl["numero"], 66))
-        gs = Grupo("Seta")
+        self.ctl["numero"] = numero_mm(1, 15, 0.5)
+        self.ctl["numero"].setToolTip(tr("Altura do número"))
         self.ctl["ponta"] = self._combo(PONTAS, "ponta")
+        self.ctl["tipo_linha"] = self._combo(LINHAS, "tipo_linha")
+        self.ctl["linha"] = numero_mm(0.1, 2, 0.05, 2)
+        self.ctl["linha"].setToolTip(tr("Espessura da linha da seta"))
         self.ctl["seta"] = numero_mm(0.5, 20, 0.5)
         self.ctl["seta"].setToolTip(tr("Comprimento da ponta da seta"))
         self.ctl["largura_seta"] = numero_mm(0.3, 15, 0.25, 2)
         self.ctl["largura_seta"].setToolTip(tr("Abertura da ponta da seta (no Ponto, é o diâmetro)"))
-        self.ctl["tipo_linha"] = self._combo(LINHAS, "tipo_linha")
-        self.ctl["linha"] = numero_mm(0.1, 2, 0.05, 2)
-        self.ctl["linha"].setToolTip(tr("Espessura da linha da seta"))
-        gs.add(campo("Ponta", self.ctl["ponta"], 62), campo("Linha", self.ctl["tipo_linha"], 62), campo("Espessura", self.ctl["linha"], 62))
-        gs.add(campo("Comprimento", self.ctl["seta"], 80), campo("Largura", self.ctl["largura_seta"], 80))
-        gc = Grupo("Cores e contorno")
         for chave in ("cor", "cor_numero", "cor_fundo"):
-            b = QToolButton()
-            b.setObjectName("cor")
-            b.setCursor(Qt.PointingHandCursor)
-            b.setPopupMode(QToolButton.InstantPopup)
-            m = QMenu(b)
-            m.aboutToShow.connect(lambda k=chave, m=m: self._menu_cores(k, m))
-            m.hovered.connect(lambda acao, k=chave: acao.data() and self.mostrar_previa(k, acao.data(), acao.text()))
-            m.aboutToHide.connect(lambda: self.mostrar_previa())
-            b.setMenu(m)
-            b.setToolTip(tr("Escolher cor (passe o mouse nas cores para ver a prévia)"))
-            self.ctl[chave] = b
+            self.ctl[chave] = self._botao_cor(chave)
         self.ctl["preenchido"] = QCheckBox(tr("Preencher"))
-        gc.add(campo("Linha", self.ctl["cor"], 54), campo("Número", self.ctl["cor_numero"], 54), campo("Fundo", self.ctl["cor_fundo"], 54))
-        gc.add(self.ctl["preenchido"], campo("Contorno", self.ctl["contorno"], 62))
-        gx = Grupo("Estilo e balões")
+
+        # Balões
+        gb = Grupo("Balão")
+        gb.add(campo("Forma", self.ctl["forma"]), campo("Tamanho", self.ctl["diametro"]), campo("Contorno", self.ctl["contorno"]))
+        gn = Grupo("Número")
+        gn.add(campo("Altura", self.ctl["numero"]), campo("Cor", self.ctl["cor_numero"]))
+        fundo = QWidget()
+        hf = QHBoxLayout(fundo)
+        hf.setContentsMargins(0, 0, 0, 0)
+        hf.addWidget(self.ctl["cor_fundo"])
+        hf.addWidget(self.ctl["preenchido"])
+        gc = Grupo("Cores")
+        gc.add(campo("Linha", self.ctl["cor"]), campo("Fundo", fundo))
+        gx = Grupo("Estilo")
         gx.add(botao(a["copiar"], False), botao(a["colar"], False), botao(a["restaurar"], False))
-        gx.add(botao(a["igualar"], False), botao(a["tudo"], False), botao(a["nada"], False))
-        gx.add(botao(a["numero"], False), botao(a["seta"], False), botao(a["excluir"], False))
-        editar = pagina_faixa(g0, gp, gb, gs, gc, gx)
-        self.grupo_previa = gp
+        gx.add(botao(a["igualar"]))
+        pag_baloes = pagina_faixa(gb, gn, gc, gx)
+
+        # Setas (o indicador que liga o balão à cota)
+        cor_seta = self._botao_cor("cor")  # a cor da linha é a mesma do balão
+        self.ctl_extra.append(("cor", cor_seta))
+        gs1 = Grupo("Ponta")
+        gs1.add(campo("Tipo", self.ctl["ponta"]), campo("Comprimento", self.ctl["seta"]), campo("Largura", self.ctl["largura_seta"]))
+        gs2 = Grupo("Linha")
+        gs2.add(campo("Tipo", self.ctl["tipo_linha"]), campo("Espessura", self.ctl["linha"]), campo("Cor", cor_seta))
+        gs3 = Grupo("Seta")
+        gs3.add(botao(a["seta"]))
+        pag_setas = pagina_faixa(gs1, gs2, gs3)
+
+        # Zonas (valem para todas as zonas e ficam gravadas como nas Configurações)
+        b = QToolButton()
+        b.setObjectName("cor")
+        b.setCursor(Qt.PointingHandCursor)
+        b.setPopupMode(QToolButton.InstantPopup)
+        m = QMenu(b)
+        m.aboutToShow.connect(lambda m=m: self._menu_cor_zona(m))
+        b.setMenu(m)
+        b.setToolTip(tr("Escolher cor"))
+        self.zctl["cor"] = b
+        for chave, opcoes in (("linha", [(t, t) for t in LINHAS]), ("pos", POSICOES_ZONA), ("etiqueta", ETIQUETAS_ZONA),
+                              ("id", [("numero", "Números (1, 2, 3)"), ("letra", "Letras (A, B, C)")]),
+                              ("sep", [(x, f"1{x}1  ·  A{x}1") for x in (".", "-", "/")] + [("", "Sem separador (A1, B2)")])):
+            c = QComboBox()
+            for valor, nome in opcoes:
+                c.addItem(tr(nome) if nome[:1] != "1" else nome, valor)
+            c.setSizeAdjustPolicy(QComboBox.AdjustToContents)
+            c.currentIndexChanged.connect(lambda i, k=chave, c=c: i >= 0 and self.aplicar_zona(k, c.itemData(i)))
+            self.zctl[chave] = c
+        for chave, faixa in (("espessura", (0.1, 2, 0.05, 2)), ("texto", (1.5, 10, 0.25, 2))):
+            n = numero_mm(*faixa)
+            n.valueChanged.connect(lambda v, k=chave: self.aplicar_zona(k, v))
+            self.zctl[chave] = n
+        self.zctl["nos_arquivos"] = QCheckBox(tr("Mostrar as zonas nos arquivos salvos"))
+        self.zctl["nos_arquivos"].toggled.connect(lambda v: self.aplicar_zona("nos_arquivos", v))
+        gz0 = Grupo("Zonas")
+        gz0.add(botao(a["zona"]))
+        gz1 = Grupo("Linha")
+        gz1.add(campo("Cor", self.zctl["cor"]), campo("Tipo", self.zctl["linha"]), campo("Espessura", self.zctl["espessura"]))
+        gz2 = Grupo("Nome da zona")
+        gz2.add(campo("Posição", self.zctl["pos"]), campo("Escrita", self.zctl["etiqueta"]), campo("Altura", self.zctl["texto"]))
+        gz3 = Grupo("Numeração")
+        gz3.add(campo("Zona", self.zctl["id"]), campo("Balão", self.zctl["sep"]), self.zctl["nos_arquivos"])
+        pag_zonas = pagina_faixa(gz0, gz1, gz2, gz3)
+
+        self.sub_estilo = QStackedWidget()
+        for pg in (pag_baloes, pag_setas, pag_zonas):
+            self.sub_estilo.addWidget(pg)
+        menu_sub = QFrame()
+        menu_sub.setObjectName("grupo")
+        menu_sub.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Preferred)  # mesma largura em Balões, Setas e Zonas
+        vs = QVBoxLayout(menu_sub)
+        vs.setContentsMargins(8, 6, 8, 6)
+        vs.setSpacing(2)
+        self.botoes_sub = QButtonGroup(self)
+        for i, (texto, ic) in enumerate((("Balões", "balao"), ("Setas", 0xE72C), ("Zonas", 0xE7A8))):
+            bs = QToolButton()
+            bs.setObjectName("sub")
+            bs.setText(tr(texto))
+            bs.setProperty("icone", ic)
+            bs.setCheckable(True)
+            bs.setCursor(Qt.PointingHandCursor)
+            bs.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+            bs.setIconSize(QSize(16, 16))
+            bs.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+            self.botoes_sub.addButton(bs, i)
+            vs.addWidget(bs)
+        vs.addStretch()
+        self.botoes_sub.button(0).setChecked(True)
+        self.botoes_sub.idClicked.connect(self._sub_estilo)
+        estilo = QWidget()
+        estilo.setObjectName("faixa")
+        he = QHBoxLayout(estilo)
+        he.setContentsMargins(8, 8, 8, 8)
+        he.setSpacing(6)
+        he.addWidget(menu_sub)
+        he.addWidget(gp)
+        he.addWidget(self.sub_estilo)
+        he.addStretch()
         for chave in ("diametro", "numero", "contorno", "seta", "largura_seta", "linha"):
             self.ctl[chave].valueChanged.connect(lambda v, k=chave: self.aplicar(k, v))
         self.ctl["preenchido"].toggled.connect(lambda v: self.aplicar("preenchido", v))
 
-        # EXIBIR
+        # EXIBIR: o que se vê
         g1 = Grupo("Zoom")
         g1.add(botao(a["mais"]))
         g1.add(botao(a["menos"]))
         g1.add(botao(a["ajustar"], False), botao(a["real"], False))
-        g2 = Grupo("Folhas")
+        g2 = Grupo("Folha")
         self.folhas = QComboBox()
         self.folhas.setMinimumWidth(90)
         self.folhas.currentIndexChanged.connect(self.ir_para)
-        g2.add(campo("Folha", self.folhas, 40), botao(a["anterior"], False), botao(a["seguinte"], False))
-        g2.add(botao(a["girar_esq"], False), botao(a["girar_dir"], False))
-        g3 = Grupo("Painéis")
-        g3.add(botao(a["navegador"]))
-        g3.add(botao(a["lista"]))
-        g3.add(botao(a["tabela"]))
-        g4 = Grupo("Tema")
-        g4.add(botao(a["claro"]))
-        g4.add(botao(a["escuro"]))
-        g5 = Grupo("Janela")
-        g5.add(botao(a["config"]))
-        g5.add(botao(a["cheia"], False), botao(a["recolher"], False), botao(a["ajuda"], False))
+        g2.add(self.folhas, botao(a["anterior"], False), botao(a["seguinte"], False))
+        g3 = Grupo("Girar")
+        g3.add(botao(a["girar_esq"], False), botao(a["girar_dir"], False))
+        g4 = Grupo("Painéis")
+        g4.add(botao(a["navegador"]))
+        g4.add(botao(a["lista"]))
+        g4.add(botao(a["tabela"]))
+        g5 = Grupo("Tela")
+        g5.add(botao(a["cheia"]))
         exibir = pagina_faixa(g1, g2, g3, g4, g5)
 
         self.paginas_faixa = QStackedWidget()
-        for p in (arquivo, inicio, editar, exibir):
+        for p in (arquivo, inicio, estilo, exibir):
             self.paginas_faixa.addWidget(p)
+        self._sub_estilo(0)
         self.rolagem = QScrollArea()
         self.rolagem.setObjectName("rolagem")
         self.rolagem.setWidget(self.paginas_faixa)
         self.rolagem.setWidgetResizable(True)
-        self.rolagem.setFixedHeight(146)
+        self.rolagem.setFixedHeight(132)
         self.rolagem.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        self.rolagem.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        self.rolagem.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)  # o que não cabe fica só com o ícone
         self.abas.button(1).setChecked(True)
         self._pagina_faixa(1)
         return self.rolagem
+
+    def _botao_cor(self, chave):
+        b = QToolButton()
+        b.setObjectName("cor")
+        b.setCursor(Qt.PointingHandCursor)
+        b.setPopupMode(QToolButton.InstantPopup)
+        m = QMenu(b)
+        m.aboutToShow.connect(lambda k=chave, m=m: self._menu_cores(k, m))
+        m.hovered.connect(lambda acao, k=chave: acao.data() and self.mostrar_previa(k, acao.data(), acao.text()))
+        m.aboutToHide.connect(lambda: self.mostrar_previa())
+        b.setMenu(m)
+        b.setToolTip(tr("Escolher cor (passe o mouse nas cores para ver a prévia)"))
+        return b
+
+    def _sub_estilo(self, i):
+        """Submenu da aba Estilo; as páginas escondidas não contam na largura da faixa."""
+        for k in range(self.sub_estilo.count()):
+            politica = QSizePolicy.Preferred if k == i else QSizePolicy.Ignored
+            self.sub_estilo.widget(k).setSizePolicy(politica, politica)
+        self.sub_estilo.setCurrentIndex(i)
+        self.sub_estilo.adjustSize()
+        self.botoes_sub.button(i).setChecked(True)
+        self.compacto, self.larguras = False, {}
+        self.mostrar_previa()
+        QTimer.singleShot(0, self.ajustar_compacto)
+
+    def _menu_cor_zona(self, menu):
+        menu.clear()
+        for nome, cor in CORES_RAPIDAS:
+            pm = QPixmap(16, 16)
+            pm.fill(QColor(cor))
+            menu.addAction(QIcon(pm), tr(nome), lambda c=cor: self.aplicar_zona("cor", c))
+        menu.addSeparator()
+        menu.addAction(icone(0xE790), tr("Outra cor…"), self._outra_cor_zona)
+
+    def _outra_cor_zona(self):
+        cor = QColorDialog.getColor(QColor(ZONA["cor"]), self, tr("Escolher cor"))
+        if cor.isValid():
+            self.aplicar_zona("cor", cor.name())
+
+    def aplicar_zona(self, chave, valor):
+        """Aparência das zonas: vale para todas e fica gravada (é a mesma opção de Configurações › Zonas)."""
+        if self._sincronizando:
+            return
+        self.op["zona_" + chave] = valor
+        self.cfg.setValue("zona_" + chave, valor)
+        ZONA[chave] = valor
+        self.visor.recarregar()
+        self.atualizar_lista()
+        self.sincronizar_controles()
 
     def _combo(self, opcoes, chave):
         """Lista de opções com a miniatura de cada uma; passar o mouse mostra a prévia."""
@@ -2731,7 +2946,7 @@ class Janela(QMainWindow):
         self.showNormal() if self.isFullScreen() else self.showFullScreen()
 
     def _lista(self):
-        self.doca = QDockWidget(tr("BALÕES"), self)
+        self.doca = QDockWidget(tr("Balões"), self)
         self.doca.setObjectName("doca_lista")
         self.doca.setFeatures(QDockWidget.DockWidgetMovable | QDockWidget.DockWidgetClosable)
         self.lista = QListWidget()
@@ -2741,13 +2956,15 @@ class Janela(QMainWindow):
         self.lista.itemSelectionChanged.connect(self._lista_selecionou)
         self.lista.itemDoubleClicked.connect(lambda it: self._ir_balao(it.data(Qt.UserRole), centralizar=True))
         self.lista.itemClicked.connect(lambda it: self._ir_balao(it.data(Qt.UserRole)))
+        self.lista.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.lista.customContextMenuRequested.connect(self.menu_lista)
         self.doca.setWidget(self.lista)
         self.doca.setMinimumWidth(170)
         self.doca.visibilityChanged.connect(self.a["lista"].setChecked)
         self.addDockWidget(Qt.RightDockWidgetArea, self.doca)
 
     def _tabela(self):
-        self.doca_tab = QDockWidget(tr("TABELA DE COTAS"), self)
+        self.doca_tab = QDockWidget(tr("Tabela de cotas"), self)
         self.doca_tab.setObjectName("doca_tabela")
         self.doca_tab.setFeatures(QDockWidget.DockWidgetMovable | QDockWidget.DockWidgetClosable)
         t = QTableWidget(0, len(COLUNAS))
@@ -2765,6 +2982,13 @@ class Janela(QMainWindow):
         t.itemChanged.connect(self._tabela_editou)
         t.itemSelectionChanged.connect(self._tabela_selecionou)
         t.cellDoubleClicked.connect(lambda r, c: c < 2 and self._ir_balao(t.item(r, 0).data(Qt.UserRole), centralizar=True))
+        t.setContextMenuPolicy(Qt.CustomContextMenu)
+        t.customContextMenuRequested.connect(self.menu_tabela)
+        copiar = QAction(t)
+        copiar.setShortcut(QKeySequence.Copy)
+        copiar.setShortcutContext(Qt.WidgetShortcut)
+        copiar.triggered.connect(self.copiar_linhas)
+        t.addAction(copiar)
         self.tabela = t
         self.doca_tab.setWidget(t)
         self.doca_tab.visibilityChanged.connect(self.a["tabela"].setChecked)
@@ -2803,7 +3027,8 @@ class Janela(QMainWindow):
         for a in self.a.values():
             if a.data() is not None:
                 a.setIcon(icone(a.data()))
-        self.a[nome].setChecked(True)
+        for b in self.botoes_sub.buttons():
+            b.setIcon(icone(b.property("icone")))
         self.a["tema"].setData(0xE706 if nome == "escuro" else 0xE708)
         self.a["tema"].setIcon(icone(self.a["tema"].data()))
         self.marca.setPixmap(logo(32))
@@ -2842,7 +3067,6 @@ class Janela(QMainWindow):
         if not self.compacto:
             self.larguras[i] = self.paginas_faixa.widget(i).sizeHint().width()  # medida com os nomes nos botões
         compacto = self.larguras.get(i, 0) > self.rolagem.width() - 4  # sem medida: tenta com os nomes e mede
-        self.grupo_previa.setVisible(not compacto or self.width() >= 1400)  # tela bem estreita: a prévia segue nas listas
         if compacto == self.compacto:
             return
         self.compacto = compacto
@@ -2884,8 +3108,7 @@ class Janela(QMainWindow):
         self.a["colar"].setEnabled(n > 0 and self.estilo_copiado is not None)
         self.a["anterior"].setEnabled(tem and self.pagina > 0)
         self.a["seguinte"].setEnabled(tem and self.pagina < len(self.desenho.doc) - 1)
-        self.r_sel.setEnabled(n > 0)
-        self.r_sel.setText(tr("Selecionados ({n})", n=n) if n else tr("Selecionados"))
+        self.a["zona"].setEnabled(tem)
 
     # --- arquivo
     def recentes(self):
@@ -2922,7 +3145,10 @@ class Janela(QMainWindow):
         lista = [str(caminho)] + [c for c in self.recentes() if c.lower() != str(caminho).lower()]
         self.cfg.setValue("recentes", json.dumps(lista[:20]))
         self.baloes, self.zonas, proximo, self.saida = [], [], self.op["numero_inicial"], None
-        if self.projeto().exists():
+        self.estilo.clear()  # desenho novo nasce com o estilo padrão das Configurações
+        self.estilo.update(estilo_completo(json.loads(self.cfg.value("estilo", "{}"))))
+        continuando = self.projeto().exists()
+        if continuando:
             dados = json.loads(self.projeto().read_text(encoding="utf-8"))
             self.baloes = [b for b in dados["baloes"] if b["pag"] < len(self.desenho.doc)]
             self.zonas = [z for z in dados.get("zonas", []) if z["pag"] < len(self.desenho.doc)]
@@ -2950,6 +3176,8 @@ class Janela(QMainWindow):
         self.atualizar_lista()
         self.sincronizar_controles()
         self.habilitar()
+        if continuando and self.baloes:
+            self.msg.setText(tr("Continuando de onde parou ({n} balões)", n=len(self.baloes)))
 
     def fechar_desenho(self):
         if not self.desenho or not self.pode_fechar():
@@ -3341,11 +3569,6 @@ class Janela(QMainWindow):
         self.ultima_marca = None
         self.visor.pintar_selecao()
         self._mostrar_selecao()
-        if self.sel:
-            self.r_sel.setEnabled(True)
-            self.r_sel.setChecked(True)
-        elif self.r_sel.isChecked():
-            self.r_todos.setChecked(True)
         self.sincronizar_controles()
         self.habilitar()
         self.avisar()
@@ -3394,9 +3617,78 @@ class Janela(QMainWindow):
         m = QMenu(self)
         m.addAction(icone(0xE8AC), tr("Mudar o número da zona ({n})…", n=id_zona(z["n"])), lambda: self.renumerar_zona(z))
         m.addAction(icone(0xE70F), tr("Dar um nome à zona…"), lambda: self.nomear_zona(z))
+        m.addAction(icone(0xE8B3), tr("Selecionar os balões da zona"),
+                    lambda: self.selecionar([b for b in self.baloes if b.get("zona") == z["n"]]))
         m.addSeparator()
         m.addAction(icone(0xE74D), tr("Excluir a zona {n}", n=z["n"]), lambda: self.excluir_zona(z))
         m.exec(onde)
+
+    def modo_zona(self, ligado):
+        if ligado and self.visor.pendente:
+            self.visor.cancelar()
+        self.avisar()
+
+    def menu_vazio(self, onde):
+        """Botão direito sem arrastar, fora de balão e de zona."""
+        a = self.a
+        m = QMenu(self)
+        for nome in ("tudo", "colar", None, "ajustar", "real", None, "zona", None, "tabela"):
+            m.addSeparator() if nome is None else m.addAction(a[nome])
+        m.exec(onde)
+
+    def _balao_do_id(self, ident):
+        return next((b for b in self.baloes if id(b) == ident), None)
+
+    def menu_lista(self, pos):
+        it = self.lista.itemAt(pos)
+        d = it and self._balao_do_id(it.data(Qt.UserRole))
+        if not d:
+            return
+        if id(d) not in self.sel:
+            self.selecionar([d])
+        m = QMenu(self)
+        m.addAction(icone(0xE80A), tr("Ir ao balão"), lambda: self._ir_balao(id(d), centralizar=True))
+        m.addAction(icone(0xE8AC), tr("Mudar o número ({n})…", n=rotulo(d)), lambda: self.mudar_numero(d))
+        m.addSeparator()
+        for nome in ("copiar", "colar", "restaurar", None, "excluir"):
+            m.addSeparator() if nome is None else m.addAction(self.a[nome])
+        m.exec(self.lista.viewport().mapToGlobal(pos))
+
+    def menu_tabela(self, pos):
+        it = self.tabela.itemAt(pos)
+        d = it and self._balao_do_id(it.data(Qt.UserRole))
+        if not d:
+            return
+        if id(d) not in self.sel:
+            self.selecionar([d])
+        m = QMenu(self)
+        m.addAction(icone(0xE80A), tr("Ir ao balão"), lambda: self._ir_balao(id(d), centralizar=True))
+        m.addAction(icone(0xE8AC), tr("Editar a cota"), lambda: self.editar_na_tabela(d))
+        for titulo, campo_, opcoes in (("Tipo", "tipo", TIPOS), ("Especial", "especial", ESPECIAIS)):
+            sub = m.addMenu(tr(titulo))
+            for o in opcoes:
+                sub.addAction(tr(o) or "—", lambda c=campo_, v=o: self.marcar_selecionados(c, v))
+        m.addSeparator()
+        m.addAction(icone(0xE8C8), tr("Copiar linhas"), self.copiar_linhas, QKeySequence.Copy)
+        m.addSeparator()
+        m.addAction(self.a["excluir"])
+        m.exec(self.tabela.viewport().mapToGlobal(pos))
+
+    def marcar_selecionados(self, campo_, valor):
+        for d in self.selecionados():
+            if valor:
+                d[campo_] = valor
+            else:
+                d.pop(campo_, None)
+        self.mudou()
+
+    def copiar_linhas(self):
+        """Linhas selecionadas da tabela como texto separado por tabulação (cola no Excel)."""
+        t = self.tabela
+        linhas = sorted({i.row() for i in t.selectedIndexes()})
+        texto = "\n".join("\t".join(t.item(r, c).text() for c in range(t.columnCount())) for r in linhas)
+        if texto:
+            QApplication.clipboard().setText(texto)
 
     def nomear_zona(self, z):
         nome, ok = QInputDialog.getText(self, tr("Nome da zona"), tr("Nome que aparece na etiqueta (vazio = automático):"),
@@ -3574,7 +3866,7 @@ class Janela(QMainWindow):
             item.setToolTip((d.get("cota") or "") + ("\n◆ = " + tr("estilo próprio") if d.get("estilo") else ""))
             self.lista.addItem(item)
         self.lista.blockSignals(False)
-        self.doca.setWindowTitle(f"{tr('BALÕES')}  ·  {len(self.baloes)}")
+        self.doca.setWindowTitle(f"{tr('Balões')}  ·  {len(self.baloes)}")
         self._tab_ocupada = True
         t = self.tabela
         t.setRowCount(len(ordem))
@@ -3596,7 +3888,7 @@ class Janela(QMainWindow):
                     it.setForeground(QColor(T["alerta"]))
                 t.setItem(r, c, it)
         self._tab_ocupada = False
-        self.doca_tab.setWindowTitle(tr("TABELA DE COTAS  ·  {x} de {n} preenchidas", x=sum(1 for d in self.baloes if d.get("cota")),
+        self.doca_tab.setWindowTitle(tr("Tabela de cotas  ·  {x} de {n} preenchidas", x=sum(1 for d in self.baloes if d.get("cota")),
                                         n=len(self.baloes)))
         self._mostrar_selecao()
 
@@ -3662,11 +3954,12 @@ class Janela(QMainWindow):
 
     # --- estilo
     def escopo(self):
-        return "sel" if self.r_sel.isChecked() and self.sel else "novos" if self.r_novos.isChecked() else "todos"
+        """A aba Estilo muda os selecionados; sem seleção, todos os balões do desenho (e os próximos)."""
+        return "sel" if self.sel else "todos"
 
     def estilo_mostrado(self):
         sel = self.selecionados()
-        return efetivo(sel[0], self.estilo) if sel and self.escopo() == "sel" else dict(self.estilo)
+        return efetivo(sel[0], self.estilo) if sel else dict(self.estilo)
 
     def aplicar(self, chave, valor):
         if self._sincronizando:
@@ -3675,27 +3968,39 @@ class Janela(QMainWindow):
         if escopo == "sel":
             for d in self.selecionados():
                 d.setdefault("estilo", {})[chave] = valor
-        elif escopo == "todos":
+        else:
             self.estilo[chave] = valor
             for d in self.baloes:
                 d.get("estilo", {}).pop(chave, None)
-        else:
-            for d in self.baloes:
-                d.setdefault("estilo", {}).setdefault(chave, self.estilo[chave])
-            self.estilo[chave] = valor
-        for d in self.baloes:  # estilo igual ao padrão não precisa ficar guardado no balão
+        self._limpar_estilos()
+        self.visor.atualizar_todos()
+        self.sincronizar_controles()
+        if self.desenho:
+            self.mudou(marca=f"{escopo}:{chave}")
+
+    def _limpar_estilos(self):
+        for d in self.baloes:  # estilo igual ao do desenho não precisa ficar guardado no balão
             est = d.get("estilo")
             if est is not None:
                 for k in [k for k, v in est.items() if v == self.estilo.get(k)]:
                     del est[k]
                 if not est:
                     del d["estilo"]
-        if escopo != "sel":
-            self.cfg.setValue("estilo", json.dumps(self.estilo))
+
+    def estilo_para_os_proximos(self, novo):
+        """Estilo padrão das Configurações: os balões já postos ficam como estão; muda só os próximos."""
+        mudou = {k: v for k, v in novo.items() if self.estilo.get(k) != v}
+        if not mudou:
+            return
+        for d in self.baloes:
+            for k in mudou:
+                d.setdefault("estilo", {}).setdefault(k, self.estilo[k])
+        self.estilo.update(mudou)
+        self._limpar_estilos()
         self.visor.atualizar_todos()
         self.sincronizar_controles()
         if self.desenho:
-            self.mudou(marca=f"{escopo}:{chave}")
+            self.mudou()
 
     def _escolher_cor(self, chave):
         cor = QColorDialog.getColor(QColor(self.estilo_mostrado()[chave]), self, tr("Escolher cor"))
@@ -3703,20 +4008,26 @@ class Janela(QMainWindow):
             self.aplicar(chave, cor.name())
 
     def mostrar_previa(self, chave=None, valor=None, nome=None):
-        """Prévia do balão: como está, ou como fica com a opção que está sob o mouse."""
+        """Prévia do balão: como está, ou como fica com a opção que está sob o mouse. No submenu Zonas, a prévia da zona."""
+        if self.sub_estilo.currentIndex() == 2:
+            self.previa.setPixmap(amostra_zona(dict(ZONA), 108, 66))
+            self.rot_previa.setText(tr("Todas as zonas"))
+            return
         est = self.estilo_mostrado()
         if chave:
             est[chave] = valor
             if chave == "cor_fundo":
                 est["preenchido"] = True
         self.previa.setPixmap(amostra(est, 108, 66, "12", papel=True))
-        self.rot_previa.setText(tr("Com: {nome}", nome=nome or valor) if chave else tr("Como está"))
+        n = len(self.sel)
+        self.rot_previa.setText(tr("Com: {nome}", nome=nome or valor) if chave else
+                                tr("Selecionados ({n})", n=n) if n else tr("Todos os balões"))
 
     def sincronizar_controles(self):
-        """Mostra nos controles da aba Editar o estilo do 1º selecionado (ou o padrão), com as miniaturas de cada opção."""
+        """Mostra nos controles da aba Estilo o estilo do 1º selecionado (ou o padrão), com as miniaturas de cada opção."""
         self._sincronizando = True
         base = self.estilo_mostrado()
-        for chave, w in self.ctl.items():
+        for chave, w in list(self.ctl.items()) + self.ctl_extra:
             v = base[chave]
             if isinstance(w, QComboBox):
                 w.setCurrentIndex(w.findData(v))
@@ -3727,6 +4038,16 @@ class Janela(QMainWindow):
                 w.setValue(v)
             elif isinstance(w, QCheckBox):
                 w.setChecked(v)
+            else:
+                w.setStyleSheet(f"QToolButton#cor {{ background: {v}; }}")
+        for chave, w in self.zctl.items():
+            v = ZONA[chave]
+            if isinstance(w, QComboBox):
+                w.setCurrentIndex(max(w.findData(v), 0))
+            elif isinstance(w, QDoubleSpinBox):
+                w.setValue(v)
+            elif isinstance(w, QCheckBox):
+                w.setChecked(bool(v))
             else:
                 w.setStyleSheet(f"QToolButton#cor {{ background: {v}; }}")
         self._sincronizando = False
@@ -3766,7 +4087,6 @@ class Janela(QMainWindow):
         self.estilo.update(efetivo(sel[0], self.estilo))
         for d in self.baloes:
             d.pop("estilo", None)
-        self.cfg.setValue("estilo", json.dumps(self.estilo))
         self.visor.atualizar_todos()
         self.mudou()
         self.sincronizar_controles()
@@ -3787,6 +4107,10 @@ class Janela(QMainWindow):
         v = dlg.valores()
         for k in PADROES:
             self.cfg.setValue(k, v[k])
+        novo = dlg.estilo_padrao()
+        if novo != estilo_completo(json.loads(self.cfg.value("estilo", "{}"))):
+            self.cfg.setValue("estilo", json.dumps(novo))
+            self.estilo_para_os_proximos(novo)
         if v["pasta_saida"]:
             self.cfg.setValue("pasta_saida", v["pasta_saida"])
         self.ler_opcoes()
@@ -3795,6 +4119,7 @@ class Janela(QMainWindow):
         self.atualizar_lista()
         self.visor.recarregar()  # zonas e balões com o estilo novo
         self.visor.atualizar_todos()
+        self.sincronizar_controles()
         if v["idioma"] != IDIOMA[0]:
             antes = IDIOMA[0]
             self.cfg.setValue("idioma", v["idioma"])
@@ -3881,24 +4206,30 @@ class Janela(QMainWindow):
         p = self.proximo()
         aviso = "   ⚠ " + tr("esse número já existe") if any(b["n"] == p and not b.get("zona") for b in self.baloes) else ""
         if not self.desenho:
-            chip, cor = "● " + tr("PRONTO"), T["destaque"]
+            chip, cor = "", T["texto"]
             texto = tr("Abra um desenho (Ctrl+O) ou arraste o arquivo para a janela.")
+        elif self.a["zona"].isChecked():
+            chip, cor = tr("Nova zona"), T["destaque"]
+            texto = tr("Arraste na folha para desenhar a zona  ·  Esc cancela")
         elif self.visor.pendente:
-            chip, cor = "↗ " + tr("SETA"), T["destaque"]
+            chip, cor = tr("Seta"), T["destaque"]
             texto = tr("Clique na cota para fixar a ponta da seta  ·  Esc ou botão direito cancela")
         elif self.zonas and not n:
-            chip, cor = "▦ " + tr("ZONAS"), T["destaque"]
+            chip, cor = tr("Zonas"), T["texto"]
             texto = tr("Clique dentro de uma zona para pôr o balão  ·  botão direito e arraste cria outra zona  ·  roda = zoom")
         elif n:
-            chip, cor = "✎ " + (tr("{n} SELECIONADOS", n=n) if n > 1 else tr("1 SELECIONADO")), T["editar"]
-            texto = tr("Arraste para mover · setas do teclado movem · aba Editar muda o estilo · Delete exclui · "
+            chip, cor = tr("{n} selecionado(s)", n=n), T["editar"]
+            texto = tr("Arraste para mover · setas do teclado movem · aba Estilo muda a aparência · Delete exclui · "
                        "clique no vazio põe o balão {n}{aviso} · Esc tira a seleção", n=p, aviso=aviso)
         else:
-            chip, cor = "● " + tr("BALÃO {n}", n=p), T["destaque"]
+            chip, cor = f"{tr('Balão')} {p}", T["texto"]
             texto = tr("Clique no vazio para pôr o balão {n}{aviso}  ·  clique num balão para selecionar  ·  "
                        "arraste no vazio para selecionar vários  ·  roda = zoom", n=p, aviso=aviso)
+        if self.desenho and not self.op["dicas"] and not self.visor.pendente and not self.a["zona"].isChecked():
+            texto = aviso.strip()  # dicas de uso desligadas nas Configurações: só o aviso, se houver
         self.chip.setText(chip)
-        self.chip.setStyleSheet(f"color: {cor}; border-color: {cor}; background: {alfa(cor, 25)};")
+        self.chip.setVisible(bool(chip))
+        self.chip.setStyleSheet(f"color: {cor};")
         self.msg.setText(texto)
 
 
