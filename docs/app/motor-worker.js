@@ -12,13 +12,14 @@ async function iniciar() {
   ponte = py.pyimport("ponte");
 }
 const pronto = iniciar();
+pronto.catch(() => {}); // a falha de carga já volta em cada chamada; evita rejeição sem tratamento no log
 
 self.onmessage = async ({ data: { id, func, args } }) => {
   try {
     await pronto;
     if (func === "pronto") return self.postMessage({ id, ok: true });
     if (func === "abrir") {
-      const caminho = "/tmp/" + args[1].replace(/[\/]/g, "_");
+      const caminho = "/tmp/" + args[1].replace(/[\\/]/g, "_");
       py.FS.writeFile(caminho, new Uint8Array(args[0]));
       args = [caminho];
     }

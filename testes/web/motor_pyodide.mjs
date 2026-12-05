@@ -7,7 +7,7 @@ import { fileURLToPath } from "url";
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const APP = path.join(RAIZ, "docs", "app");
 const py = await loadPyodide();
-await py.loadPackage(["Pillow", path.join(APP, "vendor", "pymupdf-1.28.2-cp313-abi3-pyemscripten_2025_0_wasm32.whl")]);
+await py.loadPackage(["Pillow", path.join(APP, "vendor", "pymupdf-1.28.2-cp313-abi3-pyemscripten_2025_0_wasm32.whl").replace(/\\/g, "/")]);
 for (const nome of ["motor.py", "ponte.py"]) py.FS.writeFile(`/home/pyodide/${nome}`, fs.readFileSync(path.join(APP, "py", nome)));
 py.FS.writeFile("/tmp/placa.pdf", fs.readFileSync(path.join(RAIZ, "exemplo", "placa-exemplo.pdf")));
 const ponte = py.pyimport("ponte");
