@@ -2,12 +2,12 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--fundo); color: var(--texto); font: 14px "Segoe UI", system-ui, sans-serif; }
 body { display: grid; grid-template-rows: auto 1fr auto; }
-.faixa { display: flex; gap: 10px; align-items: center; padding: 10px 16px; background: var(--painel); border-bottom: 1px solid var(--borda); }
+.faixa { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 16px; background: var(--painel); border-bottom: 1px solid var(--borda); }
 .marca { font-weight: 700; letter-spacing: .3em; margin-right: auto; }
 button { background: #13203b; color: var(--texto); border: 1px solid #2a3b63; border-radius: 8px; padding: 8px 14px; font-weight: 600; cursor: pointer; }
 button:disabled { opacity: .4; cursor: default; }
 button.primario { background: linear-gradient(90deg, var(--destaque), var(--destaque2)); color: #04101c; border: 0; }
-#area { overflow: auto; position: relative; }
+#area { overflow: auto; min-width: 0; position: relative; }
 #folha { position: relative; margin: 16px auto; width: calc(100% - 32px); background: #fff; box-shadow: 0 6px 30px #0008; }
 #imagem { display: block; width: 100%; user-select: none; -webkit-user-drag: none; }
 #baloes { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; }
@@ -20,3 +20,6 @@ button.primario { background: linear-gradient(90deg, var(--destaque), var(--dest
 .barra { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--destaque), var(--destaque2)); animation: anda 1.2s linear infinite; background-size: 200% 100%; }
 @keyframes anda { from { background-position: 0 0; } to { background-position: 200% 0; } }
 @media (max-width: 600px) { .aguarde .caixa { min-width: 0; width: calc(100% - 32px); } }
+.aguarde.erro .barra { display: none; }
+body { overflow-x: hidden; }
+@media (max-width: 600px) { .faixa { padding: 8px 10px; gap: 8px; } .marca { letter-spacing: .12em; font-size: 13px; } button { padding: 7px 10px; font-size: 13px; } #folha { margin: 8px auto; width: calc(100% - 16px); } .rodape { flex-wrap: wrap; } }

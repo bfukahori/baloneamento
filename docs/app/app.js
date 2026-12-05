@@ -5,6 +5,7 @@ import { definirLarguras, geometria, tracos, ESTILO_PADRAO, MM } from "./geometr
 const T = (t, kw = {}) => t.replace(/\{(\w+)\}/g, (_, k) => kw[k]);  // fase 3: tradução pelos idiomas/xx.json
 const $ = id => document.getElementById(id);
 const NS = "http://www.w3.org/2000/svg";
+let motorPronto = false;
 const estado = { nome: "", folhas: [], pagina: 0, baloes: [], proximo: 1, pendente: null, estilo: { ...ESTILO_PADRAO } };
 
 function aguarde(texto, dica = "") {
@@ -65,7 +66,7 @@ function pontoDaFolha(ev) {
 }
 
 async function abrirArquivo(arquivo) {
-  if (!arquivo) return;
+  if (!arquivo || !motorPronto) return;
   aguarde(T("Abrindo {nome}…", { nome: arquivo.name }));
   try {
     const info = JSON.parse(await chamar("abrir", await arquivo.arrayBuffer(), arquivo.name));
@@ -110,7 +111,7 @@ async function salvarPdf() {
 
 function ligar() {
   $("abrir").onclick = () => $("arquivo").click();
-  $("arquivo").onchange = ev => abrirArquivo(ev.target.files[0]);
+  $("arquivo").onchange = ev => { const f = ev.target.files[0]; ev.target.value = ""; abrirArquivo(f); };
   $("salvar").onclick = salvarPdf;
   document.addEventListener("dragover", ev => ev.preventDefault());
   document.addEventListener("drop", ev => { ev.preventDefault(); abrirArquivo(ev.dataTransfer.files[0]); });
@@ -142,8 +143,8 @@ function ligar() {
   svg.addEventListener("contextmenu", cancelar);
   document.addEventListener("keydown", ev => {
     if (ev.key === "Escape") cancelar(ev);
-    if (ev.ctrlKey && ev.key.toLowerCase() === "o") { ev.preventDefault(); $("arquivo").click(); }
-    if (ev.ctrlKey && ev.key.toLowerCase() === "s" && estado.folhas.length) { ev.preventDefault(); salvarPdf(); }
+    if (ev.ctrlKey && ev.key.toLowerCase() === "o" && motorPronto) { ev.preventDefault(); $("arquivo").click(); }
+    if (ev.ctrlKey && ev.key.toLowerCase() === "s" && motorPronto && estado.folhas.length) { ev.preventDefault(); salvarPdf(); }
   });
 }
 
@@ -151,8 +152,10 @@ ligar();
 situacao();
 chamar("pronto")
   .then(() => chamar("larguras_hebo"))
-  .then(l => { definirLarguras(JSON.parse(l)); $("abrir").disabled = false; pronto(); })
-  .catch(() => {
+  .then(l => { definirLarguras(JSON.parse(l)); motorPronto = true; $("abrir").disabled = false; pronto(); })
+  .catch(e => {
+    console.error(e);
+    $("aguarde").classList.add("erro");
     aguarde(T("Não consegui preparar o Mapeamento neste navegador."), T("Confira a internet e tente de novo."));
     $("tentar").hidden = false;
     $("tentar").onclick = () => location.reload();
