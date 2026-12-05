@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mapeamento</title>
+  <link rel="icon" href="../img/logo.png">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="faixa">
+    <span class="marca">MAPEAMENTO</span>
+    <button id="abrir" class="primario" disabled>ABRIR DESENHO</button>
+    <button id="salvar" disabled>SALVAR PDF</button>
+    <input id="arquivo" type="file" accept=".pdf" hidden>
+  </header>
+  <main id="area">
+    <div id="folha" hidden>
+      <img id="imagem" alt="">
+      <svg id="baloes" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+    <p id="inicio" class="dica">Abra um desenho ou arraste o arquivo para a janela.</p>
+  </main>
+  <footer class="rodape"><span id="chip">● PRONTO</span><span id="msg"></span></footer>
+  <div id="aguarde" class="aguarde"><div class="caixa"><b id="aguarde-texto">Preparando o Mapeamento…</b>
+    <div class="barra"></div><small id="aguarde-dica">A primeira vez pode levar um minuto.</small>
+    <button id="tentar" hidden>Tentar de novo</button></div></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
