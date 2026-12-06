@@ -176,6 +176,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--destaque); }
 .item-lista .imagem-lista { display: grid; place-items: center; min-width: 64px; }
 .item-lista .imagem-lista > svg { display: block; }
 .lista-combo .item-lista .imagem-lista { min-width: 92px; }
+/* menu de cores das zonas: só o quadradinho da cor (o _menu_cor_zona do programa) */
+.lista-cores-zona .item-lista .imagem-lista { min-width: 16px; }
+.quadro-cor { display: block; width: 16px; height: 16px; border: 1px solid var(--campo_borda); }
+.combo-zona { max-width: 220px; }
 
 /* ---------------------------------------------------------------- área e folha */
 .corpo { display: flex; min-height: 0; min-width: 0; }
@@ -317,6 +321,7 @@ button.primario .icone { color: inherit; }
 .texto-dlg { margin: 0 0 4px; white-space: pre-line; }
 .linha-dlg { display: flex; align-items: center; gap: 10px; }
 .numero-dlg { width: 110px; }
+.texto-dlg-campo { width: 220px; }
 .botoes-dlg { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
 .corpo-atalhos h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; color: var(--titulo); }
 .corpo-atalhos { overflow: auto; max-height: calc(100dvh - 180px); }

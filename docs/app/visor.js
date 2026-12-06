@@ -1,11 +1,13 @@
 // Visor: a folha (imagem + SVG em pontos do PDF) dentro da área, com zoom e pan por transform (sem a rolagem do
 // navegador), o mouse, o fantasma do próximo balão e a seta presa que anda na borda. Como a classe Visor do programa.
 // Seleção, arrasto e laço ficam aqui (pelos ganchos aoClicar/aoArrastar/aoSoltar); os menus e o duplo clique, no app.js.
+// As zonas são desenhadas por baixo dos balões e criadas aqui (botão direito arrastando, ou o esquerdo com Nova zona).
 import { chamar } from "./motor.js";
 import { contorno, MM } from "./geometria.js";
 import { estado, darId, avisar, ouvir, temDesenho, selecionar, alternar, selecionados, mudou, receberCota } from "./estado.js";
 import { achar as acharBalao, dentroDoLaco, moverBaloes, rotulo, efetivo } from "./baloes.js";
-import { svgEl as elemento, desenharBalao as desenharCom } from "./desenho.js";
+import { svgEl as elemento, desenharBalao as desenharCom, desenharZona } from "./desenho.js";
+import { ZONA, novoBalao, criarZona } from "./zonas.js";
 import { A, agendarAcoes, emCampo } from "./acoes.js";
 import { aguarde, pronto, el } from "./ui.js";
 import { atualizarSituacao, mostrarMensagem } from "./situacao.js";
@@ -34,8 +36,8 @@ let espaco = false;                        // Espaço segurado: botão esquerdo 
 let ultimoMeio = 0;                        // hora do último clique do meio (duplo clique do meio = Folha inteira)
 let fixouAgora = false;                    // o último clique fixou a seta (o dblclick que vem atrás não muda o número)
 
-// <g> onde os balões são desenhados (a Tarefa 3 pode pôr destaque e laço em camadaTopo).
-export let camadaBaloes = null, camadaPendente = null, camadaFantasma = null, camadaTopo = null;
+// <g> onde as zonas e os balões são desenhados (o laço e a zona sendo desenhada vão em camadaTopo).
+export let camadaZonas = null, camadaBaloes = null, camadaPendente = null, camadaFantasma = null, camadaTopo = null;
 
 /* Ganchos que a Tarefa 3 (e as seguintes) preenchem. p = ponto da folha {x, y} em pt; ev = o PointerEvent.
    - aoClicar(p, ev) → bool: botão esquerdo sem balão pendente. true = o gancho cuida do gesto: os movimentos vão para
@@ -83,7 +85,7 @@ function aplicar(nova) {
   folha.style.transform = `translate(${v.tx}px, ${v.ty}px) scale(${v.s})`;
   Object.assign(moldura.style, { left: `${v.tx - 1}px`, top: `${v.ty - 1}px`, width: `${w * v.s + 2}px`, height: `${h * v.s + 2}px` });
   estado.zoom = temDesenho() ? V.zoomPorCento(v.s) : null;
-  if (mudouEscala) atualizarEnfeites();          // o destaque tem medidas em px de tela
+  if (mudouEscala) { atualizarEnfeites(); desenharZonas(); }   // o destaque e a linha da zona têm medidas em px de tela
   avisar("vista");
 }
 
@@ -157,7 +159,7 @@ export function limparFolhas() {
   imagem.removeAttribute("src");
   folha.hidden = moldura.hidden = true;
   $("inicio").hidden = temDesenho();
-  for (const g of [camadaBaloes, camadaPendente, camadaFantasma, camadaTopo]) g.replaceChildren();
+  for (const g of [camadaZonas, camadaBaloes, camadaPendente, camadaFantasma, camadaTopo]) g.replaceChildren();
   grupos.clear();
   arrasto = laco = null;
   estado.zoom = null;
@@ -276,8 +278,15 @@ const grupos = new Map();   // id do balão → {d, g, grupo} desenhado na folha
 // Balões da folha mostrada, sem o pendente (o hit-test e o laço usam).
 export const itensDaFolha = () => estado.baloes.filter(d => d.pag === mostrada && d !== estado.pendente);
 
-// Redesenha os balões da folha mostrada, o pendente e o fantasma; atualiza a barra, os botões e o Próximo nº.
+// Zonas da folha mostrada, por baixo dos balões, com o estilo das Configurações (ZONA).
+function desenharZonas() {
+  camadaZonas.replaceChildren();
+  for (const z of estado.zonas) if (z.pag === mostrada) desenharZona(z, camadaZonas, ZONA, 1 / v.s);
+}
+
+// Redesenha as zonas e os balões da folha mostrada, o pendente e o fantasma; atualiza a barra, os botões e o Próximo nº.
 export function redesenhar() {
+  desenharZonas();
   camadaBaloes.replaceChildren();
   grupos.clear();
   for (const d of itensDaFolha()) {
@@ -330,10 +339,15 @@ function atualizarEnfeites() {
 
 // ---------------------------------------------------------------- balão pendente (2 cliques)
 
-// 1º clique no vazio: o balão nasce com a seta presa no mouse.
+// 1º clique no vazio: o balão nasce com a seta presa no mouse (com zonas, o próximo da zona; fora delas, não entra).
 export function porBalao(p) {
   if (estado.sel.size) selecionar([]);
-  estado.pendente = { n: estado.proximo, pag: mostrada, x: p.x, y: p.y, px: p.x, py: p.y };
+  const d = novoBalao(estado, p.x, p.y, mostrada);
+  if (!d) {
+    mostrarMensagem(T("Esse ponto está fora das zonas: clique dentro de uma zona ou crie outra com o botão direito, arrastando."));
+    return;
+  }
+  estado.pendente = d;
   setaNoMouse();
   pendenteMudou();
 }
@@ -410,14 +424,15 @@ function andarNaBorda() {
 export const tolerancia = () => TOL_PX / v.s;   // 8 px de tela, em pt
 export const achar = p => ganchos.achar?.(p, tolerancia()) ?? null;
 
-// Mostra o balão que seria posto no mouse (opacidade 0,35) ou esconde: com pendente, com botão apertado, mouse fora
-// ou sobre um balão ou ponta. Chamar também quando o próximo nº muda.
+// Mostra o balão que seria posto no mouse (opacidade 0,35) ou esconde: com pendente, com botão apertado, mouse fora,
+// sobre um balão ou ponta, ou fora das zonas. Chamar também quando o próximo nº muda.
 export function atualizarFantasma() {
   camadaFantasma.replaceChildren();
   if (!temDesenho() || mostrada < 0 || estado.pendente || gesto || !mouse) return;
   const p = V.paraFolha(v, mouse.x, mouse.y);
   if (achar(p)) return;
-  desenharBalao({ n: estado.proximo, pag: mostrada, x: p.x, y: p.y, px: null, py: null }, camadaFantasma);
+  const d = novoBalao(estado, p.x, p.y, mostrada);
+  if (d) desenharBalao({ ...d, px: null, py: null }, camadaFantasma);
 }
 
 // Cursor: mão no pan (ou com Espaço), mover sobre o centro de um balão (e arrastando o centro), cruz no resto.
@@ -490,10 +505,44 @@ function cancelarGesto() {
   soltarArrasto();
 }
 
+// ---------------------------------------------------------------- zonas: Nova zona e o retângulo arrastado
+
+// Nova zona (Z): ligada, o botão esquerdo arrastando desenha a zona; ligar cancela o balão pendente (modo_zona).
+export function modoZona(ligado = !estado.modoZona) {
+  estado.modoZona = ligado;
+  if (!ligado || !cancelar()) atualizarSituacao();
+  agendarAcoes();
+}
+
+// Retângulo da zona sendo desenhada (gesto "zona", ou "direito" no vazio, que arrastou): traço de 1 px tracejado e
+// fundo com alfa 25, na cor das zonas, como a caixa do programa.
+function caixaZona(g, p) {
+  if (!g.caixa) g.caixa = elemento("rect", { class: "caixa-zona", fill: ZONA.cor, "fill-opacity": 25 / 255, stroke: ZONA.cor }, camadaTopo);
+  const px = 1 / v.s, a = g.inicio;
+  Object.entries({ x: Math.min(a.x, p.x), y: Math.min(a.y, p.y), width: Math.abs(p.x - a.x), height: Math.abs(p.y - a.y),
+    "stroke-width": px, "stroke-dasharray": `${4 * px} ${2 * px}` }).forEach(([k, val]) => g.caixa.setAttribute(k, val));
+}
+
+// Soltou o botão com o retângulo na tela: a parte dentro da folha vira zona (se tiver mais de 5 pt de cada lado), o
+// Nova zona desliga e a barra mostra a mensagem do criar_zona. Entra no desfazer.
+function terminarZona(g, p) {
+  g.caixa.remove();
+  const [w, h] = dimensoes(), a = g.inicio;
+  const x0 = Math.max(0, Math.min(a.x, p.x)), y0 = Math.max(0, Math.min(a.y, p.y));
+  const x1 = Math.min(w, Math.max(a.x, p.x)), y1 = Math.min(h, Math.max(a.y, p.y));
+  if (x1 - x0 <= 5 || y1 - y0 <= 5) return;
+  estado.modoZona = false;
+  const n = criarZona(estado, mostrada, [x0, y0, x1, y1]);
+  mudou();
+  agendarAcoes();
+  mostrarMensagem(T("Zona {n} criada: os balões dentro dela serão {n}.1, {n}.2…", { n }));
+}
+
 // Desfazer/Refazer no meio de um arrasto ou laço: o gesto acaba ali, sem passo (o desenho vem do histórico e os
 // balões arrastados nem são mais os da lista). O botão segue preso até soltar, sem fazer nada. O pan continua.
 export function largarGesto() {
   if (laco) { laco.ret.remove(); laco = null; }
+  gesto?.caixa?.remove();
   arrasto = null;
   if (gesto && gesto.tipo !== "pan") gesto = { tipo: "nada", botao: gesto.botao };
   cursor();
@@ -522,11 +571,17 @@ function aoApertar(ev) {
   if (ev.button === 2) {
     area.setPointerCapture(ev.pointerId);         // soltar fora da área também fecha o gesto
     if (estado.pendente) { cancelar(); gesto = { tipo: "nada", botao: 2 }; return; }
-    gesto = { tipo: "direito", botao: 2, inicio: p, tela, arrastou: false };
+    // no vazio, arrastar cria zona; sobre um balão, não (o soltar abre o menu do balão)
+    gesto = { tipo: "direito", botao: 2, inicio: p, tela, arrastou: false, noBalao: !!achar(p) };
     return;
   }
   if (ev.button !== 0) return;
   area.setPointerCapture(ev.pointerId);
+  if (estado.modoZona && !estado.pendente) {      // Nova zona ligada: arrastar desenha a zona
+    gesto = { tipo: "zona", botao: 0, inicio: p, tela, arrastou: false };
+    atualizarFantasma();
+    return;
+  }
   if (estado.pendente) { fixarSeta(p); fixouAgora = true; return; }   // 2º clique: vale qualquer clique esquerdo
   const somar = ev.ctrlKey || ev.shiftKey || ev.metaKey;
   const base = { inicio: p, tela, somar, arrastou: false, botao: 0 };
@@ -547,6 +602,10 @@ function aoMover(ev) {
   }
   if (gesto && "arrastou" in gesto && !gesto.arrastou &&
       Math.abs(tela.x - gesto.tela.x) + Math.abs(tela.y - gesto.tela.y) > ARRASTO_MIN) gesto.arrastou = true;
+  if ((gesto?.tipo === "zona" || (gesto?.tipo === "direito" && !gesto.noBalao)) && gesto.arrastou) {
+    caixaZona(gesto, p);
+    return;
+  }
   if (estado.pendente) {
     Object.assign(estado.pendente, { px: p.x, py: p.y });
     desenharPendente();
@@ -568,7 +627,9 @@ function aoSoltar(ev) {
   gesto = null;
   if (area.hasPointerCapture?.(ev.pointerId)) area.releasePointerCapture(ev.pointerId);
   const tela = telaDe(ev), p = V.paraFolha(v, tela.x, tela.y);
-  if (g.tipo === "direito") {
+  if (g.caixa) {
+    terminarZona(g, p);
+  } else if (g.tipo === "direito") {
     if (!g.arrastou) ganchos.aoBotaoDireito?.(p, ev);
   } else if (g.tipo === "gancho" || (g.tipo === "vazio" && g.arrastou)) {
     ganchos.aoSoltar?.(p, ev, g);
@@ -654,6 +715,7 @@ export function montarVisor() {
   moldura.hidden = true;
   area.insertBefore(moldura, folha);
   svg.replaceChildren();
+  camadaZonas = elemento("g", { class: "camada-zonas" }, svg);
   camadaBaloes = elemento("g", { class: "camada-baloes" }, svg);
   camadaPendente = elemento("g", { class: "camada-pendente" }, svg);
   camadaFantasma = elemento("g", { class: "camada-fantasma", opacity: "0.35" }, svg);
@@ -663,7 +725,7 @@ export function montarVisor() {
   area.addEventListener("pointerdown", aoApertar);
   area.addEventListener("pointermove", aoMover);
   area.addEventListener("pointerup", aoSoltar);
-  area.addEventListener("pointercancel", () => { gesto = null; cancelarGesto(); atualizarFantasma(); cursor(); });
+  area.addEventListener("pointercancel", () => { gesto?.caixa?.remove(); gesto = null; cancelarGesto(); atualizarFantasma(); cursor(); });
   area.addEventListener("pointerleave", aoSair);
   area.addEventListener("pointerenter", () => { dentro = true; });
   area.addEventListener("dblclick", aoDuploClique);

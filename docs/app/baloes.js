@@ -1,23 +1,9 @@
 // Numeração, hit-test e estilo dos balões, como o programa (rotulo, ordem_balao, renumerar, abrir_espaco, mudar_numero,
 // Visor.achar, efetivo, aplicar, colar_estilo, restaurar_estilo, igualar_todos). Sem DOM (testado no Node).
 import { MM, ESTILO_PADRAO } from "./geometria.js";
-
-// Configuração das zonas (fase 3 liga às Configurações): identificação "numero" ou "letra" e o separador.
-export const ZONA = { id: "numero", sep: "." };
+import { ZONA, idZona } from "./zonas.js";   // o estilo das zonas (identificação e separador) vem das Configurações
 
 const zonaDe = d => d.zona || null;
-
-// Identificação da zona: 1, 2, 3… ou A, B, C… (depois do Z vem AA).
-export function idZona(n, ez = ZONA) {
-  if (ez.id !== "letra") return String(n);
-  let letras = "";
-  while (n > 0) {
-    const r = (n - 1) % 26;
-    n = Math.floor((n - 1) / 26);
-    letras = String.fromCharCode(65 + r) + letras;
-  }
-  return letras;
-}
 
 // Número escrito no balão: 3, ou 1.2 quando o balão é o 2º da zona 1.
 export function rotulo(d, ez = ZONA) {

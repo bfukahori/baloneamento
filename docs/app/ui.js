@@ -241,6 +241,15 @@ export async function pedirNumero(titulo, rotulo, valor, min = 1, max = 9999) {
   return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : null;
 }
 
+// Pede um texto (o QInputDialog.getText do programa). → Promise<string|null> (null = cancelado).
+export async function pedirTexto(titulo, rotulo, valor = "") {
+  const entrada = el("input", { type: "text", value: valor, class: "texto-dlg-campo" });
+  entrada.addEventListener("focus", () => entrada.select());
+  const r = await dialogo(titulo, el("label", { class: "linha-dlg" }, el("span", {}, rotulo), entrada),
+    [botaoDlg(T("OK"), "ok", true), cancelarDlg(T("Cancelar"))], () => entrada);
+  return r === "ok" ? entrada.value : null;
+}
+
 // Pergunta sim ou não. → Promise<bool>
 export async function confirmar(titulo, texto) {
   const sim = botaoDlg(T("Sim"), "sim", true);

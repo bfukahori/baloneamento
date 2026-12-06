@@ -1,6 +1,8 @@
-// Desenho em SVG: o ajudante que cria elementos SVG e o balão (o visor, a amostra do estilo, o navegador e os ícones usam).
+// Desenho em SVG: o ajudante que cria elementos SVG, o balão e a zona (o visor, a amostra do estilo, o navegador e os
+// ícones usam).
 import { geometria, tracos } from "./geometria.js";
 import { rotulo } from "./baloes.js";
+import { ZONA, geometriaZona } from "./zonas.js";
 
 const NS = "http://www.w3.org/2000/svg";
 
@@ -36,6 +38,22 @@ export function desenharBalao(d, pai, est, texto = rotulo(d)) {
   const t = svgEl("text", { x: g.c[0] - g.larg / 2, y: g.c[1] + 0.718 * g.fs / 2, "font-size": g.fs,
     "font-family": "Helvetica, Arial, sans-serif", "font-weight": "bold", fill: est.cor_numero }, grupo);
   t.textContent = g.texto;
+  return { g, grupo };
+}
+
+/* Desenha a zona z num <g> novo dentro de pai, com o estilo ez, como o desenhar_zona_pdf do motor: retângulo tracejado
+   ou pontilhado e a etiqueta (faixa, caixa ou só o texto). px = 1 px de tela em pt: a linha nunca fica mais fina que
+   isso (como o pintar_zona do programa). Devolve {g: geometria, grupo}. */
+export function desenharZona(z, pai, ez = ZONA, px = 0) {
+  const grupo = svgEl("g", {}, pai);
+  const g = geometriaZona(z, ez), [x0, y0, x1, y1] = g.rect, [x, y, w, h] = g.etiqueta, lw = Math.max(g.lw, px), t = g.tracos;
+  svgEl("rect", { x: x0, y: y0, width: x1 - x0, height: y1 - y0, fill: "none", stroke: g.cor, "stroke-width": lw,
+    ...(t ? { "stroke-dasharray": `${t[0]} ${t[1]}`, "stroke-linecap": t[0] < 0.1 ? "round" : "butt" } : {}) }, grupo);
+  if (g.estilo !== "texto") svgEl("rect", { x, y, width: w, height: h, fill: g.estilo === "faixa" ? g.cor : "#ffffff", stroke: g.cor,
+    "stroke-width": lw }, grupo);
+  const texto = svgEl("text", { x: x + g.fs * 0.4, y: y + h / 2 + 0.36 * g.fs, "font-size": g.fs,
+    "font-family": "Helvetica, Arial, sans-serif", "font-weight": "bold", fill: g.estilo === "faixa" ? "#ffffff" : g.cor }, grupo);
+  texto.textContent = g.texto;
   return { g, grupo };
 }
 

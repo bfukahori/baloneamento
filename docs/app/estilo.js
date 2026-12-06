@@ -2,13 +2,16 @@
 // o _faixa (bloco ESTILO), aplicar, mostrar_previa, sincronizar_controles, amostra e _menu_cores do programa.
 // Os controles mudam os selecionados; sem seleção, todos os balões do desenho (e os próximos). Nada vai para o
 // localStorage: o padrão guardado no navegador (Configurações, fase 3) só é lido ao abrir um desenho (estiloInicial).
-import { MM } from "./geometria.js";
+// A página Zonas é a exceção: muda as opções zona_* (as das Configurações), como o aplicar_zona do programa.
+import { MM, ESTILO_PADRAO } from "./geometria.js";
 import { estado, ouvir, mudou, selecionados, temDesenho } from "./estado.js";
+import { ZONA, POSICOES_ZONA, ETIQUETAS_ZONA, idZona } from "./zonas.js";
+import { gravarOp } from "./opcoes.js";
 import { efetivo, estiloCompleto, estiloMostrado, aplicarEstilo, colarEstilo, restaurarEstilo, igualarTodos } from "./baloes.js";
 import { A } from "./acoes.js";
 import { el, grupo, campo, botao, dica, fecharMenu } from "./ui.js";
 import { icone } from "./icones.js";
-import { svgEl as svg, desenharBalao } from "./desenho.js";
+import { svgEl as svg, desenharBalao, desenharZona } from "./desenho.js";
 import { mostrarMensagem } from "./situacao.js";
 import { paginaFaixa, habilitarAba } from "./faixa.js";
 import { T } from "./textos.js";
@@ -58,6 +61,20 @@ export function amostra(est, w = 54, h = 30, numero = "1", { papel = false, foco
   return raiz;
 }
 
+// Prévia da zona (amostra_zona do programa): um pedaço de folha branca w×h com a zona 1 e dois balões, a 1,6 px por pt.
+export function amostraZona(ez = ZONA, w = 300, h = 120) {
+  const k = 1.6;
+  const raiz = svg("svg", { width: w, height: h, viewBox: `0 0 ${w} ${h}`, class: "amostra", "aria-hidden": "true" });
+  svg("rect", { x: 0, y: 0, width: w, height: h, fill: "#ffffff" }, raiz);
+  const g = svg("g", { transform: `scale(${k})` }, raiz);
+  desenharZona({ n: 1, rect: [22, 24, w / k - 22, h / k - 12] }, g, ez, 1 / k);
+  [[70, 50], [130, 52]].forEach(([cx, cy], i) => {
+    const n = `${idZona(1, ez)}${ez.sep}${i + 1}`;
+    desenharBalao({ n, x: cx, y: cy, px: cx + 14, py: cy + 12 }, g, ESTILO_PADRAO, n);
+  });
+  return raiz;
+}
+
 // Mesma amostra, mostrada menor (o combo fechado mostra a miniatura 92×50 em 46×26).
 function reduzida(e, w, h) {
   e.setAttribute("width", w);
@@ -67,8 +84,9 @@ function reduzida(e, w, h) {
 
 // ---------------------------------------------------------------- aplicar e prévia
 
-let previa = null, legenda = null, paginaEstilo = null;
+let previa = null, legenda = null, paginaEstilo = null, subAtual = 0;
 const controles = [];          // {chave, mostrar(base)}: cada controle sabe se pôr no valor mostrado
+const controlesZona = [];      // os mesmos, da página Zonas (base = o ZONA)
 let copiado = null;            // estilo copiado (Copiar estilo); fica entre um desenho e outro, como no programa
 
 // Muda a chave no alvo da aba (selecionados; sem seleção, todos) e grava o passo (marca "{sel|todos}:{chave}").
@@ -78,9 +96,21 @@ function aplicar(chave, valor) {
   mudou(`${escopo}:${chave}`);
 }
 
-// Prévia: como está, ou como fica com a opção sob o mouse (chave = valor, legenda "Com: {nome}").
+// Aparência das zonas (aplicar_zona do programa): vale para todas e fica gravada (é a mesma opção de Configurações ›
+// Zonas). O ZONA, a tela, a lista e esta aba acompanham pelo ouvirOp. Não entra no desfazer.
+function aplicarZona(chave, valor) {
+  if (ZONA[chave] !== valor) gravarOp("zona_" + chave, valor);
+}
+
+// Prévia: como está, ou como fica com a opção sob o mouse (chave = valor, legenda "Com: {nome}"). Na página Zonas,
+// a prévia da zona.
 export function mostrarPrevia(chave = null, valor = null, nome = null) {
   if (!previa || !temDesenho()) return;
+  if (subAtual === 2) {
+    previa.replaceChildren(amostraZona(ZONA, 108, 66));
+    legenda.textContent = T("Todas as zonas");
+    return;
+  }
   const est = estiloMostrado(estado);
   if (chave) {
     est[chave] = valor;
@@ -98,6 +128,7 @@ export function sincronizarControles() {
   if (!previa || !temDesenho() || paginaEstilo?.hidden) return;
   const base = estiloMostrado(estado);
   for (const c of controles) c.mostrar(base);
+  for (const c of controlesZona) c.mostrar(ZONA);
   mostrarPrevia();
 }
 
@@ -219,8 +250,11 @@ const arredondar = (v, casas) => Math.round(v * 10 ** casas) / 10 ** casas;
 
 // Número em mm: <input type=number> com mín., máx. e passo do programa, sufixo "mm" e as setinhas do lado. Muda a
 // cada passo (setas do teclado, roda, setinhas ou digitando um valor válido); o passo soma ao valor, sem encaixar
-// na grade do mín. (como o spin do programa).
-function numeroMm(chave, min, max, passo, casas = 1, dicaTexto = "") {
+// na grade do mín. (como o spin do programa). alvo = ZONAS: muda a opção das zonas, e não o estilo dos balões.
+const BALOES = { aplicar: (chave, v) => aplicar(chave, v), controles };
+const ZONAS = { aplicar: aplicarZona, controles: controlesZona };
+function numeroMm(chave, min, max, passo, casas = 1, dicaTexto = "", alvo = BALOES) {
+  const aplicar = alvo.aplicar;
   const entrada = el("input", { type: "number", class: "num-mm", min, max, step: passo, inputmode: "decimal" });
   const mais = el("button", { type: "button", tabindex: "-1", "aria-hidden": "true" }, icone("chevron-up", 12));
   const menos = el("button", { type: "button", tabindex: "-1", "aria-hidden": "true" }, icone("chevron-down", 12));
@@ -269,7 +303,7 @@ function numeroMm(chave, min, max, passo, casas = 1, dicaTexto = "") {
     });
     for (const tipo of ["pointerup", "pointerleave", "pointercancel"]) bt.addEventListener(tipo, parar);
   }
-  controles.push({ chave, mostrar: base => {
+  alvo.controles.push({ chave, mostrar: base => {
     const v = base[chave];
     mostrado = v;
     // quem está digitando não perde o que digitou (o valor já é o mesmo)
@@ -295,7 +329,7 @@ function botaoCor(chave) {
     itens.push("-", { texto: T("Outra cor…"), imagem: icone("palette-outline", 16), outra: true });
     abrirLista(b, itens, {
       aoPassar: it => { if (it.valor) mostrarPrevia(chave, it.valor, it.texto); },
-      aoEscolher: it => (it.outra ? outraCor(chave, b) : aplicar(chave, it.valor)),
+      aoEscolher: it => (it.outra ? outraCor(b, estiloMostrado(estado)[chave], cor => aplicar(chave, cor)) : aplicar(chave, it.valor)),
       aoFechar: () => mostrarPrevia(),
       classe: "lista-cores",
     });
@@ -304,19 +338,54 @@ function botaoCor(chave) {
   return b;
 }
 
-// "Outra cor…": o seletor do navegador, começando na cor mostrada; escolher aplica (#rrggbb minúsculo).
-let seletor = null, chaveSeletor = null;
-function outraCor(chave, perto) {
+// "Outra cor…": o seletor do navegador perto do botão, começando na cor inicial; escolher chama escolher(#rrggbb
+// minúsculo).
+let seletor = null, aoEscolherCor = null;
+function outraCor(perto, inicial, escolher) {
   if (!seletor) {
     seletor = el("input", { type: "color", class: "seletor-cor", tabindex: "-1", "aria-hidden": "true" });
-    seletor.addEventListener("change", () => { if (chaveSeletor) aplicar(chaveSeletor, seletor.value.toLowerCase()); });
+    seletor.addEventListener("change", () => aoEscolherCor?.(seletor.value.toLowerCase()));
     document.body.append(seletor);
   }
   const r = perto.getBoundingClientRect();
   Object.assign(seletor.style, { left: `${r.left}px`, top: `${r.bottom}px` });
-  chaveSeletor = chave;
-  seletor.value = String(estiloMostrado(estado)[chave]).toLowerCase();
+  aoEscolherCor = escolher;
+  seletor.value = String(inicial).toLowerCase();
   try { seletor.showPicker(); } catch { seletor.click(); }
+}
+
+// ---------------------------------------------------------------- controles da página Zonas
+
+// Botão de cor das zonas: o menu com as CORES_RAPIDAS (quadradinho da cor, como o _menu_cor_zona) e "Outra cor…".
+function botaoCorZona() {
+  const b = el("button", { type: "button", class: "cor-estilo", "aria-haspopup": "listbox", "aria-label": T("Escolher cor") });
+  dica(b, T("Escolher cor"));
+  abreLista(b, () => {
+    const itens = CORES_RAPIDAS.map(([nome, cor]) => ({ valor: cor, texto: T(nome), atual: cor === String(ZONA.cor).toLowerCase(),
+      imagem: el("span", { class: "quadro-cor", style: `background: ${cor}` }) }));
+    itens.push("-", { texto: T("Outra cor…"), imagem: icone("palette-outline", 16), outra: true });
+    abrirLista(b, itens, {
+      aoEscolher: it => (it.outra ? outraCor(b, ZONA.cor, cor => aplicarZona("cor", cor)) : aplicarZona("cor", it.valor)),
+      classe: "lista-cores-zona",
+    });
+  });
+  controlesZona.push({ chave: "cor", mostrar: z => { b.style.backgroundColor = z.cor; } });
+  return b;
+}
+
+// Lista simples (o QComboBox sem miniatura do programa): opcoes = [[valor, nome já traduzido], ...].
+function comboZona(chave, opcoes) {
+  const s = el("select", { class: "combo-zona" }, opcoes.map(([valor, nome]) => el("option", { value: valor }, nome)));
+  s.addEventListener("change", () => aplicarZona(chave, s.value));
+  controlesZona.push({ chave, mostrar: z => { s.value = String(z[chave]); } });
+  return s;
+}
+
+function caixaNosArquivos() {
+  const marca = el("input", { type: "checkbox" });
+  marca.addEventListener("change", () => aplicarZona("nos_arquivos", marca.checked));
+  controlesZona.push({ chave: "nos_arquivos", mostrar: z => { marca.checked = !!z.nos_arquivos; } });
+  return el("label", { class: "preencher" }, marca, el("span", {}, T("Mostrar as zonas nos arquivos salvos")));
 }
 
 function caixaPreencher() {
@@ -347,17 +416,14 @@ function ligarAcoes() {
 
 // ---------------------------------------------------------------- montagem
 
-function botaoSub(i, texto, nomeIcone, paginas, botoes, ligado = true) {
+function botaoSub(i, texto, nomeIcone, paginas, botoes) {
   const b = el("button", { type: "button", class: "sub", "aria-pressed": "false" }, icone(nomeIcone, 16), el("span", {}, texto));
-  if (!ligado) {
-    b.setAttribute("aria-disabled", "true");
-    b.classList.add("desligado");
-    dica(b, T("Chega na próxima etapa do site"));
-  } else b.addEventListener("click", () => mostrarSub(i, paginas, botoes));
+  b.addEventListener("click", () => mostrarSub(i, paginas, botoes));
   return b;
 }
 
 function mostrarSub(i, paginas, botoes) {
+  subAtual = i;
   paginas.forEach((p, k) => { p.hidden = k !== i; });
   botoes.forEach((b, k) => { b.setAttribute("aria-pressed", k === i ? "true" : "false"); b.classList.toggle("marcado", k === i); });
   mostrarPrevia();
@@ -397,9 +463,21 @@ export function montarEstilo(container = paginaFaixa(ABA_ESTILO)) {
     grupo(T("Linha"), [campo(T("Tipo"), tipoLinha), campo(T("Espessura"), espessura), campo(T("Cor"), botaoCor("cor"))]),
     grupo(T("Seta"), botao("seta", "grande")));
 
-  const paginas = [pagBaloes, pagSetas], botoes = [];
+  // Zonas: valem para todas as zonas e ficam gravadas, como nas Configurações
+  const sep = [".", "-", "/"].map(x => [x, `1${x}1  ·  A${x}1`]);
+  const pagZonas = pagina(
+    grupo(T("Zonas"), botao("zona", "grande")),
+    grupo(T("Linha"), [campo(T("Cor"), botaoCorZona()), campo(T("Tipo"), comboZona("linha", LINHAS.map(t => [t, T(t)]))),
+      campo(T("Espessura"), numeroMm("espessura", 0.1, 2, 0.05, 2, "", ZONAS))]),
+    grupo(T("Nome da zona"), [campo(T("Posição"), comboZona("pos", POSICOES_ZONA.map(([v, nome]) => [v, T(nome)]))),
+      campo(T("Escrita"), comboZona("etiqueta", ETIQUETAS_ZONA.map(([v, nome]) => [v, T(nome)]))),
+      campo(T("Altura"), numeroMm("texto", 1.5, 10, 0.25, 2, "", ZONAS))]),
+    grupo(T("Numeração"), [campo(T("Zona"), comboZona("id", [["numero", T("Números (1, 2, 3)")], ["letra", T("Letras (A, B, C)")]])),
+      campo(T("Balão"), comboZona("sep", [...sep, ["", T("Sem separador (A1, B2)")]])), caixaNosArquivos()]));
+
+  const paginas = [pagBaloes, pagSetas, pagZonas], botoes = [];
   botoes.push(botaoSub(0, T("Balões"), "balao", paginas, botoes), botaoSub(1, T("Setas"), "refresh", paginas, botoes),
-    botaoSub(2, T("Zonas"), "vector-rectangle", paginas, botoes, false));
+    botaoSub(2, T("Zonas"), "vector-rectangle", paginas, botoes));
   const sub = el("div", { class: "grupo submenu-estilo", role: "group", "aria-label": T("Estilo") }, botoes);
   container.replaceChildren(sub, gp, el("div", { class: "sub-estilo" }, paginas));
   container.classList.add("aba-estilo");
@@ -413,4 +491,4 @@ export function montarEstilo(container = paginaFaixa(ABA_ESTILO)) {
   atualizar();
 }
 
-// textos novos: nenhum (todos vêm do tr() do programa, menos "Chega na próxima etapa do site", que já existe)
+// textos novos: nenhum (todos vêm do tr() do programa)

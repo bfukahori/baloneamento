@@ -1,20 +1,22 @@
 // Mapeamento na web — arranque: motor, ligação dos módulos, abrir e salvar.
-import { chamar } from "./motor.js";
+import { chamar, configurar } from "./motor.js";
 import { definirLarguras, MM } from "./geometria.js";
 import { estado, reiniciar, avisar, temDesenho, selecionar, selecionados, mudou, voltar } from "./estado.js";
 import { rotulo, renumerar, inserirNumero, acharConflito, trocarNumero } from "./baloes.js";
 import { A, acoes, ligar, executar, estaAtiva, atalhoDe, atualizarAcoes, ligarTeclado } from "./acoes.js";
-import { iniciarUi, aguarde, pronto, aguardeFalhou, mensagem, menuContexto, pedirNumero, confirmar, perguntar } from "./ui.js";
+import { iniciarUi, aguarde, pronto, aguardeFalhou, mensagem, menuContexto, pedirNumero, pedirTexto, confirmar,
+  perguntar } from "./ui.js";
 import { icone } from "./icones.js";
 import { montarCabecalho, montarFaixa, mostrarAba } from "./faixa.js";
 import { ligarSituacao, atualizarTitulo } from "./situacao.js";
 import { montarVisor, limparFolhas, irPara, cancelar, telaCheia, ganchos, achar, refazerSeta, moverSelecao,
-  folhaMostrada, largarGesto, centrar, ajustar } from "./visor.js";
+  folhaMostrada, largarGesto, centrar, ajustar, modoZona } from "./visor.js";
+import { ZONA, idZona, zonaEm, renumerarZona, nomearZona, excluirZona, baloesDaZona } from "./zonas.js";
 import { montarNavegador } from "./navegador.js";
 import { montarEstilo, estiloInicial } from "./estilo.js";
 import { montarPaineis, fecharEdicao } from "./paineis.js";
 import { T } from "./textos.js";
-import { op } from "./opcoes.js";
+import { op, ouvirOp } from "./opcoes.js";
 
 const $ = id => document.getElementById(id);
 let motorPronto = false;
@@ -53,6 +55,7 @@ async function salvarPdf() {
   const base = estado.nome.replace(/\.[^.]+$/, "");
   aguarde(T("Salvando {nome}…", { nome: base + ".pdf" }));
   try {
+    await configurar({ zona: { ...ZONA } });   // o motor desenha as zonas com o estilo de agora
     const pdf = await chamar("gravar_pdf", JSON.stringify({ baloes: estado.baloes, zonas: estado.zonas, estilo: estado.estilo,
       paginas: estado.folhas.map((_, i) => i) }));
     const a = document.createElement("a");
@@ -124,10 +127,12 @@ function registrarAcoes() {
   A("desfazer", { texto: T("Desfazer"), icone: "undo", atalho: "Ctrl+Z", repete: true, ativo: temDesenho, faz: () => voltarOuCancelar(-1) });
   A("refazer", { texto: T("Refazer"), icone: "redo", atalho: ["Ctrl+Y", "Ctrl+Shift+Z"], repete: true, ativo: temDesenho,
     faz: () => voltarOuCancelar(1) });
-  // Esc em cascata, como o _esc do programa: cancela o balão pendente, senão sai da tela cheia, senão tira a seleção
+  // Esc em cascata, como o _esc do programa: desliga o Nova zona, senão cancela o balão pendente, senão sai da tela
+  // cheia, senão tira a seleção
   A("esc", { texto: T("Cancelar"), icone: "close-circle-outline", atalho: "Esc",
-    ativo: () => !!estado.pendente || !!document.fullscreenElement || estado.sel.size > 0,
+    ativo: () => estado.modoZona || !!estado.pendente || !!document.fullscreenElement || estado.sel.size > 0,
     faz: () => {
+      if (estado.modoZona) return modoZona(false);
       if (cancelar()) return;
       if (document.fullscreenElement) telaCheia();
       else selecionar([]);
@@ -157,7 +162,8 @@ function registrarAcoes() {
   A("restaurar", { texto: T("Estilo padrão"), curto: T("Padrão"), icone: "backup-restore",
     dica: T("Os selecionados voltam ao estilo padrão"), ativo: () => false, faz() {} });
   A("zona", { texto: T("Nova zona"), icone: "vector-rectangle", atalho: "Z",
-    dica: T("Arraste na folha para desenhar a zona (o botão direito arrastando também cria)"), futuro: true, faz() {} });
+    dica: T("Arraste na folha para desenhar a zona (o botão direito arrastando também cria)"), ativo: temDesenho,
+    marcado: () => estado.modoZona, faz: () => modoZona() });
 
   // Setas movem os selecionados da folha 0,5 mm (Shift = 5 mm); passos seguidos = 1 Desfazer. Fora dos painéis.
   const podeMover = () => n() > 0 && !estado.pendente && !document.activeElement?.closest?.(".painel-tabela, .painel-lateral");
@@ -244,10 +250,48 @@ function menuVazio(x, y) {
   ]);
 }
 
+// Botão direito numa zona (sem arrastar e fora dos balões): o menu_zona do programa.
+function menuZona(x, y, z) {
+  menuContexto(x, y, [
+    { texto: T("Mudar o número da zona ({n})…", { n: idZona(z.n) }), icone: "pencil-outline", faz: () => mudarNumeroZona(z) },
+    { texto: T("Dar um nome à zona…"), icone: "pencil", faz: () => darNomeZona(z) },
+    { texto: T("Selecionar os balões da zona"), icone: "select-all", faz: () => selecionar(baloesDaZona(estado, z)) },
+    "-",
+    { texto: T("Excluir a zona {n}", { n: z.n }), icone: "delete-outline", faz: () => apagarZona(z) },
+  ]);
+}
+
+// Mudar o número da zona: os balões vão junto (1.2 vira 3.2); número já usado, as duas zonas trocam.
+async function mudarNumeroZona(z) {
+  const n = await pedirNumero(T("Número da zona"), T("Novo número da zona:"), z.n, 1, 999);
+  if (n == null || !estado.zonas.includes(z) || !renumerarZona(estado, z, n)) return;
+  mudou();
+}
+
+// Nome próprio da zona (vazio = "Zona 1" de novo).
+async function darNomeZona(z) {
+  const nome = await pedirTexto(T("Nome da zona"), T("Nome que aparece na etiqueta (vazio = automático):"), z.nome ?? "");
+  if (nome == null || !estado.zonas.includes(z)) return;
+  nomearZona(z, nome);
+  mudou();
+}
+
+// Excluir a zona: com balões dentro, pergunta antes (eles vão junto).
+async function apagarZona(z) {
+  const k = baloesDaZona(estado, z).length;
+  if (k && !(await confirmar(T("Excluir"), T("Excluir a zona {n} e os {k} balões dela?", { n: z.n, k })))) return;
+  if (!estado.zonas.includes(z)) return;
+  excluirZona(estado, z);
+  estado.sel = new Set();
+  mudou(null, true);
+  avisar("selecao");
+}
+
 function ligarGanchos() {
   ganchos.aoBotaoDireito = (p, ev) => {
-    const h = achar(p);
+    const h = achar(p), z = h ? null : zonaEm(estado.zonas, folhaMostrada(), p.x, p.y);
     if (h) menuBalao(ev.clientX, ev.clientY, h.d);
+    else if (z) menuZona(ev.clientX, ev.clientY, z);
     else menuVazio(ev.clientX, ev.clientY);
   };
   ganchos.aoDuploClique = p => {
@@ -270,6 +314,9 @@ function ligarEventos() {
     ev.preventDefault();
     ev.returnValue = "";              // navegadores mais antigos só perguntam com o returnValue
   });
+  // Estilo das zonas mudou (Estilo › Zonas ou outra aba): zonas, rótulos (1.2, A-2…), lista e prévia acompanham, sem
+  // entrar no desfazer (aplicar_zona do programa)
+  ouvirOp(chave => { if (chave.startsWith("zona_") && temDesenho()) avisar("mudou"); });
   document.addEventListener("dragover", ev => ev.preventDefault());
   document.addEventListener("drop", ev => {
     ev.preventDefault();

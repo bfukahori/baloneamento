@@ -6,7 +6,8 @@ let LARGURAS = null;
 
 export function definirLarguras(lista) { LARGURAS = lista; }
 
-function larguraTexto(texto, fs) {
+// Largura do texto em Helvetica-Bold (a "hebo" do motor), em pt, com a fonte de fs pt.
+export function larguraTexto(texto, fs) {
   let s = 0;
   for (const c of texto) s += LARGURAS[c.charCodeAt(0)] ?? LARGURAS[63];
   return s * fs;

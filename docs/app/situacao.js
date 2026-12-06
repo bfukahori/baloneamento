@@ -10,16 +10,17 @@ const $ = id => document.getElementById(id);
 const avisoNumero = e => (e.baloes.some(b => b.n === e.proximo && !b.zona) ? "   ⚠ " + T("esse número já existe") : "");
 
 // Chip e mensagem para o estado atual: {chip, cor: "destaque"|"editar"|"texto", texto}. Sem DOM.
-// Dicas de uso desligadas nas Configurações: com o desenho aberto e sem seta pendente, só o aviso, se houver.
+// Dicas de uso desligadas nas Configurações: com o desenho aberto, sem seta pendente e sem Nova zona, só o aviso, se houver.
 export function textoSituacao(e = estado) {
   const s = textoComDicas(e);
-  if (e.folhas.length && !e.pendente && !op("dicas")) s.texto = avisoNumero(e).trim();
+  if (e.folhas.length && !e.pendente && !e.modoZona && !op("dicas")) s.texto = avisoNumero(e).trim();
   return s;
 }
 
 function textoComDicas(e) {
   const n = e.sel.size, p = e.proximo, aviso = avisoNumero(e);
   if (!e.folhas.length) return { chip: "", cor: "texto", texto: T("Abra um desenho (Ctrl+O) ou arraste o arquivo para a janela.") };
+  if (e.modoZona) return { chip: T("Nova zona"), cor: "destaque", texto: T("Arraste na folha para desenhar a zona  ·  Esc cancela") };
   if (e.pendente) return { chip: T("Seta"), cor: "destaque",
     texto: T("Clique na cota para fixar a ponta da seta  ·  Esc ou botão direito cancela") };
   if (e.zonas.length && !n) return { chip: T("Zonas"), cor: "texto",

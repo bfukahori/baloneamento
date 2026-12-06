@@ -13,12 +13,13 @@ export const estado = {
   folhas: [],        // [[largura, altura], ...] em pontos do PDF
   pagina: 0,         // folha mostrada (0 = a 1ª)
   baloes: [],        // {id, n, pag, x, y, px, py, cota?, tol?, tipo?, especial?, obs?, zona?, estilo?}
-  zonas: [],         // fase 3
+  zonas: [],         // {n, pag, rect: [x0, y0, x1, y1], nome?}: com zona, todo balão novo fica numa delas
   rotacao: {},       // fase 3: {pagina: graus}
   estilo: { ...ESTILO_PADRAO },
   proximo: 1,        // número do próximo balão (o desenho novo começa do "Número inicial" das Configurações)
   sel: new Set(),    // ids dos balões selecionados
   pendente: null,    // balão posto e com a seta ainda presa no mouse
+  modoZona: false,   // Nova zona (Z) ligada: arrastar com o botão esquerdo desenha a zona
   alterado: false,   // há mudança depois do último Salvar
   salvo: false,      // já foi salvo alguma vez nesta sessão
   zoom: null,        // zoom em % (100 % = 96/72 px por pt), posto pelo visor; null sem desenho
@@ -39,7 +40,7 @@ export const temDesenho = () => estado.folhas.length > 0;
 // estilo = estilo inicial do desenho (copiado; o app passa o padrão guardado no navegador).
 export function reiniciar(nome = "", folhas = [], estilo = ESTILO_PADRAO) {
   Object.assign(estado, { nome, folhas, pagina: 0, baloes: [], zonas: [], rotacao: {}, estilo: { ...estilo },
-    proximo: op("numero_inicial"), sel: new Set(), pendente: null, alterado: false, salvo: false, zoom: null });
+    proximo: op("numero_inicial"), sel: new Set(), pendente: null, modoZona: false, alterado: false, salvo: false, zoom: null });
   hist = H.novoHistorico();
   if (folhas.length) H.guardar(hist, foto());
 }

@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { rotulo, idZona, ordemBalao, compararOrdem, proximoSemZona, renumerar, inserirNumero, acharConflito, trocarNumero,
-  repetidos, achar, dentroDoLaco, moverBaloes, ZONA } from "../../docs/app/baloes.js";
+import { rotulo, ordemBalao, compararOrdem, proximoSemZona, renumerar, inserirNumero, acharConflito, trocarNumero,
+  repetidos, achar, dentroDoLaco, moverBaloes } from "../../docs/app/baloes.js";
+import { idZona, ZONA } from "../../docs/app/zonas.js";
 import { ESTILO_PADRAO, MM } from "../../docs/app/geometria.js";
 
 const b = (id, n, extra = {}) => ({ id, n, pag: 0, x: 0, y: 0, px: null, py: null, ...extra });
