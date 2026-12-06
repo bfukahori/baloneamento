@@ -227,3 +227,13 @@ for (const [ext, tipo] of [["png", "PNG"], ["jpg", "JPEG"], ["tif", "TIFF"], ["b
   }
 }
 console.log("imagens ok", naoAbriu.length ? "(não abrem: " + naoAbriu.join(", ") + ")" : "(png, jpg, tif, bmp, webp)");
+
+// desenho que não abre (DXF corrompido) não deixa a pasta temporária para trás
+const pastas = () => py.runPython(`import glob, tempfile; len(glob.glob(tempfile.gettempdir() + "/balao_*"))`);
+const antesFalha = pastas();
+py.FS.writeFile("/tmp/quebrado.dxf", new TextEncoder().encode("isto não é um DXF"));
+let abriuQuebrado = true;
+try { ponte.abrir("/tmp/quebrado.dxf"); } catch { abriuQuebrado = false; }
+if (abriuQuebrado) throw new Error("o DXF quebrado abriu?");
+if (pastas() !== antesFalha) throw new Error(`pasta temporária ficou: ${antesFalha} → ${pastas()}`);
+console.log("falha ao abrir sem pasta temporária ok");

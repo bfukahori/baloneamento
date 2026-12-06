@@ -111,25 +111,29 @@ class Desenho:
     def __init__(self, caminho):
         self.caminho = Path(caminho)
         self.tmp = Path(tempfile.mkdtemp(prefix="balao_"))
-        self.cad = None
-        self.linhas = {}  # textos de cada folha, para ler a cota
-        ext = self.caminho.suffix.lower()
-        if ext in (".dwg", ".dxf"):
-            doc = pymupdf.open("pdf", self._cad_para_pdf())
-        elif ext == ".pdf":
-            doc = pymupdf.open(self.caminho)
-            if doc.needs_pass and not doc.authenticate(""):
-                raise RuntimeError(tr("PDF protegido por senha."))
-        else:
-            img = pymupdf.open(self.caminho)
-            doc = pymupdf.open("pdf", img.convert_to_pdf())
-        for pag in doc:
-            if pag.rotation:
-                pag.remove_rotation()
-        self.pdf = self.base = doc.tobytes(encryption=pymupdf.PDF_ENCRYPT_NONE)
-        self.doc = pymupdf.open("pdf", self.pdf)
-        self.rot = {}  # folha → graus no sentido horário (90, 180, 270)
-        self.tamanho_base = [(p.rect.width, p.rect.height) for p in self.doc]
+        try:  # se não abrir (formato, arquivo corrompido), a pasta temporária não fica para trás
+            self.cad = None
+            self.linhas = {}  # textos de cada folha, para ler a cota
+            ext = self.caminho.suffix.lower()
+            if ext in (".dwg", ".dxf"):
+                doc = pymupdf.open("pdf", self._cad_para_pdf())
+            elif ext == ".pdf":
+                doc = pymupdf.open(self.caminho)
+                if doc.needs_pass and not doc.authenticate(""):
+                    raise RuntimeError(tr("PDF protegido por senha."))
+            else:
+                img = pymupdf.open(self.caminho)
+                doc = pymupdf.open("pdf", img.convert_to_pdf())
+            for pag in doc:
+                if pag.rotation:
+                    pag.remove_rotation()
+            self.pdf = self.base = doc.tobytes(encryption=pymupdf.PDF_ENCRYPT_NONE)
+            self.doc = pymupdf.open("pdf", self.pdf)
+            self.rot = {}  # folha → graus no sentido horário (90, 180, 270)
+            self.tamanho_base = [(p.rect.width, p.rect.height) for p in self.doc]
+        except BaseException:
+            shutil.rmtree(self.tmp, ignore_errors=True)
+            raise
 
     def aplicar_rotacao(self, rot):
         """Gira as folhas a partir do desenho original; o resto do programa já recebe a folha girada (texto e traços)."""
