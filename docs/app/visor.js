@@ -1,12 +1,13 @@
 // Visor: a folha (imagem + SVG em pontos do PDF) dentro da área, com zoom e pan por transform (sem a rolagem do
 // navegador), o mouse, o fantasma do próximo balão e a seta presa que anda na borda. Como a classe Visor do programa.
-// A Tarefa 3 põe seleção, arrasto, laço e menus pelos ganchos (ganchos.aoClicar, aoArrastar...), sem mexer no resto.
+// Seleção, arrasto e laço ficam aqui (pelos ganchos aoClicar/aoArrastar/aoSoltar); os menus e o duplo clique, no app.js.
 import { chamar } from "./motor.js";
-import { geometria, tracos, MM } from "./geometria.js";
-import { estado, darId, avisar, ouvir, temDesenho } from "./estado.js";
+import { geometria, tracos, contorno, MM } from "./geometria.js";
+import { estado, darId, avisar, ouvir, temDesenho, selecionar, alternar, selecionados, mudou, remendarHistorico } from "./estado.js";
+import { achar as acharBalao, dentroDoLaco, moverBaloes, rotulo } from "./baloes.js";
 import { A, atualizarAcoes, emCampo } from "./acoes.js";
 import { aguarde, pronto, el } from "./ui.js";
-import { atualizarSituacao } from "./situacao.js";
+import { atualizarSituacao, mostrarMensagem } from "./situacao.js";
 import * as V from "./vista.js";
 import { T } from "./textos.js";
 
@@ -41,10 +42,13 @@ export let camadaBaloes = null, camadaPendente = null, camadaFantasma = null, ca
    - aoDuploClique(p, ev) → bool: duplo clique esquerdo sem pendente (mudar o número). true = tratou.
    - achar(p, tol) → {d, parte: "ponta"|"centro"} | null: hit-test (fantasma e cursor). tol em pt.
    - estiloDe(d) → estilo usado no desenho do balão (a Tarefa 4 troca pelo efetivo).
-   - enfeitar(d, g, grupo): depois de desenhar o balão d (g = geometria) no <g> grupo (destaque da seleção). */
+   - enfeitar(d, g, grupo): depois de desenhar o balão d (g = geometria) no <g> grupo (destaque da seleção).
+   aoClicar, aoArrastar, aoSoltar, achar e enfeitar já vêm preenchidos aqui (seleção, arrasto, laço, destaque);
+   aoBotaoDireito e aoDuploClique, o app.js preenche (menus e Mudar nº). */
 export const ganchos = {
-  aoClicar: null, aoArrastar: null, aoSoltar: null, aoBotaoDireito: null, aoDuploClique: null,
-  achar: acharSimples, estiloDe: () => estado.estilo, enfeitar: null,
+  aoClicar: clicarNoBalao, aoArrastar: arrastar, aoSoltar: soltarArrasto, aoBotaoDireito: null, aoDuploClique: null,
+  achar: (p, tol) => acharBalao(itensDaFolha(), p, tol, ganchos.estiloDe), estiloDe: () => estado.estilo,
+  enfeitar: enfeitarSelecao,
 };
 
 // ---------------------------------------------------------------- vista
@@ -69,11 +73,13 @@ export function paraFolha(ev) {
 
 // Aplica a vista (presa à cena, como as barras de rolagem do programa), move a folha e avisa "vista".
 function aplicar(nova) {
-  const [w, h] = dimensoes(), { w: aw, h: ah } = tamanhoArea();
+  const [w, h] = dimensoes(), { w: aw, h: ah } = tamanhoArea(), s0 = v.s;
   v = V.limitarVista(nova, w, h, aw, ah);
+  const mudouEscala = v.s !== s0;
   folha.style.transform = `translate(${v.tx}px, ${v.ty}px) scale(${v.s})`;
   Object.assign(moldura.style, { left: `${v.tx - 1}px`, top: `${v.ty - 1}px`, width: `${w * v.s + 2}px`, height: `${h * v.s + 2}px` });
   estado.zoom = temDesenho() ? V.zoomPorCento(v.s) : null;
+  if (mudouEscala) atualizarEnfeites();          // o destaque tem medidas em px de tela
   avisar("vista");
 }
 
@@ -137,6 +143,8 @@ export function limparFolhas() {
   folha.hidden = moldura.hidden = true;
   $("inicio").hidden = temDesenho();
   for (const g of [camadaBaloes, camadaPendente, camadaFantasma, camadaTopo]) g.replaceChildren();
+  grupos.clear();
+  arrasto = laco = null;
   estado.zoom = null;
   atualizarCombo();
 }
@@ -180,6 +188,33 @@ export function comboFolha() {
     atualizarCombo();
   }
   return combo;
+}
+
+// Campo "Próximo nº" (1–9999) para a faixa (a Tarefa 6 põe no grupo Numeração). Sempre o mesmo elemento. Mudar o
+// valor move o fantasma e a mensagem (não entra no histórico, como o spin do programa).
+let campoProx = null;
+export function campoProximo() {
+  if (!campoProx) {
+    campoProx = el("input", { type: "number", class: "campo-proximo", min: 1, max: 9999, step: 1, value: estado.proximo,
+      "aria-label": T("Próximo nº") });
+    campoProx.addEventListener("input", () => {
+      const n = Math.round(Number(campoProx.value));
+      if (!(n >= 1 && n <= 9999)) return;   // vazio ou fora da faixa: espera terminar de digitar
+      estado.proximo = n;
+      atualizarFantasma();
+      atualizarSituacao();
+    });
+    campoProx.addEventListener("change", () => atualizarCampoProximo(true));   // ao sair do campo, mostra o valor que vale
+    campoProx.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === "Escape") area?.focus({ preventScroll: true }); });
+    atualizarCampoProximo();
+  }
+  return campoProx;
+}
+
+function atualizarCampoProximo(forcar = false) {
+  if (!campoProx) return;
+  if (String(campoProx.value) !== String(estado.proximo) && (forcar || document.activeElement !== campoProx)) campoProx.value = estado.proximo;
+  campoProx.disabled = !temDesenho();
 }
 
 function atualizarCombo() {
@@ -230,50 +265,114 @@ function desenharPendente() {
   if (estado.pendente && estado.pendente.pag === mostrada) desenharBalao(estado.pendente, camadaPendente);
 }
 
-// Redesenha os balões da folha mostrada, o pendente e o fantasma; atualiza a barra e os botões.
+const grupos = new Map();   // id do balão → {d, g, grupo} desenhado na folha mostrada
+
+// Balões da folha mostrada, sem o pendente (o hit-test e o laço usam).
+export const itensDaFolha = () => estado.baloes.filter(d => d.pag === mostrada && d !== estado.pendente);
+
+// Redesenha os balões da folha mostrada, o pendente e o fantasma; atualiza a barra, os botões e o Próximo nº.
 export function redesenhar() {
   camadaBaloes.replaceChildren();
-  for (const d of estado.baloes) {
-    if (d.pag !== mostrada || d === estado.pendente) continue;
+  grupos.clear();
+  for (const d of itensDaFolha()) {
     const { g, grupo } = desenharBalao(d, camadaBaloes);
+    grupos.set(d.id, { d, g, grupo });
     ganchos.enfeitar?.(d, g, grupo);
   }
   desenharPendente();
   atualizarFantasma();
+  atualizarCampoProximo();
   atualizarSituacao();
   atualizarAcoes();
+}
+
+// Redesenha só os balões dados, no mesmo lugar da camada (arrasto: não refaz a folha toda a cada movimento).
+function redesenharAlguns(baloes) {
+  for (const d of baloes) {
+    const velho = grupos.get(d.id);
+    if (!velho) continue;
+    const marca = document.createComment("");
+    velho.grupo.replaceWith(marca);
+    const { g, grupo } = desenharBalao(d, camadaBaloes);
+    marca.replaceWith(grupo);
+    grupos.set(d.id, { d, g, grupo });
+    ganchos.enfeitar?.(d, g, grupo);
+  }
+}
+
+// ---------------------------------------------------------------- destaque da seleção (visual A)
+
+// Selecionado: contorno da forma 3 px de tela maior, traço de 2 px em destaque, atrás do balão; círculo de 4 px na
+// ponta (traço 1,5 px, preenchimento destaque com alfa 60). Sem brilho em camadas.
+function enfeitarSelecao(d, g, grupo) {
+  for (const e of grupo.querySelectorAll(".enfeite")) e.remove();
+  if (!estado.sel.has(d.id)) return;
+  const px = 1 / v.s, extra = 3 * px;
+  const pts = g.pts ? contorno(ganchos.estiloDe(d).forma, g.c[0], g.c[1], g.r + extra) : null;
+  const forma = pts
+    ? elemento("polygon", { points: pts.map(p => p.join(",")).join(" "), "stroke-linejoin": "round" }, grupo)
+    : elemento("circle", { cx: g.c[0], cy: g.c[1], r: g.r + extra }, grupo);
+  forma.setAttribute("class", "enfeite sel-contorno");
+  forma.setAttribute("stroke-width", 2 * px);
+  grupo.prepend(forma);
+  if (d.px != null) elemento("circle", { class: "enfeite sel-ponta", cx: d.px, cy: d.py, r: 4 * px, "stroke-width": 1.5 * px }, grupo);
+}
+
+// Depois do zoom: o destaque refeito com as medidas novas (só os selecionados da folha).
+function atualizarEnfeites() {
+  for (const { d, g, grupo } of grupos.values()) if (estado.sel.has(d.id)) enfeitarSelecao(d, g, grupo);
 }
 
 // ---------------------------------------------------------------- balão pendente (2 cliques)
 
 // 1º clique no vazio: o balão nasce com a seta presa no mouse.
 export function porBalao(p) {
-  if (estado.sel.size) { estado.sel.clear(); avisar("selecao"); }
+  if (estado.sel.size) selecionar([]);
   estado.pendente = { n: estado.proximo, pag: mostrada, x: p.x, y: p.y, px: p.x, py: p.y };
   setaNoMouse();
   redesenhar();
 }
 
-// 2º clique: a ponta fica no ponto p. Balão novo: entra na lista, o próximo nº avança na hora e a cota é lida depois.
-// Seta refeita (pendente.refazendo = [px, py] antigos, Tarefa 3): só grava.
+// 2º clique: a ponta fica no ponto p. Balão novo: entra na lista, o próximo nº vira n + 1 (sem zona) e a cota é lida
+// depois (raio 7 mm), entrando também nos passos já guardados do histórico. Seta refeita (pendente.refazendo): só grava.
 export function fixarSeta(p) {
   const d = estado.pendente;
   if (!d) return;
   Object.assign(d, { px: p.x, py: p.y });
   estado.pendente = null;
-  estado.alterado = true;
   if (d.refazendo) {
     delete d.refazendo;
-  } else {
-    darId(d);
-    estado.baloes.push(d);
-    estado.proximo++;
-    chamar("ler_cota", d.pag, d.px, d.py, 7 * MM)
-      .then(c => { d.cota = c; })
-      .catch(e => console.warn("ler_cota falhou:", e));
+    mudou();
+    return;
   }
+  darId(d);
+  estado.baloes.push(d);
+  if (!d.zona) estado.proximo = d.n + 1;
+  mudou();
+  chamar("ler_cota", d.pag, d.px, d.py, 7 * MM)
+    .then(c => {
+      const atual = estado.baloes.find(b => b.id === d.id);  // depois de desfazer/refazer o objeto é outro
+      if (!c || !atual || atual.cota != null) return;
+      atual.cota = c;
+      remendarHistorico(f => {
+        const b = f.b.find(x => x.id === d.id);
+        if (!b || b.cota != null) return false;
+        b.cota = c;
+        return true;
+      });
+      avisar("mudou");
+      mostrarMensagem(T("Balão {n}: cota lida do desenho → {cota}  (confira na tabela de cotas)", { n: rotulo(atual), cota: c }));
+    })
+    .catch(e => console.warn("ler_cota falhou:", e));
+}
+
+// Refazer a seta (R): a ponta do balão d volta a seguir o mouse; o clique fixa, Esc ou botão direito devolvem a antiga.
+export function refazerSeta(d) {
+  if (!d || d.pag !== mostrada || estado.pendente) return;
+  d.refazendo = [d.px ?? null, d.py ?? null];
+  estado.pendente = d;
+  setaNoMouse();
   redesenhar();
-  avisar("mudou");
 }
 
 // Cancela o balão pendente (Esc, botão direito, troca de folha): o novo some; a seta refeita volta à ponta antiga.
@@ -306,18 +405,6 @@ function andarNaBorda() {
 
 // ---------------------------------------------------------------- fantasma e hit-test
 
-// Hit-test do programa (Visor.achar), até a Tarefa 3 trocar pelo de baloes.js: do último para o primeiro, ponta antes
-// do centro.
-function acharSimples(p, tol) {
-  for (let i = estado.baloes.length - 1; i >= 0; i--) {
-    const d = estado.baloes[i];
-    if (d.pag !== mostrada || d === estado.pendente) continue;
-    if (d.px != null && Math.hypot(p.x - d.px, p.y - d.py) <= tol) return { d, parte: "ponta" };
-    if (Math.hypot(p.x - d.x, p.y - d.y) <= ganchos.estiloDe(d).diametro * MM / 2 + tol / 2) return { d, parte: "centro" };
-  }
-  return null;
-}
-
 export const tolerancia = () => TOL_PX / v.s;   // 8 px de tela, em pt
 export const achar = p => ganchos.achar?.(p, tolerancia()) ?? null;
 
@@ -331,12 +418,74 @@ export function atualizarFantasma() {
   desenharBalao({ n: estado.proximo, pag: mostrada, x: p.x, y: p.y, px: null, py: null }, camadaFantasma);
 }
 
-// Cursor: mão no pan (ou com Espaço), mover sobre o centro de um balão, cruz no resto.
+// Cursor: mão no pan (ou com Espaço), mover sobre o centro de um balão (e arrastando o centro), cruz no resto.
 function cursor(p) {
   if (gesto?.tipo === "pan") area.style.cursor = "grabbing";
   else if (espaco) area.style.cursor = "grab";
+  else if (arrasto?.chave === "x") area.style.cursor = "move";
   else if (!estado.pendente && !gesto && p && achar(p)?.parte === "centro") area.style.cursor = "move";
   else area.style.cursor = "crosshair";
+}
+
+// ---------------------------------------------------------------- seleção, arrasto e laço (como o Visor do programa)
+
+let arrasto = null;   // {p0, chave: "x"|"px", orig: [[d, x, y]], moveu}
+let laco = null;      // {inicio, somar, ret}
+
+// Botão esquerdo sem pendente. Sobre um balão: Ctrl/Shift liga ou desliga na seleção; clique no centro seleciona (se
+// ainda não estava) e arrasta todos os selecionados da folha; clique na ponta seleciona só ele e arrasta só a ponta.
+// No vazio devolve false: o visor decide entre pôr balão (soltar sem arrastar) e laço (arrastar).
+function clicarNoBalao(p, ev) {
+  const h = achar(p);
+  if (!h) return false;
+  if (ev.ctrlKey || ev.shiftKey || ev.metaKey) {
+    alternar(h.d);
+    return true;
+  }
+  if (!estado.sel.has(h.d.id) || h.parte === "ponta") selecionar([h.d]);
+  const alvos = h.parte === "ponta" ? [h.d] : selecionados().filter(d => d.pag === mostrada);
+  const chave = h.parte === "ponta" ? "px" : "x", chave2 = chave === "x" ? "y" : "py";
+  arrasto = { p0: p, chave, chave2, orig: alvos.map(d => [d, d[chave], d[chave2]]), moveu: false };
+  cursor();
+  return true;
+}
+
+function arrastar(p, ev, g) {
+  if (g.vazio) {
+    if (!laco) {
+      if (!g.somar) selecionar([]);
+      laco = { inicio: g.inicio, somar: g.somar, ret: elemento("rect", { class: "laco" }, camadaTopo) };
+    }
+    const px = 1 / v.s, a = laco.inicio;
+    Object.entries({ x: Math.min(a.x, p.x), y: Math.min(a.y, p.y), width: Math.abs(p.x - a.x), height: Math.abs(p.y - a.y),
+      "stroke-width": px, "stroke-dasharray": `${4 * px} ${3 * px}` }).forEach(([k, val]) => laco.ret.setAttribute(k, val));
+    return;
+  }
+  if (!arrasto) return;
+  const dx = p.x - arrasto.p0.x, dy = p.y - arrasto.p0.y;
+  for (const [d, ox, oy] of arrasto.orig) { d[arrasto.chave] = ox + dx; d[arrasto.chave2] = oy + dy; }
+  arrasto.moveu = true;
+  redesenharAlguns(arrasto.orig.map(o => o[0]));
+}
+
+function soltarArrasto(p, ev, g) {
+  if (g?.vazio && laco) {
+    const { inicio, somar, ret } = laco;
+    laco = null;
+    ret.remove();
+    const dentro = dentroDoLaco(itensDaFolha(), inicio, p);
+    if (dentro.length || !somar) selecionar(dentro, somar);
+    return;
+  }
+  const a = arrasto;
+  arrasto = null;
+  if (a?.moveu) mudou();          // 1 passo no histórico por arrasto; sem movimento, nenhum
+}
+
+// Gesto interrompido (o navegador tomou o ponteiro): o laço some; o arrasto feito até ali fica e vale como passo.
+function cancelarGesto() {
+  if (laco) { laco.ret.remove(); laco = null; }
+  soltarArrasto();
 }
 
 // ---------------------------------------------------------------- mouse
@@ -497,7 +646,7 @@ export function montarVisor() {
   area.addEventListener("pointerdown", aoApertar);
   area.addEventListener("pointermove", aoMover);
   area.addEventListener("pointerup", aoSoltar);
-  area.addEventListener("pointercancel", () => { gesto = null; atualizarFantasma(); cursor(); });
+  area.addEventListener("pointercancel", () => { gesto = null; cancelarGesto(); atualizarFantasma(); cursor(); });
   area.addEventListener("pointerleave", aoSair);
   area.addEventListener("pointerenter", () => { dentro = true; });
   area.addEventListener("dblclick", aoDuploClique);
@@ -510,7 +659,19 @@ export function montarVisor() {
   document.addEventListener("fullscreenchange", atualizarAcoes);
   new ResizeObserver(() => { if (temDesenho() && mostrada >= 0) aplicar(v); }).observe(area);
   setInterval(andarNaBorda, 30);
-  ouvir("mudou", atualizarFantasma);
+  ouvir("mudou", () => { if (mostrada >= 0) redesenhar(); else atualizarCampoProximo(); });
+  ouvir("selecao", () => { if (mostrada >= 0) redesenhar(); });
+  ouvir("desenho", () => atualizarCampoProximo(true));
 }
+
+// Move os selecionados da folha mostrada (centro e ponta) por (dx, dy) pt: setas do teclado, marca "mover".
+export function moverSelecao(dx, dy) {
+  const alvos = selecionados().filter(d => d.pag === mostrada);
+  if (!alvos.length) return;
+  moverBaloes(alvos, dx, dy);
+  mudou("mover");
+}
+
+export const folhaMostrada = () => mostrada;
 
 // textos novos: nenhum (todos do baloneamento.py)

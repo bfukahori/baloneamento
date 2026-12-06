@@ -1,5 +1,7 @@
 // Estado do desenho aberto e os avisos de mudança. Sem DOM (dá para testar no Node).
 import { ESTILO_PADRAO } from "./geometria.js";
+import * as H from "./historico.js";
+import { proximoSemZona } from "./baloes.js";
 
 // Eventos: "desenho" (abriu/fechou), "mudou" (balões, estilo ou cotas mudaram), "selecao", "folha" (trocou a folha),
 // "vista" (zoom ou posição da vista).
@@ -32,10 +34,72 @@ export function darId(d) {
 
 export const temDesenho = () => estado.folhas.length > 0;
 
-// Começa um desenho novo (folhas vazias = fecha o desenho).
+// Começa um desenho novo (folhas vazias = fecha o desenho). Com folhas, o histórico nasce com o desenho aberto.
 export function reiniciar(nome = "", folhas = []) {
   Object.assign(estado, { nome, folhas, pagina: 0, baloes: [], zonas: [], rotacao: {}, estilo: { ...ESTILO_PADRAO },
     proximo: 1, sel: new Set(), pendente: null, alterado: false, salvo: false, zoom: null });
+  hist = H.novoHistorico();
+  if (folhas.length) H.guardar(hist, foto());
+}
+
+// ---------------------------------------------------------------- seleção
+
+// Balões selecionados, na ordem em que foram postos.
+export const selecionados = () => estado.baloes.filter(d => estado.sel.has(d.id));
+
+// Seleciona os balões dados (somar = junta à seleção atual). Quebra a mesclagem do histórico e avisa "selecao".
+export function selecionar(baloes, somar = false) {
+  estado.sel = new Set([...(somar ? estado.sel : []), ...baloes.map(d => d.id)]);
+  H.quebrarMarca(hist);
+  avisar("selecao");
+}
+
+// Ctrl ou Shift + clique: liga ou desliga o balão na seleção.
+export function alternar(d) {
+  if (estado.sel.has(d.id)) selecionar(selecionados().filter(b => b !== d));
+  else selecionar([d], true);
+}
+
+// ---------------------------------------------------------------- histórico (desfazer/refazer)
+
+let hist = H.novoHistorico();
+
+// Foto do desenho para o histórico: balões, estilo, zonas e rotação (a seleção, a folha e o próximo nº não entram).
+const foto = () => JSON.stringify({ b: estado.baloes, e: estado.estilo, z: estado.zonas, r: estado.rotacao });
+
+/* Depois de mudar o desenho: grava o passo no histórico (marca repetida = mesmo passo, ex.: "mover"), marca
+   "alterado" e avisa "mudou". recalcular = o próximo nº volta a ser o maior sem zona + 1 (excluir, renumerar...). */
+export function mudou(marca = null, recalcular = false) {
+  if (recalcular) estado.proximo = proximoSemZona(estado.baloes);
+  H.guardar(hist, foto(), marca);
+  estado.alterado = true;
+  avisar("mudou");
+}
+
+export const podeVoltar = passo => hist.i + passo >= 0 && hist.i + passo < hist.pilha.length;
+
+// Desfaz (-1) ou refaz (+1). Fora do intervalo não faz nada. Tira a seleção e o próximo nº vira o maior sem zona + 1.
+// (O balão pendente quem cancela antes é o visor.) Devolve se voltou.
+export function voltar(passo) {
+  const json = H.voltar(hist, passo);
+  if (json == null) return false;
+  const f = JSON.parse(json);
+  estado.baloes = f.b.map(darId);
+  estado.zonas = f.z ?? [];
+  estado.rotacao = f.r ?? {};
+  for (const k of Object.keys(estado.estilo)) delete estado.estilo[k];
+  Object.assign(estado.estilo, f.e);            // no lugar: quem guardou o objeto do estilo continua com ele
+  estado.alterado = true;
+  estado.sel = new Set();
+  estado.proximo = proximoSemZona(estado.baloes);
+  avisar("mudou");
+  avisar("selecao");
+  return true;
+}
+
+// Corrige os passos guardados (a cota que chega depois do clique entra também no que já foi guardado).
+export function remendarHistorico(f) {
+  H.remendar(hist, f);
 }
 
 const ouvintes = new Map(EVENTOS.map(e => [e, new Set()]));

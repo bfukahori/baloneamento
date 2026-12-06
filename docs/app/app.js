@@ -1,13 +1,15 @@
 // Mapeamento na web — arranque: motor, ligação dos módulos, abrir e salvar.
 import { chamar } from "./motor.js";
-import { definirLarguras } from "./geometria.js";
-import { estado, reiniciar, avisar, temDesenho } from "./estado.js";
-import { A, ligar, executar, atualizarAcoes, ligarTeclado } from "./acoes.js";
-import { iniciarUi, aguarde, pronto, aguardeFalhou, mensagem } from "./ui.js";
+import { definirLarguras, MM } from "./geometria.js";
+import { estado, reiniciar, avisar, temDesenho, selecionar, selecionados, mudou, voltar } from "./estado.js";
+import { rotulo, renumerar, inserirNumero, acharConflito, trocarNumero } from "./baloes.js";
+import { A, acoes, ligar, executar, estaAtiva, atalhoDe, atualizarAcoes, ligarTeclado } from "./acoes.js";
+import { iniciarUi, aguarde, pronto, aguardeFalhou, mensagem, menuContexto, pedirNumero, confirmar } from "./ui.js";
 import { icone } from "./icones.js";
 import { montarCabecalho } from "./faixa.js";
 import { ligarSituacao, atualizarTitulo } from "./situacao.js";
-import { montarVisor, limparFolhas, irPara, cancelar, telaCheia } from "./visor.js";
+import { montarVisor, limparFolhas, irPara, cancelar, telaCheia, ganchos, achar, refazerSeta, moverSelecao,
+  folhaMostrada } from "./visor.js";
 import { montarNavegador } from "./navegador.js";
 import { T } from "./textos.js";
 
@@ -62,13 +64,148 @@ function registrarAcoes() {
     ativo: () => motorPronto, faz: () => $("arquivo").click() });
   A("salvar", { texto: T("Salvar"), icone: "content-save-outline", atalho: "Ctrl+S", dica: T("Baixa o PDF com os balões"),
     ativo: temDesenho, faz: salvarPdf });
-  // a Tarefa 3 completa desfazer/refazer (faz e ativo) com o histórico
-  A("desfazer", { texto: T("Desfazer"), icone: "undo", atalho: "Ctrl+Z", ativo: () => false, faz() {} });
-  A("refazer", { texto: T("Refazer"), icone: "redo", atalho: "Ctrl+Y", ativo: () => false, faz() {} });
-  // Esc em cascata, como o _esc do programa: cancela o balão pendente, senão sai da tela cheia (a Tarefa 3 soma a seleção)
+  // Desfazer/Refazer nunca ficam desabilitados com desenho; com balão pendente, só cancelam o pendente.
+  const voltarOuCancelar = passo => { if (!cancelar()) voltar(passo); };
+  A("desfazer", { texto: T("Desfazer"), icone: "undo", atalho: "Ctrl+Z", repete: true, ativo: temDesenho, faz: () => voltarOuCancelar(-1) });
+  A("refazer", { texto: T("Refazer"), icone: "redo", atalho: ["Ctrl+Y", "Ctrl+Shift+Z"], repete: true, ativo: temDesenho,
+    faz: () => voltarOuCancelar(1) });
+  // Esc em cascata, como o _esc do programa: cancela o balão pendente, senão sai da tela cheia, senão tira a seleção
   A("esc", { texto: T("Cancelar"), icone: "close-circle-outline", atalho: "Esc",
-    ativo: () => !!estado.pendente || !!document.fullscreenElement,
-    faz: () => { if (!cancelar() && document.fullscreenElement) telaCheia(); } });
+    ativo: () => !!estado.pendente || !!document.fullscreenElement || estado.sel.size > 0,
+    faz: () => {
+      if (cancelar()) return;
+      if (document.fullscreenElement) telaCheia();
+      else selecionar([]);
+    } });
+
+  // Início › Numeração, Seleção e Balão (N = selecionados em qualquer folha, como o habilitar do programa)
+  const n = () => estado.sel.size;
+  A("renumerar", { texto: T("Renumerar"), icone: "sort-numeric-ascending", dica: T("Renumera 1, 2, 3… na ordem atual, sem buracos"),
+    ativo: temDesenho, faz: renumerarTudo });
+  A("espaco", { texto: T("Inserir nº"), icone: "plus", dica: T("Abre espaço na sequência: do nº escolhido em diante, todos somam 1"),
+    ativo: temDesenho, faz: inserirNumeroDlg });
+  A("tudo", { texto: T("Selecionar tudo"), icone: "select-all", atalho: "Ctrl+A", dica: T("Seleciona todos os balões da folha"),
+    ativo: temDesenho, faz: selecionarTudo });
+  A("nada", { texto: T("Limpar seleção"), icone: "selection-off", dica: T("Tira a seleção") + "  (Esc)",
+    ativo: () => n() > 0, faz: () => selecionar([]) });
+  A("excluir", { texto: T("Excluir"), icone: "delete-outline", atalho: "Delete", dica: T("Exclui os balões selecionados"),
+    ativo: () => n() > 0, faz: excluir });
+  A("numero", { texto: T("Mudar nº"), icone: "pencil-outline", atalho: "F2", dica: T("Muda o número do balão selecionado"),
+    ativo: () => n() === 1, faz: () => mudarNumero(selecionados()[0]) });
+  A("seta", { texto: T("Refazer seta"), icone: "refresh", atalho: "R", dica: T("A seta do balão selecionado volta para o mouse"),
+    ativo: () => n() === 1 && !estado.pendente, faz: () => refazerSeta(selecionados()[0]) });
+  // Ganchos da Tarefa 4 (aba Estilo): textos, ícones e atalhos já certos; ela completa faz e ativo com A() de novo.
+  A("copiar", { texto: T("Copiar estilo"), curto: T("Copiar"), icone: "content-copy", atalho: "Ctrl+Shift+C",
+    dica: T("Copia o estilo do balão selecionado"), ativo: () => false, faz() {} });
+  A("colar", { texto: T("Colar estilo"), curto: T("Colar"), icone: "content-paste", atalho: "Ctrl+Shift+V",
+    dica: T("Aplica o estilo copiado nos selecionados"), ativo: () => false, faz() {} });
+  A("restaurar", { texto: T("Estilo padrão"), curto: T("Padrão"), icone: "backup-restore",
+    dica: T("Os selecionados voltam ao estilo padrão"), ativo: () => false, faz() {} });
+  A("zona", { texto: T("Nova zona"), icone: "vector-rectangle", atalho: "Z",
+    dica: T("Arraste na folha para desenhar a zona (o botão direito arrastando também cria)"), futuro: true, faz() {} });
+
+  // Setas movem os selecionados da folha 0,5 mm (Shift = 5 mm); passos seguidos = 1 Desfazer. Fora dos painéis.
+  const podeMover = () => n() > 0 && !estado.pendente && !document.activeElement?.closest?.(".painel-tabela, .painel-lateral");
+  for (const [tecla, dx, dy] of [["Left", -1, 0], ["Right", 1, 0], ["Up", 0, -1], ["Down", 0, 1]])
+    for (const [mod, passo] of [["", 0.5], ["Shift+", 5]])
+      A(`mover_${tecla}${mod ? "_5" : ""}`.toLowerCase(), { texto: T("Mover o selecionado"), atalho: mod + tecla, repete: true,
+        ativo: podeMover, faz: () => moverSelecao(dx * passo * MM, dy * passo * MM) });
+}
+
+// ---------------------------------------------------------------- balões: numeração, exclusão, seleção
+
+const OPCOES = { confirmar_excluir: true };   // a fase 3 liga às Configurações
+
+function selecionarTudo() {
+  cancelar();
+  selecionar(estado.baloes.filter(d => d.pag === folhaMostrada()));
+}
+
+async function excluir() {
+  const alvo = selecionados();
+  if (!alvo.length) return;
+  if (OPCOES.confirmar_excluir && !(await confirmar(T("Excluir"), T("Excluir {n} balão(ões)?", { n: alvo.length })))) return;
+  cancelar();
+  const ids = new Set(alvo.map(d => d.id));
+  estado.baloes = estado.baloes.filter(d => !ids.has(d.id));
+  estado.sel = new Set();
+  mudou(null, true);
+  avisar("selecao");
+}
+
+// Mudar nº (F2, duplo clique, menu): se outro balão da mesma zona já tem o número, pergunta se troca os dois.
+async function mudarNumero(d) {
+  if (!d) return;
+  const n = await pedirNumero(T("Número do balão"), T("Novo número:"), d.n, 1, 9999);
+  if (n == null || n === d.n || !estado.baloes.includes(d)) return;
+  if (acharConflito(estado.baloes, d, n) &&
+      !(await confirmar(T("Número do balão"), T("O balão {n} já existe. Trocar os dois números?", { n: rotulo({ ...d, n }) })))) return;
+  trocarNumero(estado.baloes, d, n);
+  mudou(null, true);
+}
+
+function renumerarTudo() {
+  renumerar(estado.baloes);
+  mudou(null, true);
+}
+
+// Inserir nº: abre espaço a partir do nº escolhido (este e os seguintes somam 1), na zona do 1º selecionado.
+async function inserirNumeroDlg() {
+  const sel = selecionados();
+  const n = await pedirNumero(T("Inserir número"), T("Abrir espaço a partir do nº (este e os seguintes somam 1):"),
+    sel[0]?.n ?? estado.proximo, 1, 9999);
+  if (n == null) return;
+  const zona = sel[0]?.zona || null;
+  inserirNumero(estado.baloes, n, zona);
+  if (!zona) estado.proximo = n;
+  mudou();
+  selecionar([]);
+}
+
+// ---------------------------------------------------------------- menus do botão direito e duplo clique
+
+// Item de uma ação que talvez ainda não exista nesta etapa (a tabela chega na Tarefa 5): desabilitado até lá.
+const itemDe = (chave, texto, icone, atalho = "") =>
+  acoes[chave] ? { acao: chave } : { texto, icone, atalho, ativo: false };
+
+function menuBalao(x, y, d) {
+  if (!estado.sel.has(d.id)) selecionar([d]);
+  const estilo = (chave, texto, icone) => ({ texto, icone, atalho: atalhoDe(acoes[chave]), ativo: () => estaAtiva(chave),
+    faz: () => executar(chave) });
+  menuContexto(x, y, [
+    { texto: T("Mudar o número ({n})…", { n: rotulo(d) }), icone: "pencil-outline", atalho: "F2", faz: () => mudarNumero(d) },
+    { texto: T("Refazer a seta"), icone: "refresh", atalho: "R", faz: () => refazerSeta(d) },
+    { texto: T("Editar a cota na tabela"), icone: "file-table-outline", ativo: () => estaAtiva("editar_cota"),
+      faz: () => executar("editar_cota", d) },
+    "-",
+    estilo("copiar", T("Copiar estilo"), "content-copy"),
+    estilo("colar", T("Colar estilo"), "content-paste"),
+    estilo("restaurar", T("Voltar ao estilo padrão"), "backup-restore"),
+    "-",
+    { acao: "excluir" },
+  ]);
+}
+
+function menuVazio(x, y) {
+  menuContexto(x, y, [
+    { acao: "tudo" }, { acao: "colar" }, "-",
+    { acao: "ajustar" }, { acao: "real" }, "-",
+    { acao: "zona" }, "-",
+    itemDe("tabela", T("Tabela de cotas"), "file-table-outline", "T"),
+  ]);
+}
+
+function ligarGanchos() {
+  ganchos.aoBotaoDireito = (p, ev) => {
+    const h = achar(p);
+    if (h) menuBalao(ev.clientX, ev.clientY, h.d);
+    else menuVazio(ev.clientX, ev.clientY);
+  };
+  ganchos.aoDuploClique = p => {
+    const h = achar(p);
+    if (h) mudarNumero(h.d);
+    return !!h;
+  };
 }
 
 function ligarEventos() {
@@ -92,6 +229,7 @@ function ligarEventos() {
 registrarAcoes();
 iniciarUi();
 montarVisor();
+ligarGanchos();
 montarNavegador();
 montarCabecalho();
 ligarEventos();
