@@ -156,7 +156,10 @@ export async function salvarComo(formato = null) {
         const alca = await globalThis.showSaveFilePicker({ id: ID_JANELA, suggestedName: `${o.nome}.${o.formato}`,
           types: [{ description: FORMATOS[o.formato][0], accept: { [mimeDe("." + o.formato)]: ["." + o.formato] } }] });
         o.nome = semExtensao(alca.name);            // o nome que ficou na janela do sistema
-        dest = { tipo: "arquivo", alca };
+        // arquivo vazio = a janela acabou de criar: se a gravação falhar, ele é apagado (não fica um arquivo de 0 byte)
+        let novo = false;
+        try { novo = (await alca.getFile()).size === 0; } catch { /* sem ler: fica como está */ }
+        dest = { tipo: "arquivo", alca, novo };
       }
     } catch (e) {
       if (e?.name === "AbortError") return false;   // fechou a janela do sistema sem escolher
@@ -247,6 +250,7 @@ async function gravarEm(o, paginas, dest, titulo) {
     nomes = await escrever(dest, o, await arquivosDoMotor(o, paginas));
   } catch (e) {
     pronto();
+    if (dest.novo) await dest.alca.remove?.().catch(() => {});
     await mensagem(titulo, T("Não consegui salvar:") + "\n" + textoErro(e.message ?? e));
     return false;
   } finally {
@@ -294,6 +298,7 @@ function baixar(nome, bytes) {
 // O _salvo do programa: guarda a saída (o Ctrl+S e o projeto), limpa o "alterado" e mostra "Salvo: …" na barra.
 function salvo(o, nomes, dest) {
   destino = dest;
+  dest.novo = false;                                // gravado: um erro no próximo Ctrl+S não apaga o arquivo
   if (dest.gravados) for (const n of nomes) dest.gravados.add(n.toLowerCase());
   estado.saida = { formato: o.formato, folhas: o.folhas, dpi: o.dpi, qualidade: o.qualidade, nome: o.nome };
   estado.salvo = true;
@@ -444,15 +449,30 @@ export async function imprimir() {
   quadro.src = url;
   document.body.append(quadro);
   if (await carregou) {
+    const focado = document.activeElement;
     try {
       quadro.contentWindow.focus();
       quadro.contentWindow.print();
       return;
     } catch (e) {
       console.warn("imprimir:", e);
+    } finally {
+      devolverFoco(focado);
     }
   }
   return abrirParaImprimir(url);
+}
+
+// O foco volta para a página (no quadro do PDF, os atalhos do app param até clicar na tela): o elemento de antes ou,
+// sem ele, o body.
+function devolverFoco(focado) {
+  globalThis.focus?.();
+  if (focado && focado !== document.body && focado.isConnected && focado !== impressao?.quadro) {
+    focado.focus({ preventScroll: true });
+    if (document.activeElement === focado) return;
+  }
+  if (!document.body.hasAttribute("tabindex")) document.body.tabIndex = -1;
+  document.body.focus({ preventScroll: true });
 }
 
 // O PDF numa aba nova; com a aba bloqueada (o clique já ficou para trás), pergunta e abre com o clique no botão.
