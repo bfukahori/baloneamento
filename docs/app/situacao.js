@@ -1,0 +1,61 @@
+// Barra de situação (chip, mensagem, selecionados, zoom, balões), rótulo do arquivo no cabeçalho e título da aba.
+// Mesmas mensagens do avisar() do baloneamento.py.
+import { estado, ouvir, temDesenho, EVENTOS } from "./estado.js";
+import { T } from "./textos.js";
+
+const $ = id => document.getElementById(id);
+
+// Chip e mensagem para o estado atual: {chip, cor: "destaque"|"editar"|"texto", texto}. Sem DOM.
+export function textoSituacao(e = estado) {
+  const n = e.sel.size, p = e.proximo;
+  const aviso = e.baloes.some(b => b.n === p && !b.zona) ? "   ⚠ " + T("esse número já existe") : "";
+  if (!e.folhas.length) return { chip: "", cor: "texto", texto: T("Abra um desenho (Ctrl+O) ou arraste o arquivo para a janela.") };
+  if (e.pendente) return { chip: T("Seta"), cor: "destaque",
+    texto: T("Clique na cota para fixar a ponta da seta  ·  Esc ou botão direito cancela") };
+  if (e.zonas.length && !n) return { chip: T("Zonas"), cor: "texto",
+    texto: T("Clique dentro de uma zona para pôr o balão  ·  botão direito e arraste cria outra zona  ·  roda = zoom") };
+  if (n) return { chip: T("{n} selecionado(s)", { n }), cor: "editar",
+    texto: T("Arraste para mover · setas do teclado movem · aba Estilo muda a aparência · Delete exclui · " +
+      "clique no vazio põe o balão {n}{aviso} · Esc tira a seleção", { n: p, aviso }) };
+  return { chip: `${T("Balão")} ${p}`, cor: "texto",
+    texto: T("Clique no vazio para pôr o balão {n}{aviso}  ·  clique num balão para selecionar  ·  " +
+      "arraste no vazio para selecionar vários  ·  roda = zoom", { n: p, aviso }) };
+}
+
+// Atualiza a barra, o rótulo do arquivo e o título. Apaga a mensagem pontual (dura até a próxima atualização).
+export function atualizarSituacao() {
+  const s = textoSituacao(), n = estado.sel.size;
+  const chip = $("chip");
+  chip.textContent = s.chip;
+  chip.hidden = !s.chip;
+  chip.dataset.cor = s.cor;
+  $("msg").textContent = s.texto;
+  $("rot-sel").textContent = n ? T("{n} selecionado(s)", { n }) : "";
+  $("rot-zoom").textContent = temDesenho() && estado.zoom != null ? T("Zoom {z} %", { z: Math.round(estado.zoom) }) : "";
+  $("rot-qtd").textContent = T("{n} balões", { n: estado.baloes.length });
+  atualizarTitulo();
+}
+
+// Mensagem pontual na barra (ex.: "Estilo do balão 3 copiado…"), até a próxima atualizarSituacao().
+export function mostrarMensagem(texto) {
+  $("msg").textContent = texto;
+}
+
+// Rótulo do arquivo: "{nome}  ·  ainda não salvo" ou "{nome}", com "  ●" se alterado. Título: "Mapeamento — {nome} *".
+export function atualizarTitulo() {
+  const rot = $("rotulo-arquivo");
+  if (!temDesenho()) {
+    rot.textContent = "";
+    document.title = T("Mapeamento");
+    return;
+  }
+  const marca = estado.alterado ? "  ●" : "";
+  rot.textContent = estado.salvo ? `${estado.nome}${marca}` : `${estado.nome}  ·  ${T("ainda não salvo")}${marca}`;
+  document.title = `${T("Mapeamento")} — ${estado.nome}${estado.alterado ? " *" : ""}`;
+}
+
+// A barra acompanha todos os eventos do estado.
+export function ligarSituacao() {
+  for (const e of EVENTOS) ouvir(e, atualizarSituacao);
+  atualizarSituacao();
+}

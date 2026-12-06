@@ -5,26 +5,56 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mapeamento</title>
   <link rel="icon" href="../img/logo.png">
+  <script>
+    // tema antes de pintar (sem piscar): o salvo no navegador; sem ele, o do sistema
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem("tema"); } catch (e) { /* sem localStorage */ }
+      if (t !== "claro" && t !== "escuro") t = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "claro" : "escuro";
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
   <link rel="stylesheet" href="app.css">
 </head>
 <body>
-  <header class="faixa">
-    <span class="marca">MAPEAMENTO</span>
-    <button id="abrir" class="primario" disabled>ABRIR DESENHO</button>
-    <button id="salvar" disabled>SALVAR PDF</button>
-    <input id="arquivo" type="file" accept=".pdf" hidden>
-  </header>
-  <main id="area">
-    <div id="folha" hidden>
-      <img id="imagem" alt="">
-      <svg id="baloes" xmlns="http://www.w3.org/2000/svg"></svg>
+  <header id="cabecalho" class="cabecalho"></header>
+  <div id="faixa" class="faixa"></div>
+  <div id="corpo" class="corpo">
+    <main id="area" class="area">
+      <div id="folha" class="folha" hidden>
+        <img id="imagem" alt="">
+        <svg id="baloes" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+      <section id="inicio" class="inicio">
+        <img class="logo-inicio" src="../img/logo.png" alt="" width="120" height="120">
+        <h1 class="titulo-inicio" data-t>Mapeamento</h1>
+        <p class="subtitulo" data-t>Numeração de cotas em desenhos técnicos  ·  PDF  ·  DWG  ·  DXF  ·  imagem</p>
+        <button id="abrir-inicio" type="button" class="primario"><span id="icone-abrir"></span><span data-t>Abrir desenho</span></button>
+        <p class="dica-inicio" data-t>ou arraste o arquivo para esta janela  ·  Ctrl+O  ·  F1 mostra os atalhos</p>
+        <p class="privacidade" data-t>Os desenhos não saem do seu computador.</p>
+      </section>
+    </main>
+    <aside id="painel-baloes" class="painel-lateral" hidden></aside>
+  </div>
+  <section id="painel-tabela" class="painel-tabela" hidden></section>
+  <footer id="situacao" class="situacao">
+    <span id="chip" class="chip" hidden></span>
+    <span id="msg" class="msg"></span>
+    <span id="rot-sel" class="permanente"></span>
+    <span id="rot-zoom" class="permanente"></span>
+    <span id="rot-qtd" class="permanente"></span>
+  </footer>
+  <div id="aguarde" class="aguarde">
+    <div class="caixa" role="status" aria-live="polite">
+      <b id="aguarde-texto" data-t>Preparando o Mapeamento…</b>
+      <div class="barra"><div></div></div>
+      <small id="aguarde-dica" data-t>A primeira vez pode levar um minuto.</small>
+      <button id="tentar" type="button" hidden data-t>Tentar de novo</button>
     </div>
-    <p id="inicio" class="dica">Abra um desenho ou arraste o arquivo para a janela.</p>
-  </main>
-  <footer class="rodape"><span id="chip">● PRONTO</span><span id="msg"></span></footer>
-  <div id="aguarde" class="aguarde"><div class="caixa"><b id="aguarde-texto">Preparando o Mapeamento…</b>
-    <div class="barra"></div><small id="aguarde-dica">A primeira vez pode levar um minuto.</small>
-    <button id="tentar" hidden>Tentar de novo</button></div></div>
+  </div>
+  <div id="camada-menus"></div>
+  <div id="dica" class="dica-flutuante" role="tooltip" hidden></div>
+  <input id="arquivo" type="file" accept=".pdf,application/pdf" hidden>
   <script type="module" src="app.js"></script>
 </body>
 </html>

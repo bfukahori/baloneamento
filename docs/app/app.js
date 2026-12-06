@@ -1,28 +1,20 @@
-// Mapeamento na web — fase 1: abrir PDF, pôr balões (2 cliques), salvar o PDF baloneado.
+// Mapeamento na web — arranque: motor, ligação dos módulos, abrir e salvar.
 import { chamar } from "./motor.js";
-import { definirLarguras, geometria, tracos, ESTILO_PADRAO, MM } from "./geometria.js";
+import { definirLarguras, geometria, tracos, MM } from "./geometria.js";
+import { estado, reiniciar, darId, avisar, temDesenho } from "./estado.js";
+import { A, ligar, executar, atualizarAcoes, ligarTeclado } from "./acoes.js";
+import { iniciarUi, aguarde, pronto, aguardeFalhou, mensagem } from "./ui.js";
+import { icone } from "./icones.js";
+import { montarCabecalho } from "./faixa.js";
+import { ligarSituacao, atualizarSituacao, atualizarTitulo } from "./situacao.js";
+import { T } from "./textos.js";
 
-const T = (t, kw = {}) => t.replace(/\{(\w+)\}/g, (_, k) => kw[k]);  // fase 3: tradução pelos idiomas/xx.json
 const $ = id => document.getElementById(id);
 const NS = "http://www.w3.org/2000/svg";
 const PIXELS_MAX = 5000; // lado maior da folha renderizada, como no programa de mesa
 let motorPronto = false;
-const estado = { nome: "", folhas: [], pagina: 0, baloes: [], proximo: 1, pendente: null, estilo: { ...ESTILO_PADRAO } };
 
-function aguarde(texto, dica = "") {
-  $("aguarde-texto").textContent = texto;
-  $("aguarde-dica").textContent = dica;
-  $("aguarde").hidden = false;
-}
-const pronto = () => { $("aguarde").hidden = true; };
-
-function situacao() {
-  const [chip, msg] = !estado.folhas.length ? ["● " + T("PRONTO"), T("Abra um desenho (Ctrl+O) ou arraste o arquivo para a janela.")]
-    : estado.pendente ? ["↗ " + T("SETA"), T("Clique na cota para fixar a ponta da seta  ·  Esc ou botão direito cancela")]
-    : ["● " + T("BALÃO {n}", { n: estado.proximo }), T("Clique no vazio para pôr o balão {n}{aviso}  ·  clique num balão para selecionar  ·  arraste no vazio para selecionar vários  ·  roda = zoom", { n: estado.proximo, aviso: "" })];
-  $("chip").textContent = chip;
-  $("msg").textContent = msg;
-}
+// ---------------------------------------------------------------- desenho dos balões (a Tarefa 2 leva para o visor)
 
 function elemento(nome, attrs, pai) {
   const e = document.createElementNS(NS, nome);
@@ -57,7 +49,8 @@ function redesenhar() {
   svg.replaceChildren();
   for (const d of estado.baloes) if (d.pag === estado.pagina) desenharBalao(d, svg);
   if (estado.pendente) desenharBalao(estado.pendente, svg);
-  situacao();
+  atualizarSituacao();
+  atualizarAcoes();
 }
 
 function pontoDaFolha(ev) {
@@ -66,16 +59,19 @@ function pontoDaFolha(ev) {
   return p.matrixTransform(svg.getScreenCTM().inverse());
 }
 
+// ---------------------------------------------------------------- abrir e salvar
+
 async function abrirArquivo(arquivo) {
   if (!arquivo || !motorPronto) return;
   aguarde(T("Abrindo {nome}…", { nome: arquivo.name }));
   try {
     const info = JSON.parse(await chamar("abrir", await arquivo.arrayBuffer(), arquivo.name));
-    Object.assign(estado, { nome: arquivo.name.replace(/\.[^.]+$/, ""), folhas: info.folhas, pagina: 0, baloes: [], proximo: 1, pendente: null });
+    reiniciar(arquivo.name, info.folhas);
     await mostrarFolha();
-    $("salvar").disabled = false;
+    avisar("desenho");
   } catch (e) {
-    alert(T("Não consegui abrir:") + "\n" + e.message);
+    pronto();
+    await mensagem(T("Mapeamento"), T("Não consegui abrir {nome}:", { nome: arquivo.name }) + "\n" + e.message);
   } finally {
     pronto();
   }
@@ -92,52 +88,78 @@ async function mostrarFolha() {
   $("folha").hidden = false;
   $("inicio").hidden = true;
   redesenhar();
+  avisar("folha");
 }
 
 async function salvarPdf() {
-  aguarde(T("Salvando {nome}…", { nome: estado.nome + ".pdf" }));
+  const base = estado.nome.replace(/\.[^.]+$/, "");
+  aguarde(T("Salvando {nome}…", { nome: base + ".pdf" }));
   try {
     const pdf = await chamar("gravar_pdf", JSON.stringify({ baloes: estado.baloes, zonas: [], estilo: estado.estilo,
       paginas: estado.folhas.map((_, i) => i) }));
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([pdf], { type: "application/pdf" }));
-    a.download = `${estado.nome} - baloneado.pdf`;
+    a.download = `${base} - baloneado.pdf`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    estado.salvo = true;
+    estado.alterado = false;
+    atualizarTitulo();
   } catch (e) {
-    alert(T("Não consegui salvar:") + "\n" + e.message);
+    pronto();
+    await mensagem(T("Mapeamento"), T("Não consegui salvar:") + "\n" + e.message);
   } finally {
     pronto();
   }
 }
 
-function ligar() {
-  $("abrir").onclick = () => $("arquivo").click();
+// ---------------------------------------------------------------- ações e eventos
+
+function registrarAcoes() {
+  A("abrir", { texto: T("Abrir"), icone: "folder-open-outline", atalho: "Ctrl+O", dica: T("Abrir PDF, DWG, DXF ou imagem"),
+    ativo: () => motorPronto, faz: () => $("arquivo").click() });
+  A("salvar", { texto: T("Salvar"), icone: "content-save-outline", atalho: "Ctrl+S", dica: T("Baixa o PDF com os balões"),
+    ativo: temDesenho, faz: salvarPdf });
+  // a Tarefa 3 completa desfazer/refazer (faz e ativo) com o histórico
+  A("desfazer", { texto: T("Desfazer"), icone: "undo", atalho: "Ctrl+Z", ativo: () => false, faz() {} });
+  A("refazer", { texto: T("Refazer"), icone: "redo", atalho: "Ctrl+Y", ativo: () => false, faz() {} });
+  // Esc em cascata, como o _esc do programa: cancela o balão pendente (a Tarefa 3 soma tela cheia e seleção)
+  A("esc", { texto: T("Cancelar"), icone: "close-circle-outline", atalho: "Esc", ativo: () => !!estado.pendente,
+    faz: () => { estado.pendente = null; redesenhar(); } });
+}
+
+function ligarEventos() {
   $("arquivo").onchange = ev => { const f = ev.target.files[0]; ev.target.value = ""; abrirArquivo(f); };
-  $("salvar").onclick = salvarPdf;
+  const inicio = $("abrir-inicio");
+  $("icone-abrir").replaceWith(icone("folder-open-outline", 20));
+  inicio.addEventListener("click", () => executar("abrir"));
+  ligar("abrir", a => inicio.setAttribute("aria-disabled", a.ativo() ? "false" : "true"));
   document.addEventListener("dragover", ev => ev.preventDefault());
-  document.addEventListener("drop", ev => { ev.preventDefault();
+  document.addEventListener("drop", ev => {
+    ev.preventDefault();
     const f = ev.dataTransfer.files[0];
-    if (f && !/\.pdf$/i.test(f.name)) return alert(T("Nesta versão do site, abra um PDF."));
+    if (!f || !motorPronto) return;
+    if (!/\.pdf$/i.test(f.name)) return mensagem(T("Mapeamento"), T("Nesta versão do site, abra um PDF."));
     abrirArquivo(f);
   });
   const svg = $("baloes");
-  svg.addEventListener("click", async ev => {
+  svg.addEventListener("click", ev => {
     const p = pontoDaFolha(ev);
     if (!estado.pendente) {
       estado.pendente = { n: estado.proximo, pag: estado.pagina, x: p.x, y: p.y, px: p.x, py: p.y };
-    } else {
-      const d = Object.assign(estado.pendente, { px: p.x, py: p.y });
-      estado.pendente = null;
-      estado.baloes.push(d);
-      estado.proximo++;
       redesenhar();
-      chamar("ler_cota", d.pag, d.px, d.py, 7 * MM)
-        .then(c => { d.cota = c; })
-        .catch(e => console.warn("ler_cota falhou:", e));
       return;
     }
+    const d = darId(Object.assign(estado.pendente, { px: p.x, py: p.y }));
+    estado.pendente = null;
+    estado.baloes.push(d);
+    estado.proximo++;
+    estado.alterado = true;
     redesenhar();
+    avisar("mudou");
+    chamar("ler_cota", d.pag, d.px, d.py, 7 * MM)
+      .then(c => { d.cota = c; })
+      .catch(e => console.warn("ler_cota falhou:", e));
   });
   svg.addEventListener("mousemove", ev => {
     if (!estado.pendente) return;
@@ -145,24 +167,27 @@ function ligar() {
     Object.assign(estado.pendente, { px: p.x, py: p.y });
     redesenhar();
   });
-  const cancelar = ev => { if (estado.pendente) { ev.preventDefault(); estado.pendente = null; redesenhar(); } };
-  svg.addEventListener("contextmenu", cancelar);
-  document.addEventListener("keydown", ev => {
-    if (ev.key === "Escape") cancelar(ev);
-    if (ev.ctrlKey && ev.key.toLowerCase() === "o" && motorPronto) { ev.preventDefault(); $("arquivo").click(); }
-    if (ev.ctrlKey && ev.key.toLowerCase() === "s" && motorPronto && estado.folhas.length) { ev.preventDefault(); salvarPdf(); }
-  });
+  svg.addEventListener("contextmenu", ev => { if (estado.pendente) { ev.preventDefault(); executar("esc"); } });
 }
 
-ligar();
-situacao();
+// ---------------------------------------------------------------- arranque
+
+registrarAcoes();
+iniciarUi();
+montarCabecalho();
+ligarEventos();
+ligarSituacao();
+ligarTeclado();
+aguarde(T("Preparando o Mapeamento…"), T("A primeira vez pode levar um minuto."));
 chamar("pronto")
   .then(() => chamar("larguras_hebo"))
-  .then(l => { definirLarguras(JSON.parse(l)); motorPronto = true; $("abrir").disabled = false; pronto(); })
+  .then(l => { definirLarguras(JSON.parse(l)); motorPronto = true; atualizarAcoes(); pronto(); })
   .catch(e => {
     console.error(e);
-    $("aguarde").classList.add("erro");
-    aguarde(T("Não consegui preparar o Mapeamento neste navegador."), T("Confira a internet e tente de novo."));
-    $("tentar").hidden = false;
-    $("tentar").onclick = () => location.reload();
+    aguardeFalhou(T("Não consegui preparar o Mapeamento neste navegador."), T("Confira a internet e tente de novo."),
+      () => location.reload());
   });
+
+// textos novos: "Baixa o PDF com os balões", "Nesta versão do site, abra um PDF.", "Preparando o Mapeamento…",
+// "A primeira vez pode levar um minuto.", "Não consegui preparar o Mapeamento neste navegador.",
+// "Confira a internet e tente de novo.", "Tentar de novo" (os da fase 1), "Os desenhos não saem do seu computador."

@@ -1,1 +1,1 @@
-{ "private": true, "type": "module", "dependencies": { "pyodide": "0.28.3" } }
+{ "private": true, "type": "module", "main": "index.mjs", "dependencies": { "pyodide": "0.28.3" } }
