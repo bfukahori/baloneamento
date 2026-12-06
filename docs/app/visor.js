@@ -16,7 +16,7 @@ import { T } from "./textos.js";
 import { op } from "./opcoes.js";
 
 const $ = id => document.getElementById(id);
-const ESPERA_AGUARDE = 300;    // ms: trocar de folha só mostra o Aguarde se demorar mais que isto
+const ESPERA_AGUARDE = 300;    // ms: trocar de folha (ou girar) só mostra o Aguarde se demorar mais que isto
 const ARRASTO_MIN = 6;         // px (distância Manhattan na tela): menos que isto é clique, não arrasto
 const TOL_PX = 8;              // px de tela da tolerância do hit-test
 
@@ -188,8 +188,7 @@ export async function irPara(i) {
     return;
   }
   agendarAcoes();                              // Anterior/Próxima já contam da folha pedida
-  let mostrou = false;
-  const timer = setTimeout(() => { mostrou = true; aguarde(T("Carregando a folha {n}…", { n: i + 1 })); }, ESPERA_AGUARDE);
+  const acabar = aguardeDepois(T("Carregando a folha {n}…", { n: i + 1 }));
   let nova;
   try {
     try {
@@ -200,11 +199,24 @@ export async function irPara(i) {
       throw e;
     }
   } finally {
-    clearTimeout(timer);
-    if (mostrou) pronto();
+    acabar();
   }
   if (minha !== carga) return;
   mostrarFolha(i, nova);
+}
+
+// Aguarde das trocas de folha e dos giros, mostrado se passar de 0,3 s. Devolve acabar(): só quem mostrou o Aguarde
+// por último o esconde (uma troca de folha desistida não apaga o "Girando a folha…" que veio depois dela).
+let donoAguarde = null;
+function aguardeDepois(texto) {
+  const marca = {};
+  const timer = setTimeout(() => { donoAguarde = marca; aguarde(texto); }, ESPERA_AGUARDE);
+  return () => {
+    clearTimeout(timer);
+    if (donoAguarde !== marca) return;
+    donoAguarde = null;
+    pronto();
+  };
 }
 
 // <img> com a imagem url já decodificada, fora da tela (url null = vazio). Trocar o elemento inteiro põe a imagem nova
@@ -255,8 +267,7 @@ export async function girarFolhas(rot, aplicar) {
   cancelar();
   largarGesto();
   const minha = geracao, i = mostrada >= 0 ? mostrada : estado.pagina;
-  let mostrou = false;
-  const timer = setTimeout(() => { mostrou = true; aguarde(T("Girando a folha…")); }, ESPERA_AGUARDE);
+  const acabar = aguardeDepois(T("Girando a folha…"));
   girando = true;
   carga++;                                       // uma troca de folha que ainda carregava desiste
   destino = i;
@@ -286,12 +297,10 @@ export async function girarFolhas(rot, aplicar) {
     if (falha) throw falha;
   } catch (e) {
     if (minha !== geracao) return;
-    clearTimeout(timer);
-    pronto();
+    acabar();
     await mensagem(T("Mapeamento"), T("Não consegui girar a folha:") + "\n" + e.message);
   } finally {
-    clearTimeout(timer);
-    if (mostrou) pronto();
+    acabar();
     if (minha === geracao) girando = false;
   }
 }

@@ -57,7 +57,12 @@ function transferiveis(v, lista = []) {
   return lista;
 }
 
-self.onmessage = async ({ data: { id, func, args } }) => {
+// Um pedido por vez, na ordem de chegada: um girar (ou folha_png, abrir) que chega enquanto o gravar espera o pacote
+// carregar só roda depois dele. tratar nunca rejeita (o erro volta como resposta), então a fila nunca trava.
+let fila = Promise.resolve();
+self.onmessage = ({ data }) => { fila = fila.then(() => tratar(data)); };
+
+async function tratar({ id, func, args }) {
   const progresso = texto => self.postMessage({ id, progresso: texto });
   try {
     await pronto;
@@ -91,4 +96,4 @@ self.onmessage = async ({ data: { id, func, args } }) => {
     const msg = String((e && e.message) || e).trim();
     self.postMessage({ id, erro: msg.split("\n").pop().trim() || msg });
   }
-};
+}
