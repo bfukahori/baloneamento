@@ -155,6 +155,17 @@ export function restaurarEstilo(e) {
   for (const d of selecionadosDe(e)) delete d.estilo;
 }
 
+// Estilo padrão das Configurações (estilo_para_os_proximos do programa): os balões já postos ficam como estão (guardam
+// o valor de antes das chaves que mudam), e o estilo do desenho muda no mesmo objeto, para os próximos. Devolve se mudou.
+export function estiloParaOsProximos(e, novo) {
+  const mudou = Object.keys(novo).filter(k => e.estilo[k] !== novo[k]);
+  if (!mudou.length) return false;
+  for (const d of e.baloes) for (const k of mudou) if (!(k in (d.estilo ??= {}))) d.estilo[k] = e.estilo[k];
+  for (const k of mudou) e.estilo[k] = novo[k];
+  limparEstilos(e);
+  return true;
+}
+
 // Igualar todos: o efetivo do 1º selecionado vira o estilo do desenho (no mesmo objeto) e ninguém fica com estilo próprio.
 export function igualarTodos(e) {
   const sel = selecionadosDe(e);

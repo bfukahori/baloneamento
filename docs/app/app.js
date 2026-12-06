@@ -8,13 +8,14 @@ import { A, acoes, ligar, executar, estaAtiva, atalhoDe, atualizarAcoes, ligarTe
 import { iniciarUi, aguarde, aguardeDica, pronto, aguardeFalhou, mensagem, menuContexto, pedirNumero, pedirTexto, confirmar,
   perguntar, el, dica } from "./ui.js";
 import { icone } from "./icones.js";
-import { montarCabecalho, montarFaixa, mostrarAba } from "./faixa.js";
+import { montarCabecalho, montarFaixa, mostrarAba, definirTema } from "./faixa.js";
 import { ligarSituacao, mostrarMensagem } from "./situacao.js";
 import { montarVisor, limparFolhas, irPara, cancelar, telaCheia, ganchos, achar, refazerSeta, moverSelecao,
   folhaMostrada, largarGesto, centrar, ajustar, modoZona, emOrdem, girarFolhas, girarAoAbrir } from "./visor.js";
 import { idZona, zonaEm, renumerarZona, nomearZona, excluirZona, baloesDaZona, mesmaRotacao, rotacaoNormal } from "./zonas.js";
 import { montarNavegador } from "./navegador.js";
-import { montarEstilo, estiloInicial } from "./estilo.js";
+import { montarEstilo, controlesEstilo, controlesZonas, numeroMm, amostra, amostraZona } from "./estilo.js";
+import { montarConfig, estiloInicial } from "./config.js";
 import { montarPaineis, fecharEdicao } from "./paineis.js";
 import { T } from "./textos.js";
 import { op, ouvirOp } from "./opcoes.js";
@@ -405,8 +406,8 @@ function ligarEventos() {
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") sair(); });
   // a tela inicial mostra os recentes de novo ao voltar a ela
   ouvir("desenho", () => { if (!temDesenho()) mostrarRecentes(); });
-  // Estilo das zonas mudou (Estilo › Zonas ou outra aba): zonas, rótulos (1.2, A-2…), lista e prévia acompanham, sem
-  // entrar no desfazer (aplicar_zona do programa)
+  // Estilo das zonas mudou (Estilo › Zonas, Configurações ou outra aba): zonas, rótulos (1.2, A-2…), lista e prévia
+  // acompanham, sem entrar no desfazer (aplicar_zona do programa)
   ouvirOp(chave => {
     if (chave.startsWith("zona_") && temDesenho()) avisar("mudou");
     if (chave === "qtd_recentes") mostrarRecentes();
@@ -429,6 +430,7 @@ montarCabecalho();
 montarEstilo();
 montarPaineis({ mudarNumero, irPara, centrar, ajustar, folhaMostrada });
 montarSalvar({ gravar, chamar, configurar, cancelar, emOrdem });
+montarConfig({ controlesEstilo, controlesZonas, numeroMm, amostra, amostraZona, definirTema });
 montarFaixa();
 ligarEventos();
 ligarSituacao();

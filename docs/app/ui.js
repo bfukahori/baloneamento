@@ -38,6 +38,8 @@ function esconderDica() {
 function mostrarDica(alvo) {
   const texto = alvo.dataset.dica;
   if (!texto || !alvo.isConnected) return;
+  const pai = alvo.closest("dialog") || document.body;   // num diálogo aberto, a dica vai dentro dele (por cima)
+  if (dicaEl.parentNode !== pai) pai.append(dicaEl);
   dicaEl.textContent = texto;
   dicaEl.hidden = false;
   const r = alvo.getBoundingClientRect(), d = dicaEl.getBoundingClientRect();

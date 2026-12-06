@@ -156,11 +156,19 @@ export function montarFaixa() {
   ajustarCompacto();
 }
 
+const iconeTema = () => (temaAtual() === "escuro" ? "white-balance-sunny" : "weather-night");
+
+// Aplica e guarda o tema, e o botão de canto troca o ícone (Ctrl+Shift+L e Configurações › Geral).
+export function definirTema(nome) {
+  aplicarTema(nome, true);
+  A("tema", { icone: iconeTema() });
+}
+
 function acoesDoCabecalho() {
-  const iconeTema = () => (temaAtual() === "escuro" ? "white-balance-sunny" : "weather-night");
   A("tema", { texto: T("Trocar tema"), icone: iconeTema(), atalho: "Ctrl+Shift+L", dica: T("Alterna entre tema claro e escuro"),
-    faz: () => { aplicarTema(temaAtual() === "escuro" ? "claro" : "escuro", true); A("tema", { icone: iconeTema() }); } });
-  A("config", { texto: T("Configurações"), icone: "cog-outline", atalho: "Ctrl+,", futuro: true, faz() {} });
+    faz: () => definirTema(temaAtual() === "escuro" ? "claro" : "escuro") });
+  // o config.js completa o faz (montarConfig)
+  A("config", { texto: T("Configurações"), icone: "cog-outline", atalho: "Ctrl+,", faz() {} });
   A("recolher", { texto: T("Esconder a faixa"), icone: "chevron-up", atalho: "Ctrl+F1",
     dica: T("Esconde ou mostra a faixa de botões (mais espaço para o desenho)"), faz: recolherFaixa });
   A("ajuda", { texto: T("Atalhos"), icone: "help-circle-outline", atalho: "F1", dica: T("Atalhos do teclado"),

@@ -388,6 +388,42 @@ button.recente .icone { color: var(--destaque); }
   .linha-salvar > span:first-child { grid-column: 1 / -1; }
 }
 
+/* Configurações: seções à esquerda (a lista do Salvar como), a página da seção à direita (o DialogoConfig do programa) */
+.dialogo.dlg-config { width: min(820px, calc(100vw - 32px)); height: min(600px, calc(100dvh - 32px)); max-width: none; }
+.dlg-config > form { display: flex; flex-direction: column; height: 100%; }
+.corpo-config { flex: 1; display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 14px; min-height: 0; }
+.secoes-config { max-height: none; align-self: start; }
+.paginas-config {
+  min-width: 0; min-height: 0; overflow-y: auto; padding: 14px 16px; background: var(--cartao); border: 1px solid var(--borda);
+  border-radius: 6px;
+}
+.pagina-config { display: flex; flex-direction: column; gap: 12px; }
+.titulo-config { margin: 0; font-size: 15px; font-weight: 600; color: var(--titulo); }
+.linha-config { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.linha-config > .rotulo, .grade-config > .rotulo { color: var(--apagado); }
+.linha-config > select { max-width: 100%; }
+.dica-config { margin: 0; color: var(--fraco); font-size: 12px; }
+.inteiro-config { width: 90px; }
+.topo-config { display: flex; align-items: flex-start; gap: 14px; flex-wrap: wrap; }
+.previa.previa-config { width: 150px; height: 84px; }
+.botoes-config { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.botoes-config > button:disabled { color: var(--icone_off); border-color: var(--botao_borda); cursor: default; }
+.grade-config { display: grid; grid-template-columns: max-content auto max-content auto; gap: 6px 10px; align-items: center; justify-items: start; }
+.previa-zona > svg { display: block; max-width: 100%; height: auto; border: 1px solid var(--campo_borda); border-radius: 5px; }
+.colunas-config { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
+.coluna-config { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.nome-area { width: 100%; max-width: 260px; }
+.restaurar-dlg { margin-right: auto; }
+@media (max-width: 699.98px) {
+  .dialogo.dlg-config { padding: 14px; }
+  .corpo-config { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 10px; }
+  .secoes-config { flex-direction: row; flex-wrap: wrap; align-self: stretch; }
+  .secoes-config .formato { padding: 4px 8px; }
+  .secoes-config .formato .icone { width: 18px; height: 18px; }
+  .grade-config, .colunas-config { grid-template-columns: minmax(0, 1fr); }
+  .grade-config > .rotulo { margin-top: 4px; }
+}
+
 /* Imprimir: o PDF fica num quadro escondido (a impressão é dele). A tela do app nunca vai para a impressora. */
 .quadro-impressao { position: fixed; right: 0; bottom: 0; width: 1px; height: 1px; border: 0; opacity: 0; pointer-events: none; }
 @media print { body > * { display: none !important; } }
