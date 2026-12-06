@@ -2,7 +2,7 @@
 // o DialogoConfig e o configuracoes do programa. Vale ao clicar em OK. No site: sem Pasta padrão, sem Usar a última
 // pasta, sem Atualizações, e o formato padrão sem o DWG. As funções puras ficam sem DOM, para o Node testar; os
 // controles da aba Estilo, as amostras e o tema chegam pelo montarConfig (o Node importa este arquivo sem o estilo.js).
-import { estado, temDesenho, mudou, avisar } from "./estado.js";
+import { estado, temDesenho, mudou, avisarDepois } from "./estado.js";
 import { estiloCompleto, estiloParaOsProximos } from "./baloes.js";
 import { ESTILO_PADRAO } from "./geometria.js";
 import { PADROES, op, gravarOp } from "./opcoes.js";
@@ -15,20 +15,8 @@ import { T, IDIOMAS, idiomaDoNavegador, idiomaEscolhido } from "./textos.js";
 
 // ---------------------------------------------------------------- funções puras
 
-// Seções da janela: [chave, nome, ícone] (as do programa, menos Atualizações).
-export const SECOES = [["geral", "Geral", "cog-outline"], ["baloes", "Balões", "balao"], ["cotas", "Cotas", "file-table-outline"],
-  ["zonas", "Zonas", "vector-rectangle"], ["salvar", "Salvar e exportar", "content-save-outline"],
-  ["comportamento", "Comportamento", "tune"]];
-
-// Opções de cada seção (as que o Restaurar padrões volta). Em Balões, só o número inicial: o estilo não muda.
-export const OPCOES_DA_SECAO = {
-  geral: ["idioma", "tema", "qtd_recentes"],
-  baloes: ["numero_inicial"],
-  cotas: ["ler_cota", "raio_cota", "tipo_padrao", "casas", "separador"],
-  zonas: Object.keys(PADROES).filter(k => k.startsWith("zona_")),
-  salvar: ["formato_padrao", "dpi_padrao", "qualidade_padrao", "medicoes"],
-  comportamento: ["navegador_ctrl", "confirmar_excluir", "dicas"],
-};
+// Opções das zonas (a página Zonas), com o "zona_" na frente.
+const CHAVES_ZONA = Object.keys(PADROES).filter(k => k.startsWith("zona_"));
 
 // Estilo padrão dos balões novos (Configurações › Balões; a chave "estilo" do programa), completado com o ESTILO_PADRAO.
 // Um desenho aberto sem projeto guardado nasce com ele. Sem nada guardado (ou sem localStorage), o ESTILO_PADRAO.
@@ -42,13 +30,9 @@ export function valoresIniciais({ idioma, tema }) {
   return { ...Object.fromEntries(Object.keys(PADROES).map(k => [k, op(k)])), idioma, tema };
 }
 
-// Restaurar padrões: as opções da seção voltam ao padrão (o idioma ao do navegador e o tema ao do sistema, os padrões
-// do site). Devolve uma cópia.
-export function padroesDaSecao(secao, valores, { idioma, tema }) {
-  const r = { ...valores };
-  for (const k of OPCOES_DA_SECAO[secao] ?? []) r[k] = k === "idioma" ? idioma : k === "tema" ? tema : PADROES[k];
-  return r;
-}
+// Restaurar padrões, como o restaurar do programa: todas as opções da janela voltam ao padrão (o idioma ao do navegador
+// e o tema ao do sistema, os padrões do site); o estilo dos balões não muda (não está aqui).
+export const padroes = ({ idioma, tema }) => ({ ...PADROES, idioma, tema });
 
 // O que o OK grava: [chave, valor] das opções que mudaram (o idioma, o tema e o estilo vão à parte).
 export const opcoesMudadas = valores => Object.keys(PADROES).filter(k => valores[k] !== op(k)).map(k => [k, valores[k]]);
@@ -76,7 +60,7 @@ function linha(rotulo, controle, textoDica = "") {
 }
 
 const pagina = (titulo, ...filhos) => el("div", { class: "pagina-config", role: "tabpanel" },
-  el("h3", { class: "titulo-config" }, T(titulo)), filhos);
+  el("h3", { class: "titulo-config" }, titulo), filhos);
 
 export async function abrirConfiguracoes() {
   if (aberta || !dep) return;
@@ -125,7 +109,7 @@ async function janela() {
   };
 
   // Geral
-  const pGeral = pagina("Geral",
+  const pGeral = pagina(T("Geral"),
     linha(T("Idioma"), escolha("idioma", Object.entries(IDIOMAS)), T("O programa reinicia no idioma escolhido.")),
     linha(T("Tema"), escolha("tema", [["escuro", T("Escuro")], ["claro", T("Claro")]])),
     linha(T("Arquivos recentes na lista"), inteiro("qtd_recentes", 0, 20)));
@@ -156,13 +140,13 @@ async function janela() {
   copiar.addEventListener("click", () => trocarEst(estiloCompleto(estado.estilo)));
   const original = el("button", { type: "button" }, T("Voltar ao estilo original do programa"));
   original.addEventListener("click", () => trocarEst(estiloCompleto()));
-  const par = (rotulo, controle) => [el("span", { class: "rotulo" }, T(rotulo)), controle];
+  const par = (rotulo, controle) => [el("span", { class: "rotulo" }, rotulo), controle];
   const grade = el("div", { class: "grade-config" },
-    par("Forma", c.forma), par("Ponta", c.ponta), par("Tamanho", c.diametro), par("Linha", c.tipo_linha),
-    par("Contorno", c.contorno), par("Espessura", c.linha), par("Altura do número", c.numero), par("Comprimento", c.seta),
-    par("Cor do número", c.cor_numero), par("Largura", c.largura_seta), par("Cor da linha", c.cor),
-    par("Fundo", el("span", { class: "linha-campo" }, c.cor_fundo, c.preenchido)));
-  const pBaloes = pagina("Balões",
+    par(T("Forma"), c.forma), par(T("Ponta"), c.ponta), par(T("Tamanho"), c.diametro), par(T("Linha"), c.tipo_linha),
+    par(T("Contorno"), c.contorno), par(T("Espessura"), c.linha), par(T("Altura do número"), c.numero),
+    par(T("Comprimento"), c.seta), par(T("Cor do número"), c.cor_numero), par(T("Largura"), c.largura_seta),
+    par(T("Cor da linha"), c.cor), par(T("Fundo"), el("span", { class: "linha-campo" }, c.cor_fundo, c.preenchido)));
+  const pBaloes = pagina(T("Balões"),
     el("div", { class: "topo-config" }, previa, el("div", { class: "botoes-config" }, copiar, original)),
     grade,
     el("p", { class: "dica-config" }, T("Vale para os desenhos novos e para os próximos balões do desenho aberto; " +
@@ -170,7 +154,7 @@ async function janela() {
     linha(T("Número inicial"), inteiro("numero_inicial", 1, 9999), T("Primeiro número de um desenho novo.")));
 
   // Cotas
-  const pCotas = pagina("Cotas",
+  const pCotas = pagina(T("Cotas"),
     marca("ler_cota", T("Ler a cota do PDF sozinho ao fixar a seta")),
     linha(T("Distância para achar a cota"), dep.numeroMm("raio_cota", 1, 30, 0.5, 1, "", opcoes),
       T("Até que distância da ponta da seta o texto da cota é procurado.")),
@@ -180,7 +164,7 @@ async function janela() {
       [".", T("Ponto (25.4)")]])));
 
   // Zonas: a página do Estilo › Zonas, com o nome da área (só aqui, como no programa) e a prévia
-  const zona = () => Object.fromEntries(OPCOES_DA_SECAO.zonas.map(k => [k.slice(5), v[k]]));
+  const zona = () => Object.fromEntries(CHAVES_ZONA.map(k => [k.slice(5), v[k]]));
   const previaZona = el("div", { class: "previa-zona", role: "img", "aria-label": T("Prévia") });
   const alvoZona = { controles: [], base: zona, previa() {}, aplicar(chave, x) { v["zona_" + chave] = x; mostrarZona(); } };
   const mostrarZona = () => {
@@ -192,7 +176,7 @@ async function janela() {
   const nome = el("input", { type: "text", class: "nome-area", placeholder: T("Zona"), spellcheck: "false", autocomplete: "off" });
   nome.addEventListener("input", () => { v.zona_nome = nome.value.trim(); mostrarZona(); });
   ctl.push(() => { nome.value = v.zona_nome; });
-  const pZonas = pagina("Zonas", previaZona,
+  const pZonas = pagina(T("Zonas"), previaZona,
     el("div", { class: "colunas-config" },
       el("div", { class: "coluna-config" },
         linha(T("Nome da área"), nome, T("Ex.: Zona, Área, Vista, Região. Vazio = Zona.")),
@@ -205,24 +189,27 @@ async function janela() {
 
   // Salvar e exportar (sem a pasta: o navegador decide)
   const formatos = Object.entries(FORMATOS).filter(([f]) => disponivel(f)[0]).map(([f, [nomeF, desc]]) => [f, `${nomeF}  ·  ${T(desc)}`]);
-  const pSalvar = pagina("Salvar e exportar",
+  const pSalvar = pagina(T("Salvar e exportar"),
     linha(T("Formato padrão"), escolha("formato_padrao", formatos), T("Usado no 1º Salvar de cada desenho.")),
     linha(T("Resolução das imagens"), escolha("dpi_padrao", DPIS.slice(0, -1).map(([rot, x]) => [x, T(rot)]))),
     linha(T("Qualidade JPEG / WebP"), inteiro("qualidade_padrao", 40, 100, "%")),
     linha(T("Colunas de medição na lista Excel"), inteiro("medicoes", 1, 10)));
 
   // Comportamento
-  const pComportamento = pagina("Comportamento",
+  const pComportamento = pagina(T("Comportamento"),
     marca("navegador_ctrl", T("Mostrar o navegador ao segurar o Ctrl")),
     marca("confirmar_excluir", T("Perguntar antes de excluir balões")),
     marca("dicas", T("Mostrar dicas de uso na barra de status")));
 
-  // seções à esquerda (↑ e ↓ trocam), a página à direita
-  const paginas = [pGeral, pBaloes, pCotas, pZonas, pSalvar, pComportamento];
+  // seções à esquerda (as do programa, menos Atualizações; ↑ e ↓ trocam), a página à direita
+  const secoes = [[T("Geral"), "cog-outline", pGeral], [T("Balões"), "balao", pBaloes], [T("Cotas"), "file-table-outline", pCotas],
+    [T("Zonas"), "vector-rectangle", pZonas], [T("Salvar e exportar"), "content-save-outline", pSalvar],
+    [T("Comportamento"), "tune", pComportamento]];
+  const paginas = secoes.map(s => s[2]);
   let atual = 0;
-  const botoes = SECOES.map(([, nomeS, ic], i) => {
+  const botoes = secoes.map(([nomeS, ic], i) => {
     const b = el("button", { type: "button", class: "formato secao-config", role: "tab", id: `secao-config-${i}`,
-      "aria-selected": "false", tabindex: "-1" }, icone(ic, 22), el("span", {}, T(nomeS)));
+      "aria-selected": "false", tabindex: "-1" }, icone(ic, 22), el("span", {}, nomeS));
     b.addEventListener("click", () => mostrarSecao(i));
     paginas[i].setAttribute("aria-labelledby", b.id);
     return b;
@@ -252,9 +239,9 @@ async function janela() {
   };
 
   const restaurar = el("button", { type: "button", class: "restaurar-dlg" }, T("Restaurar padrões"));
-  dica(restaurar, T("Volta as opções desta seção ao padrão (o estilo dos balões não muda)"));
+  dica(restaurar, T("Volta todas as opções desta janela ao padrão (o estilo dos balões não muda)"));
   restaurar.addEventListener("click", () => {
-    Object.assign(v, padroesDaSecao(SECOES[atual][0], v, { idioma: idiomaDoNavegador(), tema: temaDoSistema() }));
+    Object.assign(v, padroes({ idioma: idiomaDoNavegador(), tema: temaDoSistema() }));
     mostrarTudo();
   });
 
@@ -284,11 +271,12 @@ async function aplicar(v, est) {
     }
   }
   if (v.tema !== temaAtual()) dep.definirTema(v.tema);
-  if (temDesenho() && !mexeu) avisar("mudou");   // tabela (casas, separador), barra (dicas) e balões com as opções novas
+  // tabela (casas, separador), barra (dicas), zonas e balões com as opções novas: um redesenho só, junto com o das zonas
+  if (temDesenho() && !mexeu) avisarDepois("mudou");
   if (v.idioma !== idiomaEscolhido()) {
     gravarOp("idioma", v.idioma);
     if (await confirmar(T("Mapeamento"), T("O idioma muda quando o programa reinicia. Reiniciar agora?"))) location.reload();
   }
 }
 
-// textos novos: "Volta as opções desta seção ao padrão (o estilo dos balões não muda)"
+// textos novos: nenhum (todos vêm do tr() do programa)

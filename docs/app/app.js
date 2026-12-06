@@ -1,7 +1,7 @@
 // Mapeamento na web — arranque: motor, ligação dos módulos, abrir e fechar (salvar e imprimir ficam no salvar.js).
 import { chamar, chamarComProgresso, configurar, gravar } from "./motor.js";
 import { definirLarguras, MM } from "./geometria.js";
-import { estado, reiniciar, avisar, ouvir, temDesenho, selecionar, selecionados, mudou, voltar, rotacaoDoPasso,
+import { estado, reiniciar, avisar, avisarDepois, ouvir, temDesenho, selecionar, selecionados, mudou, voltar, rotacaoDoPasso,
   restaurarProjeto, projetoValido } from "./estado.js";
 import { rotulo, renumerar, inserirNumero, acharConflito, trocarNumero, estiloCompleto } from "./baloes.js";
 import { A, acoes, ligar, executar, estaAtiva, atalhoDe, atualizarAcoes, ligarTeclado } from "./acoes.js";
@@ -409,7 +409,7 @@ function ligarEventos() {
   // Estilo das zonas mudou (Estilo › Zonas, Configurações ou outra aba): zonas, rótulos (1.2, A-2…), lista e prévia
   // acompanham, sem entrar no desfazer (aplicar_zona do programa)
   ouvirOp(chave => {
-    if (chave.startsWith("zona_") && temDesenho()) avisar("mudou");
+    if (chave.startsWith("zona_") && temDesenho()) avisarDepois("mudou");   // várias juntas: um redesenho só
     if (chave === "qtd_recentes") mostrarRecentes();
   });
   document.addEventListener("dragover", ev => ev.preventDefault());

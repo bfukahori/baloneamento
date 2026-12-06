@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { SECOES, OPCOES_DA_SECAO, estiloInicial, mesmoEstilo, valoresIniciais, padroesDaSecao, opcoesMudadas }
+import { estiloInicial, mesmoEstilo, valoresIniciais, padroes, opcoesMudadas }
   from "../../docs/app/config.js";
 import { estiloParaOsProximos, efetivo } from "../../docs/app/baloes.js";
 import { PADROES, op, gravarOp } from "../../docs/app/opcoes.js";
@@ -14,14 +14,6 @@ function restaurar() {
   for (const k of GRAVADAS) gravarOp(k, PADROES[k]);
   gravarOp("estilo", undefined);
 }
-
-test("cada opção do programa (menos as que o site não tem) está em uma seção só", () => {
-  const todas = Object.values(OPCOES_DA_SECAO).flat().filter(k => k !== "idioma" && k !== "tema");
-  assert.deepEqual([...todas].sort(), Object.keys(PADROES).sort());
-  assert.equal(new Set(todas).size, todas.length);
-  assert.deepEqual(SECOES.map(s => s[0]), Object.keys(OPCOES_DA_SECAO));
-  assert.ok(!SECOES.some(s => s[1] === "Atualizações"));
-});
 
 test("estiloInicial: sem nada guardado, o estilo original; guardado, completado (e no formato antigo)", t => {
   t.after(restaurar);
@@ -53,22 +45,11 @@ test("valoresIniciais: as opções gravadas, o idioma e o tema", t => {
   for (const k of Object.keys(PADROES)) assert.ok(k in v, k);
 });
 
-test("padroesDaSecao volta só a seção aberta; o estilo dos balões não muda", () => {
-  const v = { ...PADROES, idioma: "fr", tema: "claro", qtd_recentes: 3, numero_inicial: 50, zona_nome: "Vista",
-    zona_cor: "#d00000", casas: 2, dicas: false };
-  const z = padroesDaSecao("zonas", v, { idioma: "pt", tema: "escuro" });
-  assert.equal(z.zona_nome, "");
-  assert.equal(z.zona_cor, PADROES.zona_cor);
-  assert.equal(z.casas, 2);                         // de outra seção: fica
-  assert.equal(z.numero_inicial, 50);
-  assert.equal(v.zona_nome, "Vista");              // cópia: o original não muda
-  const g = padroesDaSecao("geral", v, { idioma: "pt", tema: "escuro" });
-  assert.deepEqual([g.idioma, g.tema, g.qtd_recentes], ["pt", "escuro", 10]);
-  assert.equal(g.zona_nome, "Vista");
-  const b = padroesDaSecao("baloes", v, { idioma: "pt", tema: "escuro" });
-  assert.equal(b.numero_inicial, 1);
-  assert.equal(b.idioma, "fr");
-  assert.equal(padroesDaSecao("comportamento", v, { idioma: "pt", tema: "escuro" }).dicas, true);
+test("padroes: todas as opções da janela voltam (o idioma e o tema, os do site)", () => {
+  const p = padroes({ idioma: "pt", tema: "escuro" });
+  assert.deepEqual(p, { ...PADROES, idioma: "pt", tema: "escuro" });
+  assert.ok(!("estilo" in p));                       // o estilo dos balões não muda
+  assert.ok(!("lembrar_pasta" in p) && !("atualizar_auto" in p) && !("pasta_saida" in p));
 });
 
 test("opcoesMudadas: só o que difere do gravado", t => {

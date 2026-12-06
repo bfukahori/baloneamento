@@ -197,6 +197,17 @@ export function ouvir(evento, f) {
   return () => ouvintes.get(evento).delete(f);
 }
 
+// Avisa uma vez só, depois do código de agora: várias opções gravadas juntas (o OK das Configurações) = um redesenho.
+const depois = new Set();
+export function avisarDepois(evento) {
+  if (depois.has(evento)) return;
+  depois.add(evento);
+  queueMicrotask(() => {
+    depois.delete(evento);
+    avisar(evento);
+  });
+}
+
 export function avisar(evento, dados) {
   if (!ouvintes.has(evento)) throw new Error(`evento desconhecido: ${evento}`);
   for (const f of [...ouvintes.get(evento)]) {
