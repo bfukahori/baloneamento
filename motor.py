@@ -672,10 +672,11 @@ def baloneado(pdf, baloes, zonas, estilo, paginas):
     return doc
 
 
-def gravar_cad(desenho, baloes, zonas, estilo, paginas, destino_dxf, imagens=None):
+def gravar_cad(desenho, baloes, zonas, estilo, paginas, destino_dxf, imagens=None, relativo=False):
     """DXF com os balões (e as zonas, se as Configurações mandam). Desenho que veio de CAD: os balões vão no próprio
     desenho, nas coordenadas reais; PDF: vira DXF em mm, e a folha escaneada vai como imagem de fundo, gravada em
-    imagens = (pasta, nome) (sem ele, ao lado do DXF e com o nome dele). Devolve os arquivos gravados: DXF e imagens."""
+    imagens = (pasta, nome) (sem ele, ao lado do DXF e com o nome dele). relativo = o DXF cita a imagem só pelo nome
+    (o site: a pasta de gravação não existe no computador de quem baixa). Devolve os arquivos gravados: DXF e imagens."""
     from ezdxf import recover
 
     destino_dxf = Path(destino_dxf)
@@ -691,6 +692,9 @@ def gravar_cad(desenho, baloes, zonas, estilo, paginas, destino_dxf, imagens=Non
     else:
         doc, mapas = pdf_para_dxf(desenho.doc, paginas, Path(pasta), nome)
         gravadas = [Path(img.dxf.filename) for img in doc.objects.query("IMAGEDEF")]
+        if relativo:
+            for img in doc.objects.query("IMAGEDEF"):
+                img.dxf.filename = Path(img.dxf.filename).name
         msp = doc.modelspace()
         onde = {i: (msp, mapas[i][0], mapas[i][1]) for i in paginas}
     if "BALOES" not in doc.layers:

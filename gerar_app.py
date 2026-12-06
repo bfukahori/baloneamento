@@ -4,6 +4,7 @@ junta o ezdxf (py-cad.zip) e o openpyxl (py-excel.zip) do Python instalado, só 
 Uso: python gerar_app.py   (rodar depois de mexer no motor.py ou no ponte.py)
 """
 import hashlib
+import re
 import importlib.metadata
 import importlib.util
 import shutil
@@ -16,6 +17,13 @@ APP = RAIZ / "docs" / "app"
 RODA = "pymupdf-1.28.2-cp313-abi3-pyemscripten_2025_0_wasm32.whl"
 URL = ("https://files.pythonhosted.org/packages/58/8c/d897dcd32a25b58186c968b15ce4324ca029e9d96460de12325314e390be/" + RODA)
 ZIPS = {"py-cad.zip": [("ezdxf", "ezdxf")], "py-excel.zip": [("openpyxl", "openpyxl"), ("et_xmlfile", "et-xmlfile")]}
+# só a mensagem e a documentação do módulo (o código fica igual): os textos do site não citam a licença de outro pacote.
+# Cada troca tem de achar o texto uma vez; se o pacote mudar, o gerar_app para e avisa.
+TROCAS = {"ezdxf/addons/drawing/pymupdf.py": [
+    (r"PyMuPDF \(\w+!\) is required", "PyMuPDF is required"),
+    (r"    PyMuPDF is licensed under the `\w+`_\..*?\r?\n\r?\n", ""),
+    (r"    \.\. _\w+: https://www\.gnu\.org/licenses/\S+\r?\n", ""),
+]}
 
 
 def juntar(destino, pacotes):
@@ -34,7 +42,15 @@ def juntar(destino, pacotes):
         for origem, nome in sorted(itens, key=lambda i: i[1].as_posix()):
             info = zipfile.ZipInfo(nome.as_posix(), date_time=(1980, 1, 1, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
-            z.writestr(info, origem.read_bytes())
+            dados = origem.read_bytes()
+            if nome.suffix == ".py":
+                texto = dados.decode("utf-8")
+                for padrao, novo in TROCAS.get(nome.as_posix(), []):
+                    texto, n = re.subn(padrao, novo, texto, flags=re.DOTALL)
+                    if n != 1:
+                        raise SystemExit(f"{nome.as_posix()}: o texto do pacote mudou, ajuste as TROCAS ({padrao})")
+                dados = texto.encode("utf-8")
+            z.writestr(info, dados)
     print(f"{destino.name}: {len(itens)} arquivos, {destino.stat().st_size} bytes")
 
 

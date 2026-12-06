@@ -81,7 +81,7 @@ def gravar(dados, avisar=None):
     if f == "dxf":  # gravado numa pasta temporária do desenho e lido de volta
         pasta = Path(tempfile.mkdtemp(dir=des.tmp))
         try:
-            gravados = motor.gravar_cad(des, baloes, zonas, estilo, paginas, pasta / f"{nome}.dxf")
+            gravados = motor.gravar_cad(des, baloes, zonas, estilo, paginas, pasta / f"{nome}.dxf", relativo=True)
             return {"arquivos": [[a.name, a.read_bytes()] for a in gravados]}
         finally:
             shutil.rmtree(pasta, ignore_errors=True)

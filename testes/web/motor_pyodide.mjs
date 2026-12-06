@@ -127,4 +127,22 @@ for (const [formato, tipo] of [["jpg", "JPEG"], ["tif", "TIFF"], ["webp", "WEBP"
 // juntar num .zip (o download de muitos arquivos)
 const zip = ponte.zip_bytes(gravados.png).toJs();
 if (String.fromCharCode(...zip.slice(0, 2)) !== "PK") throw new Error("zip inválido");
+// desenho escaneado (imagem): o DXF leva a folha como imagem de fundo, citada só pelo nome, e o PNG vem junto
+py.runPython(`pymupdf.open("/tmp/placa.pdf")[0].get_pixmap(dpi=50).save("/tmp/escaneado.png")`);
+ponte.abrir("/tmp/escaneado.png");
+const rEsc = ponte.gravar(JSON.stringify({ ...dados, formato: "dxf", paginas: [0], zonas: [], baloes: [dados.baloes[2]].map(b => ({ ...b, pag: 0 })) }));
+const escaneado = rEsc.toJs({ dict_converter: Object.fromEntries }).arquivos;
+rEsc.destroy();
+const nomesEsc = escaneado.map(a => a[0]);
+if (JSON.stringify(nomesEsc) !== JSON.stringify(["placa - baloneado.dxf", "placa - baloneado - fundo folha 1.png"]))
+  throw new Error("escaneado: " + JSON.stringify(nomesEsc));
+if (escaneado[1][1][0] !== 0x89 || String.fromCharCode(...escaneado[1][1].slice(1, 4)) !== "PNG") throw new Error("escaneado: PNG inválido");
+py.globals.set("dxf_escaneado", escaneado[0][1]);
+const imagemDef = JSON.parse(py.runPython(`
+import io, json, ezdxf
+cad = ezdxf.read(io.StringIO(bytes(dxf_escaneado.to_py()).decode("utf-8", "replace")))
+json.dumps([d.dxf.filename for d in cad.objects.query("IMAGEDEF")])
+`));
+if (imagemDef.length !== 1 || /[\\/]/.test(imagemDef[0]) || imagemDef[0] !== nomesEsc[1]) throw new Error("IMAGEDEF: " + JSON.stringify(imagemDef));
+console.log("escaneado em DXF ok", JSON.stringify(imagemDef));
 console.log("todos os formatos ok", JSON.stringify(c), "zip", zip.length, "B");
