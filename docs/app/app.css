@@ -91,7 +91,6 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--destaque); }
 /* ---------------------------------------------------------------- faixa */
 .faixa { height: 132px; background: var(--painel); border-bottom: 1px solid var(--borda); overflow: hidden; }
 .pagina-faixa { display: flex; align-items: stretch; height: 100%; padding: 4px 8px; }
-.pagina-faixa > .marcador { align-self: center; padding: 0 8px; color: var(--fraco); }
 .grupo { display: flex; flex-direction: column; padding: 4px 8px 2px; border-right: 1px solid var(--borda); flex: none; }
 .grupo > .linha { display: flex; gap: 4px; flex: 1; align-items: flex-start; }
 .coluna { display: grid; grid-template-columns: max-content auto; gap: 3px 6px; align-content: start; align-items: center; }
@@ -99,6 +98,14 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--destaque); }
 .campo { display: contents; }
 .campo > .rotulo { color: var(--apagado); white-space: nowrap; }
 .titulo-grupo { color: var(--fraco); font-size: 11px; text-align: center; white-space: nowrap; }
+.combo-folha { min-width: 90px; }
+/* modo compacto (a aba não cabe): botões só com o ícone; o nome vai para a dica */
+.faixa.compacto .bt.grande .rotulo-bt, .faixa.compacto .bt.pequeno .rotulo-bt { display: none; }
+.faixa.compacto .bt.grande { min-width: 0; padding: 5px 8px; }
+.faixa.compacto .bt.pequeno { padding: 3px 6px; }
+/* nem compacta cabe: a página anda de lado (toque ou roda do mouse), sem barra de rolagem */
+.faixa.apertada .pagina-faixa { overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
+.faixa.apertada .pagina-faixa::-webkit-scrollbar { display: none; }
 .aba.desligada, .aba.desligada:hover { color: var(--icone_off); cursor: default; }
 
 /* ---------------------------------------------------------------- aba Estilo */
@@ -207,7 +214,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--destaque); }
 /* ---------------------------------------------------------------- painéis Balões e Tabela de cotas */
 .painel-lateral, .painel-tabela { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--campo); }
 .painel-lateral { flex: none; width: max(180px, 17vw); min-width: 170px; max-width: 50vw; border-left: 1px solid var(--borda); }
-.painel-tabela { position: relative; height: 220px; border-top: 1px solid var(--borda); }
+/* começa menor em tela baixa (1366×768 com a barra do navegador deixa ~650 px): o desenho continua usável */
+.painel-tabela { position: relative; height: clamp(130px, 26vh, 220px); border-top: 1px solid var(--borda); }
 .titulo-painel {
   display: flex; align-items: center; flex: none; height: 32px; padding: 0 4px 0 10px; background: var(--painel);
   border-bottom: 1px solid var(--borda); color: var(--apagado); font-weight: 600; white-space: pre;
@@ -333,7 +341,11 @@ button.primario .icone { color: inherit; }
 /* ---------------------------------------------------------------- telas menores */
 @media (max-width: 1250px) { .rotulo-arquivo { display: none; } }
 @media (max-width: 1100px) { .nome-app { display: none; } }
-@media (max-width: 700px) {
+@media (max-width: 699.98px) {
+  /* celular: só os ícones na faixa, e a página da aba rola de lado por toque */
+  .faixa { height: 112px; }
+  .pagina-faixa { overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x; }
+  .pagina-faixa::-webkit-scrollbar { display: none; }
   .painel-tabela { height: 160px; }
   .cabecalho { padding: 0 8px; }
   .rapido { display: none; }

@@ -1,13 +1,46 @@
-// Cabeçalho (logo, nome, abas, acesso rápido, rótulo do arquivo, botões de canto) e a faixa com uma página por aba.
-// A Tarefa 6 monta os grupos de cada página (paginaFaixa(i)); aqui ficam as abas, o recolher e os atalhos (F1).
+// Cabeçalho (logo, nome, abas, acesso rápido, rótulo do arquivo, botões de canto) e a faixa com uma página por aba,
+// montada da tabela FAIXA, como o _faixa do programa. Aqui ficam também o modo compacto, o recolher e os atalhos (F1).
+// A aba Estilo é montada pelo estilo.js (submenu, prévia e controles).
 import { A, atualizarAcoes } from "./acoes.js";
-import { el, botao, dica, mostrarAtalhos, aplicarTema, temaAtual } from "./ui.js";
+import { el, botao, grupo, campo, dica, mostrarAtalhos, aplicarTema, temaAtual } from "./ui.js";
+import { ouvir } from "./estado.js";
+import { comboFolha, campoProximo } from "./visor.js";
 import { T } from "./textos.js";
 
 export const ABAS = ["Arquivo", "Início", "Estilo", "Exibir"];
 const ABA_INICIAL = 1; // Início, como no programa
+const CELULAR = 700;   // abaixo disto: faixa só com ícones, a página da aba rola por toque
 
-// Lista do F1: a ATALHOS do programa, com as trocas da web (Tabela de cotas = T, 100 % = 1).
+/* Faixa declarativa: aba → grupos [título, ...itens]. Item:
+   - "chave": ação registrada, botão grande (ícone 24 px sobre o nome);
+   - {coluna: [...]}: itens empilhados; "chave" na coluna vira botão pequeno (ícone 16 px ao lado do nome);
+   - {campo: "rótulo", controle: () => elemento}: rótulo + controle (os rótulos de uma coluna se alinham pelo maior);
+   - {controle: () => elemento}: o controle sozinho.
+   Ação da fase 3 (futuro: true) aparece desabilitada com a dica "Chega na próxima etapa do site".
+   null = página montada por outro módulo (Estilo). */
+export const FAIXA = [
+  // Arquivo: abrir e entregar
+  [["Abrir", "abrir", "recentes", "fechar"],
+    ["Salvar", "salvar", "salvar_como"],
+    ["Exportar", "excel", { coluna: ["pdf", "jpg", "png"] }, { coluna: ["dwg", "dxf"] }],
+    ["Imprimir", "imprimir"]],
+  // Início: pôr, numerar, selecionar, conferir
+  [["Numeração", { coluna: [{ campo: "Próximo nº", controle: campoProximo }, "renumerar", "espaco"] }],
+    ["Seleção", { coluna: ["tudo", "nada"] }],
+    ["Balão", { coluna: ["numero", "seta", "excluir"] }],
+    ["Zonas", "zona"],
+    ["Cotas", "tabela", "excel"]],
+  null,
+  // Exibir: o que se vê
+  [["Zoom", "mais", "menos", { coluna: ["ajustar", "real"] }],
+    ["Folha", { coluna: [{ controle: comboFolha }, "anterior", "seguinte"] }],
+    ["Girar", { coluna: ["girar_esq", "girar_dir"] }],
+    ["Painéis", "navegador", "lista", "tabela"],
+    ["Tela", "cheia"]],
+];
+
+// Lista do F1: a ATALHOS do programa, com as trocas da web (Tabela de cotas = T, 100 % = 1, copiar/colar estilo também
+// com Shift+C/V). O programa não lista o Ctrl+W, que no site o navegador toma (Fechar fica só no botão).
 export const ATALHOS = [
   ["Pôr balão", "clique no vazio, depois clique na cota"], ["Selecionar / mover", "clique ou arraste o balão (ou a ponta)"],
   ["Cancelar o balão em andamento", "Esc ou botão direito"], ["Desfazer / Refazer", "Ctrl+Z / Ctrl+Y"],
@@ -19,7 +52,7 @@ export const ATALHOS = [
   ["Criar zona (balões 1.1, 1.2…)", "botão direito e arraste no vazio"], ["Selecionar tudo", "Ctrl+A"], ["Somar à seleção", "Ctrl+clique"],
   ["Selecionar vários", "arrastar no vazio"], ["Mover o selecionado", "setas (Shift = 5 mm)"],
   ["Mudar número", "F2 ou duplo clique"], ["Refazer a seta", "R"], ["Excluir", "Delete"],
-  ["Copiar / colar estilo", "Ctrl+Shift+C / Ctrl+Shift+V"], ["Tabela de cotas", "T"], ["Lista Excel", "Ctrl+E"],
+  ["Copiar / colar estilo", "Ctrl+Shift+C / Ctrl+Shift+V · Shift+C / Shift+V"], ["Tabela de cotas", "T"], ["Lista Excel", "Ctrl+E"],
   ["Nova zona", "Z"], ["Painel de balões", "L"], ["Esconder a faixa", "Ctrl+F1"],
   ["Tema claro / escuro", "Ctrl+Shift+L"], ["Tela cheia", "F11"], ["Configurações", "Ctrl+,"],
 ];
@@ -28,7 +61,7 @@ let aba = ABA_INICIAL;
 const botoesAba = [], paginas = [];
 
 export const abaAtual = () => aba;
-export const paginaFaixa = i => paginas[i];          // contêiner da página da aba i (a Tarefa 6 enche)
+export const paginaFaixa = i => paginas[i];          // contêiner da página da aba i
 export const faixaVisivel = () => !document.getElementById("faixa").hidden;
 
 // Liga ou desliga a aba i (a Estilo fica desligada sem desenho). Desligar a aba mostrada volta para a Início.
@@ -48,7 +81,7 @@ export function mostrarAba(i) {
   botoesAba.forEach((b, k) => { b.setAttribute("aria-selected", k === i ? "true" : "false"); b.tabIndex = k === i ? 0 : -1; });
   paginas.forEach((p, k) => { p.hidden = k !== i; });
   if (!faixaVisivel()) recolherFaixa();
-  document.dispatchEvent(new CustomEvent("aba", { detail: i })); // a Tarefa 6 mede o modo compacto aqui
+  document.dispatchEvent(new CustomEvent("aba", { detail: i })); // mede de novo o modo compacto
 }
 
 // Esconde ou mostra a faixa (Ctrl+F1, botão de canto, duplo clique numa aba).
@@ -57,6 +90,72 @@ export function recolherFaixa() {
   faixa.hidden = !faixa.hidden;
   const visivel = !faixa.hidden;
   A("recolher", { texto: visivel ? T("Esconder a faixa") : T("Mostrar a faixa"), icone: visivel ? "chevron-up" : "chevron-down" });
+  if (visivel) ajustarCompacto();
+}
+
+// ---------------------------------------------------------------- modo compacto
+
+let compacto = false;
+export const modoCompacto = () => compacto;
+
+// Largura que a página pede: até a borda direita do último grupo, mais o respiro da direita.
+function larguraPedida(p) {
+  const esq = p.getBoundingClientRect().left - p.scrollLeft;
+  let dir = 0;
+  for (const c of p.children) dir = Math.max(dir, c.getBoundingClientRect().right - esq);
+  return Math.ceil(dir + parseFloat(getComputedStyle(p).paddingRight || 0));
+}
+
+/* Como o ajustar_compacto do programa: se a página da aba não cabe com os nomes nos botões, os botões ficam só com o
+   ícone (o nome vai para a dica). Mede com os nomes a cada vez (no mesmo quadro: não pisca). No celular, sempre
+   compacto. Se nem compacta ela cabe (celular, ou a aba Estilo numa janela estreita), a página anda de lado por toque
+   ou pela roda do mouse, sem barra de rolagem ("apertada"); o programa corta o que sobra. */
+export function ajustarCompacto() {
+  const faixa = document.getElementById("faixa"), p = paginas[aba];
+  if (!faixa || !p || faixa.hidden) return;
+  faixa.classList.remove("compacto", "apertada");
+  const novo = innerWidth < CELULAR || larguraPedida(p) > p.clientWidth;
+  faixa.classList.toggle("compacto", novo);
+  faixa.classList.toggle("apertada", novo && larguraPedida(p) > p.clientWidth);
+  if (novo !== compacto) {
+    compacto = novo;
+    atualizarAcoes();   // as dicas dos botões ganham (ou perdem) o nome
+  }
+}
+
+// Faixa apertada: a roda do mouse (para cima e para baixo) anda a página de lado.
+function rodaNaFaixa(ev) {
+  const faixa = document.getElementById("faixa"), p = paginas[aba];
+  if (ev.defaultPrevented || !faixa.classList.contains("apertada") || ev.ctrlKey) return;
+  if (Math.abs(ev.deltaY) <= Math.abs(ev.deltaX)) return;   // a roda de lado (touchpad) o navegador já faz
+  ev.preventDefault();
+  p.scrollLeft += ev.deltaY;
+}
+
+// ---------------------------------------------------------------- montagem
+
+function item(x, naColuna) {
+  if (typeof x === "string") return botao(x, naColuna ? "pequeno" : "grande");
+  if (x.coluna) return x.coluna.map(y => item(y, true));
+  const controle = x.controle();
+  return x.campo ? campo(T(x.campo), controle) : controle;
+}
+
+// Enche as páginas Arquivo, Início e Exibir com a tabela FAIXA. Chamar depois de registradas todas as ações.
+export function montarFaixa() {
+  FAIXA.forEach((grupos, i) => {
+    if (!grupos) return;
+    paginas[i].replaceChildren(...grupos.map(([titulo, ...itens]) => grupo(T(titulo), ...itens.map(x => item(x, false)))));
+  });
+  // habilitação: cada botão segue o ativo() da sua ação
+  for (const e of ["mudou", "selecao", "folha", "desenho"]) ouvir(e, atualizarAcoes);
+  ouvir("desenho", ajustarCompacto);           // o combo Folha muda de largura com o nº de folhas
+  document.addEventListener("aba", () => ajustarCompacto());
+  new ResizeObserver(() => ajustarCompacto()).observe(document.getElementById("faixa"));
+  document.getElementById("faixa").addEventListener("wheel", rodaNaFaixa, { passive: false });
+  document.fonts?.ready.then(() => ajustarCompacto());
+  atualizarAcoes();
+  ajustarCompacto();
 }
 
 function acoesDoCabecalho() {
@@ -92,8 +191,7 @@ export function montarCabecalho() {
     });
     botoesAba.push(b);
     abas.append(b);
-    const p = el("div", { class: "pagina-faixa", role: "tabpanel", id: `pagina-${i}`, "aria-labelledby": `aba-${i}` },
-      el("span", { class: "marcador" }, T(nome)));
+    const p = el("div", { class: "pagina-faixa", role: "tabpanel", id: `pagina-${i}`, "aria-labelledby": `aba-${i}` });
     paginas.push(p);
     faixa.append(p);
   });
@@ -110,4 +208,5 @@ export function montarCabecalho() {
   atualizarAcoes();
 }
 
-// textos novos: "F ou duplo clique na rodinha / 1", "T" (trocas da web na lista de atalhos)
+// textos novos: "F ou duplo clique na rodinha / 1", "T", "Ctrl+Shift+C / Ctrl+Shift+V · Shift+C / Shift+V" (trocas da
+// web na lista de atalhos)

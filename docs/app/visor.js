@@ -617,6 +617,11 @@ function registrarAcoes() {
     ativo: () => temDesenho() && pagina() > 0, faz: () => irPara(pagina() - 1) });
   A("seguinte", { texto: T("Próxima"), icone: "chevron-right", atalho: "PageDown", dica: T("Próxima folha"),
     ativo: () => temDesenho() && pagina() < n() - 1, faz: () => irPara(pagina() + 1) });
+  // Girar chega na fase 3 (desabilitado, com a dica da próxima etapa)
+  A("girar_esq", { texto: T("Girar à esquerda"), curto: T("À esquerda"), icone: "rotate-left", atalho: "Ctrl+Shift+R",
+    dica: T("Gira a folha 90° no sentido anti-horário (os balões giram junto)"), futuro: true, faz() {} });
+  A("girar_dir", { texto: T("Girar à direita"), curto: T("À direita"), icone: "rotate-right", atalho: "Ctrl+R",
+    dica: T("Gira a folha 90° no sentido horário (os balões giram junto)"), futuro: true, faz() {} });
   A("cheia", { texto: T("Tela cheia"), icone: "fullscreen", atalho: "F11", dica: T("Tela cheia"),
     ativo: () => !!document.documentElement.requestFullscreen, marcado: () => !!document.fullscreenElement, faz: telaCheia });
 }

@@ -88,7 +88,9 @@ export function botao(acao, tamanho = "grande") {
     if (x.icone !== iconeAtual) { b.firstChild.replaceWith(icone(x.icone, px)); iconeAtual = x.icone; }
     if (rotulo) rotulo.textContent = x.curto || x.texto;
     b.setAttribute("aria-label", x.texto);
-    dica(b, dicaDe(x));
+    // faixa no modo compacto (só ícones): o nome vai para a dica, em cima da explicação
+    const d = dicaDe(x), soIcone = rotulo && b.closest?.(".faixa.compacto");
+    dica(b, soIcone && !d.startsWith(x.texto) ? `${x.texto}\n${d}` : d);
   });
   return b;
 }
@@ -243,6 +245,14 @@ export async function pedirNumero(titulo, rotulo, valor, min = 1, max = 9999) {
 export async function confirmar(titulo, texto) {
   const sim = botaoDlg(T("Sim"), "sim", true);
   return (await dialogo(titulo, el("p", { class: "texto-dlg" }, texto), [sim, cancelarDlg(T("Não"))], () => sim)) === "sim";
+}
+
+// Pergunta com várias respostas: botoes = [[valor, texto], ...] (o 1º é o padrão), mais Cancelar.
+// → Promise<valor|null> (null = cancelado ou Esc).
+export async function perguntar(titulo, texto, botoes) {
+  const bs = botoes.map(([valor, rotulo], i) => botaoDlg(rotulo, valor, i === 0));
+  const r = await dialogo(titulo, el("p", { class: "texto-dlg" }, texto), [...bs, cancelarDlg(T("Cancelar"))], () => bs[0]);
+  return r || null;
 }
 
 // Aviso com OK (troca o alert do navegador, no tema). → Promise
