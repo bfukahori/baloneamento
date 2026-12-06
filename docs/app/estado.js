@@ -22,6 +22,7 @@ export const estado = {
   modoZona: false,   // Nova zona (Z) ligada: arrastar com o botão esquerdo desenha a zona
   alterado: false,   // há mudança depois do último Salvar
   salvo: false,      // já foi salvo alguma vez nesta sessão
+  saida: null,       // o último Salvar: {formato, folhas, dpi, qualidade, nome} (o Ctrl+S grava igual)
   zoom: null,        // zoom em % (100 % = 96/72 px por pt), posto pelo visor; null sem desenho
 };
 
@@ -40,7 +41,7 @@ export const temDesenho = () => estado.folhas.length > 0;
 // estilo = estilo inicial do desenho (copiado; o app passa o padrão guardado no navegador).
 export function reiniciar(nome = "", folhas = [], estilo = ESTILO_PADRAO) {
   Object.assign(estado, { nome, folhas, pagina: 0, baloes: [], zonas: [], rotacao: {}, estilo: { ...estilo },
-    proximo: op("numero_inicial"), sel: new Set(), pendente: null, modoZona: false, alterado: false, salvo: false, zoom: null });
+    proximo: op("numero_inicial"), sel: new Set(), pendente: null, modoZona: false, alterado: false, salvo: false, saida: null, zoom: null });
   hist = H.novoHistorico();
   if (folhas.length) H.guardar(hist, foto());
 }

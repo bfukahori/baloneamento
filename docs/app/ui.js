@@ -210,12 +210,13 @@ function ligarMenus() {
 // ---------------------------------------------------------------- diálogos
 
 // Monta um <dialog> modal; o resultado é o returnValue ("" = cancelado). Enter confirma e Esc cancela.
-function dialogo(titulo, corpo, botoes, focar) {
+// classe: classe a mais no <dialog> (o Salvar como é mais largo).
+export function dialogo(titulo, corpo, botoes, focar, classe = "") {
   return new Promise(resolver => {
     const form = el("form", { method: "dialog" },
       el("h2", { class: "titulo-dlg" }, titulo), corpo,
       el("div", { class: "botoes-dlg" }, botoes));
-    const d = el("dialog", { class: "dialogo" }, form);
+    const d = el("dialog", { class: classe ? `dialogo ${classe}` : "dialogo" }, form);
     d.addEventListener("close", () => { resolver(d.returnValue); d.remove(); });
     d.addEventListener("cancel", () => { d.returnValue = ""; });
     document.body.append(d);
@@ -226,9 +227,9 @@ function dialogo(titulo, corpo, botoes, focar) {
   });
 }
 
-const botaoDlg = (texto, valor, primario = false) =>
+export const botaoDlg = (texto, valor, primario = false) =>
   el("button", { type: "submit", value: valor, class: primario ? "primario" : null }, texto);
-const cancelarDlg = texto => el("button", { type: "button", onclick: ev => ev.target.closest("dialog").close("") }, texto);
+export const cancelarDlg = texto => el("button", { type: "button", onclick: ev => ev.target.closest("dialog").close("") }, texto);
 
 // Pede um número inteiro entre min e max. → Promise<number|null> (null = cancelado).
 export async function pedirNumero(titulo, rotulo, valor, min = 1, max = 9999) {
@@ -256,11 +257,11 @@ export async function confirmar(titulo, texto) {
   return (await dialogo(titulo, el("p", { class: "texto-dlg" }, texto), [sim, cancelarDlg(T("Não"))], () => sim)) === "sim";
 }
 
-// Pergunta com várias respostas: botoes = [[valor, texto], ...] (o 1º é o padrão), mais Cancelar.
-// → Promise<valor|null> (null = cancelado ou Esc).
-export async function perguntar(titulo, texto, botoes) {
-  const bs = botoes.map(([valor, rotulo], i) => botaoDlg(rotulo, valor, i === 0));
-  const r = await dialogo(titulo, el("p", { class: "texto-dlg" }, texto), [...bs, cancelarDlg(T("Cancelar"))], () => bs[0]);
+// Pergunta com várias respostas: botoes = [[valor, texto], ...], mais Cancelar; padrao = índice do botão padrão
+// (o 1º, se não vier). → Promise<valor|null> (null = cancelado ou Esc).
+export async function perguntar(titulo, texto, botoes, padrao = 0) {
+  const bs = botoes.map(([valor, rotulo], i) => botaoDlg(rotulo, valor, i === padrao));
+  const r = await dialogo(titulo, el("p", { class: "texto-dlg" }, texto), [...bs, cancelarDlg(T("Cancelar"))], () => bs[padrao]);
   return r || null;
 }
 
@@ -282,7 +283,7 @@ export async function mostrarAtalhos(lista) {
 
 // ---------------------------------------------------------------- aguarde
 
-let aguardeInicio = 0, aguardeTimer = 0;
+let aguardeInicio = 0, aguardeTimer = 0, aguardeFixa = "";
 const $ = id => document.getElementById(id);
 
 // Janela "Aguarde" (motor carregando, abrindo, salvando). Sem dica, mostra os segundos depois de 2 s, como no programa.
@@ -290,7 +291,7 @@ export function aguarde(texto, dicaTexto = "") {
   const caixa = $("aguarde");
   caixa.classList.remove("erro");
   $("aguarde-texto").textContent = texto;
-  $("aguarde-dica").textContent = dicaTexto;
+  $("aguarde-dica").textContent = aguardeFixa = dicaTexto;
   $("tentar").hidden = true;
   caixa.hidden = false;
   esconderDica();
@@ -299,8 +300,13 @@ export function aguarde(texto, dicaTexto = "") {
   clearInterval(aguardeTimer);
   aguardeTimer = setInterval(() => {
     const s = Math.floor((performance.now() - aguardeInicio) / 1000);
-    if (!dicaTexto && s >= 2) $("aguarde-dica").textContent = T("{s} s  ·  pode demorar em desenhos grandes", { s });
+    if (!aguardeFixa && s >= 2) $("aguarde-dica").textContent = T("{s} s  ·  pode demorar em desenhos grandes", { s });
   }, 500);
+}
+
+// Andamento no Aguarde aberto ("Folha 1 de 2  ·  50 %"): fica no lugar dos segundos.
+export function aguardeDica(texto) {
+  $("aguarde-dica").textContent = aguardeFixa = texto;
 }
 
 export function pronto() {

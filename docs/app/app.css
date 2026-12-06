@@ -329,6 +329,56 @@ button.primario .icone { color: inherit; }
 .atalhos td { padding: 3px 18px 3px 0; vertical-align: top; }
 .atalhos td.tecla { color: var(--destaque); font-weight: 600; padding-right: 0; }
 
+/* Salvar como: formatos à esquerda, opções à direita (o DialogoSalvar do programa) */
+.dialogo.dlg-salvar { width: min(860px, calc(100vw - 32px)); max-width: none; }
+.corpo-salvar { display: grid; grid-template-columns: minmax(220px, 2fr) 3fr; gap: 14px; min-height: 0; }
+.lista-formatos {
+  display: flex; flex-direction: column; gap: 2px; padding: 4px; max-height: min(460px, calc(100dvh - 200px)); overflow-y: auto;
+  background: var(--campo); border: 1px solid var(--campo_borda); border-radius: 6px;
+}
+.formato {
+  display: flex; align-items: center; gap: 10px; padding: 6px 8px; text-align: left; background: transparent; border: 0;
+  border-radius: 4px; cursor: pointer;
+}
+.formato .icone { color: var(--icone); }
+.formato:hover { background: var(--botao); }
+.formato[aria-selected="true"] { background: var(--ativo); color: var(--ativo_texto); }
+.formato[aria-selected="true"] .icone { color: var(--icone_on); }
+.formato:focus-visible { outline: 1px solid var(--destaque); outline-offset: -1px; }
+.formato[aria-disabled="true"], .formato[aria-disabled="true"] .icone { color: var(--icone_off); cursor: default; background: transparent; }
+.texto-formato { display: flex; flex-direction: column; min-width: 0; }
+.texto-formato small { color: var(--apagado); white-space: normal; }
+.formato[aria-selected="true"] small { color: inherit; }
+.formato[aria-disabled="true"] small { color: var(--icone_off); }
+.opcoes-salvar {
+  display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; min-width: 0; background: var(--cartao);
+  border: 1px solid var(--borda); border-radius: 6px;
+}
+.titulo-formato { margin: 0; font-size: 15px; font-weight: 600; color: var(--titulo); }
+.desc-formato { margin: 0; color: var(--apagado); }
+.caixa-salvar { display: flex; flex-direction: column; gap: 8px; }
+.linha-salvar { display: grid; grid-template-columns: 90px minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.linha-salvar select { min-width: 0; }
+.dpi-livre { width: 90px; }
+.rot-qualidade { min-width: 3.5em; text-align: right; }
+.nota-salvar { margin: 0; color: var(--apagado); }
+.nota-formato { margin: 0; color: var(--nota); }
+.titulo-salvar { color: var(--apagado); font-size: 11.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.folhas-salvar { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.opcao-folhas { display: inline-flex; align-items: center; gap: 6px; }
+.nome-arquivo { display: flex; flex-direction: column; gap: 6px; margin-top: auto; }
+.nome-salvar { width: 100%; }
+@media (max-width: 699.98px) {
+  .corpo-salvar { grid-template-columns: minmax(0, 1fr); }
+  .lista-formatos { max-height: 150px; }
+  .linha-salvar { grid-template-columns: minmax(0, 1fr) auto; }
+  .linha-salvar > span:first-child { grid-column: 1 / -1; }
+}
+
+/* Imprimir: o PDF fica num quadro escondido (a impressão é dele). A tela do app nunca vai para a impressora. */
+.quadro-impressao { position: fixed; right: 0; bottom: 0; width: 1px; height: 1px; border: 0; opacity: 0; pointer-events: none; }
+@media print { body > * { display: none !important; } }
+
 /* ---------------------------------------------------------------- aguarde */
 .aguarde { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgb(0 0 0 / .2); }
 .aguarde .caixa {

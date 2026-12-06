@@ -52,7 +52,8 @@ export function mostrarMensagem(texto) {
   $("msg").textContent = texto;
 }
 
-// Rótulo do arquivo: "{nome}  ·  ainda não salvo" ou "{nome}", com "  ●" se alterado. Título: "Mapeamento — {nome} *".
+// Rótulo do arquivo: "{nome}  →  {arquivo salvo}" ou "{nome}  ·  ainda não salvo", com "  ●" se alterado, como o
+// mostrar_titulo do programa. Título: "Mapeamento — {nome} *".
 export function atualizarTitulo() {
   const rot = $("rotulo-arquivo");
   if (!temDesenho()) {
@@ -61,7 +62,8 @@ export function atualizarTitulo() {
     return;
   }
   const marca = estado.alterado ? "  ●" : "";
-  rot.textContent = estado.salvo ? `${estado.nome}${marca}` : `${estado.nome}  ·  ${T("ainda não salvo")}${marca}`;
+  const s = estado.saida;
+  rot.textContent = s ? `${estado.nome}  →  ${s.nome}.${s.formato}${marca}` : `${estado.nome}  ·  ${T("ainda não salvo")}${marca}`;
   document.title = `${T("Mapeamento")} — ${estado.nome}${estado.alterado ? " *" : ""}`;
 }
 

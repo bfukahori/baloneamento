@@ -1,5 +1,5 @@
-// Mapeamento na web — arranque: motor, ligação dos módulos, abrir e salvar.
-import { chamar, configurar } from "./motor.js";
+// Mapeamento na web — arranque: motor, ligação dos módulos, abrir e fechar (salvar e imprimir ficam no salvar.js).
+import { chamar, configurar, gravar } from "./motor.js";
 import { definirLarguras, MM } from "./geometria.js";
 import { estado, reiniciar, avisar, temDesenho, selecionar, selecionados, mudou, voltar, rotacaoDoPasso } from "./estado.js";
 import { rotulo, renumerar, inserirNumero, acharConflito, trocarNumero } from "./baloes.js";
@@ -8,15 +8,16 @@ import { iniciarUi, aguarde, pronto, aguardeFalhou, mensagem, menuContexto, pedi
   perguntar } from "./ui.js";
 import { icone } from "./icones.js";
 import { montarCabecalho, montarFaixa, mostrarAba } from "./faixa.js";
-import { ligarSituacao, atualizarTitulo } from "./situacao.js";
+import { ligarSituacao } from "./situacao.js";
 import { montarVisor, limparFolhas, irPara, cancelar, telaCheia, ganchos, achar, refazerSeta, moverSelecao,
   folhaMostrada, largarGesto, centrar, ajustar, modoZona, emOrdem, girarFolhas } from "./visor.js";
-import { ZONA, idZona, zonaEm, renumerarZona, nomearZona, excluirZona, baloesDaZona, mesmaRotacao } from "./zonas.js";
+import { idZona, zonaEm, renumerarZona, nomearZona, excluirZona, baloesDaZona, mesmaRotacao } from "./zonas.js";
 import { montarNavegador } from "./navegador.js";
 import { montarEstilo, estiloInicial } from "./estilo.js";
 import { montarPaineis, fecharEdicao } from "./paineis.js";
 import { T } from "./textos.js";
 import { op, ouvirOp } from "./opcoes.js";
+import { montarSalvar, salvar, salvarComo, imprimir, nomeSaida } from "./salvar.js";
 
 const $ = id => document.getElementById(id);
 let motorPronto = false;
@@ -47,44 +48,15 @@ async function abrirArquivo(arquivo) {
   }
 }
 
-const nomePdf = () => `${estado.nome.replace(/\.[^.]+$/, "")} - baloneado.pdf`;
-
-// Salvar (Ctrl+S) e PDF: baixa o PDF com os balões. Devolve se salvou.
-async function salvarPdf() {
-  cancelar();                         // como o salvar do programa: o balão pendente sai (a seta refeita volta)
-  const base = estado.nome.replace(/\.[^.]+$/, "");
-  aguarde(T("Salvando {nome}…", { nome: base + ".pdf" }));
-  try {
-    await configurar({ zona: { ...ZONA } });   // o motor desenha as zonas com o estilo de agora
-    const pdf = await chamar("gravar_pdf", JSON.stringify({ baloes: estado.baloes, zonas: estado.zonas, estilo: estado.estilo,
-      paginas: estado.folhas.map((_, i) => i) }));
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([pdf], { type: "application/pdf" }));
-    a.download = nomePdf();
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-    estado.salvo = true;
-    estado.alterado = false;
-    atualizarTitulo();
-    return true;
-  } catch (e) {
-    pronto();
-    await mensagem(T("Mapeamento"), T("Não consegui salvar:") + "\n" + e.message);
-    return false;
-  } finally {
-    pronto();
-  }
-}
-
 // Mudança não salva: pergunta se salva antes, como o pode_fechar do programa. No site o trabalho ainda não fica
 // guardado no navegador (fase 3), então pergunta sempre que há mudança depois do último Salvar.
 async function podeFechar() {
   fecharEdicao(true);                 // a célula em edição grava antes (pode ser a única mudança)
   if (!temDesenho() || !estado.alterado) return true;
-  const r = await perguntar(T("Mapeamento"), T("Salvar as alterações em {nome}?", { nome: nomePdf() }),
+  const r = await perguntar(T("Mapeamento"), T("Salvar as alterações em {nome}?", { nome: nomeSaida() }),
     [["salvar", T("Salvar")], ["descartar", T("Descartar")]]);
   if (!r) return false;
-  return r === "descartar" || salvarPdf();
+  return r === "descartar" || salvar();
 }
 
 // Fechar: volta à tela inicial (na aba Início), como o fechar_desenho do programa.
@@ -102,22 +74,24 @@ async function fecharDesenho() {
 function registrarAcoes() {
   A("abrir", { texto: T("Abrir"), icone: "folder-open-outline", atalho: "Ctrl+O", dica: T("Abrir PDF, DWG, DXF ou imagem"),
     ativo: () => motorPronto, faz: () => $("arquivo").click() });
-  A("salvar", { texto: T("Salvar"), icone: "content-save-outline", atalho: "Ctrl+S", dica: T("Baixa o PDF com os balões"),
-    ativo: temDesenho, faz: salvarPdf });
-  // Arquivo: Fechar (sem atalho no site: o navegador toma o Ctrl+W) e PDF já funcionam; o resto chega na fase 3
+  A("salvar", { texto: T("Salvar"), icone: "content-save-outline", atalho: "Ctrl+S",
+    dica: T("Grava de novo no mesmo arquivo e formato (na 1ª vez, pergunta onde)"), ativo: temDesenho, faz: salvar });
+  // Arquivo: Fechar fica sem atalho no site (o navegador toma o Ctrl+W); Recentes chega com os projetos guardados
   A("fechar", { texto: T("Fechar"), icone: "close", dica: T("Fechar o desenho"), ativo: temDesenho, faz: fecharDesenho });
-  A("pdf", { texto: T("PDF"), icone: "file-pdf-box", dica: T("Salvar em PDF (vetorial)"), ativo: temDesenho, faz: salvarPdf });
   A("recentes", { texto: T("Recentes"), icone: "history", dica: T("Desenhos abertos por último"), futuro: true, faz() {} });
   A("salvar_como", { texto: T("Salvar como"), icone: "content-save-edit-outline", atalho: "Ctrl+Shift+S",
-    dica: T("Escolher outro formato (PDF, imagem, CAD ou Excel), qualidade e lugar"), futuro: true, faz() {} });
-  A("jpg", { texto: T("JPEG"), icone: "image-outline", dica: T("Salvar como imagem JPEG"), futuro: true, faz() {} });
-  A("png", { texto: T("PNG"), icone: "image-outline", dica: T("Salvar como imagem PNG"), futuro: true, faz() {} });
-  A("dwg", { texto: T("DWG"), icone: "format-list-bulleted", dica: T("Salvar em DWG (AutoCAD)"), futuro: true, faz() {} });
-  A("dxf", { texto: T("DXF"), icone: "format-list-bulleted", dica: T("Salvar em DXF"), futuro: true, faz() {} });
+    dica: T("Escolher outro formato (PDF, imagem, CAD ou Excel), qualidade e lugar"), ativo: temDesenho, faz: () => salvarComo() });
+  // Exportar: o Salvar como já no formato. O DWG só o programa instalado grava.
+  const exportar = f => ({ ativo: temDesenho, faz: () => salvarComo(f) });
+  A("pdf", { texto: T("PDF"), icone: "file-pdf-box", dica: T("Salvar em PDF (vetorial)"), ...exportar("pdf") });
+  A("jpg", { texto: T("JPEG"), icone: "image-outline", dica: T("Salvar como imagem JPEG"), ...exportar("jpg") });
+  A("png", { texto: T("PNG"), icone: "image-outline", dica: T("Salvar como imagem PNG"), ...exportar("png") });
+  A("dwg", { texto: T("DWG"), icone: "format-list-bulleted", dica: T("Disponível no programa instalado"), ativo: () => false, faz() {} });
+  A("dxf", { texto: T("DXF"), icone: "format-list-bulleted", dica: T("Salvar em DXF"), ...exportar("dxf") });
   A("excel", { texto: T("Lista Excel"), icone: "file-table-outline", atalho: "Ctrl+E",
-    dica: T("Relatório de cotas em Excel, com mín/máx e OK/NOK"), futuro: true, faz() {} });
+    dica: T("Relatório de cotas em Excel, com mín/máx e OK/NOK"), ...exportar("xlsx") });
   A("imprimir", { texto: T("Imprimir"), icone: "printer-outline", atalho: "Ctrl+P", dica: T("Imprimir o desenho com os balões"),
-    futuro: true, faz() {} });
+    ativo: temDesenho, faz: imprimir });
   // Desfazer/Refazer nunca ficam desabilitados com desenho; com balão pendente, só cancelam o pendente. O passo que
   // muda a rotação gira as folhas no motor antes e troca a imagem junto com a foto (em ordem com os giros).
   const voltarOuCancelar = passo => emOrdem(() => {
@@ -340,6 +314,7 @@ montarNavegador();
 montarCabecalho();
 montarEstilo();
 montarPaineis({ mudarNumero, irPara, centrar, ajustar, folhaMostrada });
+montarSalvar({ gravar, chamar, configurar, cancelar, emOrdem });
 montarFaixa();
 ligarEventos();
 ligarSituacao();
@@ -354,7 +329,7 @@ chamar("pronto")
       () => location.reload());
   });
 
-// textos novos: "Baixa o PDF com os balões", "Nesta versão do site, abra um PDF.", "Preparando o Mapeamento…",
+// textos novos: "Nesta versão do site, abra um PDF.", "Preparando o Mapeamento…",
 // "A primeira vez pode levar um minuto.", "Não consegui preparar o Mapeamento neste navegador.",
 // "Confira a internet e tente de novo.", "Tentar de novo" (os da fase 1), "Os desenhos não saem do seu computador."
 // "Descartar" (botão padrão do Qt na pergunta de salvar)
