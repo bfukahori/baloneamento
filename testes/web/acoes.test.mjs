@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { A, acoes, casaAtalho, dicaDe, tratarTecla, lerAtalho, ligar, atualizarAcoes, executar } from "../../docs/app/acoes.js";
+import { A, acoes, casaAtalho, dicaDe, tratarTecla, lerAtalho, ligar, atualizarAcoes, agendarAcoes, executar } from "../../docs/app/acoes.js";
 
 const tecla = (key, mod = {}, target = { tagName: "DIV" }) => {
   const ev = { key, target, ctrlKey: false, shiftKey: false, altKey: false, metaKey: false, repeat: false, ...mod,
@@ -74,4 +74,22 @@ test("botões ligados recebem ativo e marcado a cada atualizarAcoes", () => {
   assert.equal(visto.marcado, false);
   A("t_nav", { texto: "Navegador (outro)" }); // completar a ação mantém os ligados
   assert.equal(acoes.t_nav.ligados.size, 1);
+});
+
+test("agendarAcoes: vários avisos seguidos = uma atualização; o executar no meio já vale por ela", async () => {
+  let vezes = 0;
+  A("t_conta", { texto: "Conta", icone: "plus", faz: () => { agendarAcoes(); agendarAcoes(); } });
+  ligar("t_conta", () => { vezes++; });
+  vezes = 0;
+  agendarAcoes();
+  agendarAcoes();
+  agendarAcoes();
+  assert.equal(vezes, 0);                 // ainda não: só no fim da tarefa
+  await Promise.resolve();
+  assert.equal(vezes, 1);
+  vezes = 0;
+  executar("t_conta");                    // faz agenda 2×, o executar atualiza na hora: a agendada não repete
+  assert.equal(vezes, 1);
+  await Promise.resolve();
+  assert.equal(vezes, 1);
 });

@@ -9,10 +9,10 @@ import { icone } from "./icones.js";
 import { montarCabecalho, montarFaixa, mostrarAba } from "./faixa.js";
 import { ligarSituacao, atualizarTitulo } from "./situacao.js";
 import { montarVisor, limparFolhas, irPara, cancelar, telaCheia, ganchos, achar, refazerSeta, moverSelecao,
-  folhaMostrada } from "./visor.js";
+  folhaMostrada, largarGesto, centrar, ajustar } from "./visor.js";
 import { montarNavegador } from "./navegador.js";
 import { montarEstilo, estiloInicial } from "./estilo.js";
-import { montarPaineis } from "./paineis.js";
+import { montarPaineis, fecharEdicao } from "./paineis.js";
 import { T } from "./textos.js";
 
 const $ = id => document.getElementById(id);
@@ -27,8 +27,15 @@ async function abrirArquivo(arquivo) {
     const info = JSON.parse(await chamar("abrir", await arquivo.arrayBuffer(), arquivo.name));
     reiniciar(arquivo.name, info.folhas, estiloInicial());
     limparFolhas();
-    await irPara(0);
-    avisar("desenho");
+    try {
+      await irPara(0);
+    } catch (e) {                     // a 1ª folha não veio: volta à tela inicial, sem desenho pela metade
+      reiniciar();
+      limparFolhas();
+      throw e;
+    } finally {
+      avisar("desenho");
+    }
   } catch (e) {
     pronto();
     await mensagem(T("Mapeamento"), T("Não consegui abrir {nome}:", { nome: arquivo.name }) + "\n" + e.message);
@@ -41,6 +48,7 @@ const nomePdf = () => `${estado.nome.replace(/\.[^.]+$/, "")} - baloneado.pdf`;
 
 // Salvar (Ctrl+S) e PDF: baixa o PDF com os balões. Devolve se salvou.
 async function salvarPdf() {
+  cancelar();                         // como o salvar do programa: o balão pendente sai (a seta refeita volta)
   const base = estado.nome.replace(/\.[^.]+$/, "");
   aguarde(T("Salvando {nome}…", { nome: base + ".pdf" }));
   try {
@@ -67,6 +75,7 @@ async function salvarPdf() {
 // Mudança não salva: pergunta se salva antes, como o pode_fechar do programa. No site o trabalho ainda não fica
 // guardado no navegador (fase 3), então pergunta sempre que há mudança depois do último Salvar.
 async function podeFechar() {
+  fecharEdicao(true);                 // a célula em edição grava antes (pode ser a única mudança)
   if (!temDesenho() || !estado.alterado) return true;
   const r = await perguntar(T("Mapeamento"), T("Salvar as alterações em {nome}?", { nome: nomePdf() }),
     [["salvar", T("Salvar")], ["descartar", T("Descartar")]]);
@@ -106,7 +115,11 @@ function registrarAcoes() {
   A("imprimir", { texto: T("Imprimir"), icone: "printer-outline", atalho: "Ctrl+P", dica: T("Imprimir o desenho com os balões"),
     futuro: true, faz() {} });
   // Desfazer/Refazer nunca ficam desabilitados com desenho; com balão pendente, só cancelam o pendente.
-  const voltarOuCancelar = passo => { if (!cancelar()) voltar(passo); };
+  const voltarOuCancelar = passo => {
+    if (cancelar()) return;
+    largarGesto();                    // arrastando ou no laço: o gesto acaba ali, sem passo
+    voltar(passo);
+  };
   A("desfazer", { texto: T("Desfazer"), icone: "undo", atalho: "Ctrl+Z", repete: true, ativo: temDesenho, faz: () => voltarOuCancelar(-1) });
   A("refazer", { texto: T("Refazer"), icone: "redo", atalho: ["Ctrl+Y", "Ctrl+Shift+Z"], repete: true, ativo: temDesenho,
     faz: () => voltarOuCancelar(1) });
@@ -251,6 +264,13 @@ function ligarEventos() {
   $("icone-abrir").replaceWith(icone("folder-open-outline", 20));
   inicio.addEventListener("click", () => executar("abrir"));
   ligar("abrir", a => inicio.setAttribute("aria-disabled", a.ativo() ? "false" : "true"));
+  // Mudança não salva: o navegador pergunta antes de fechar ou recarregar a aba (o texto da pergunta é dele)
+  addEventListener("beforeunload", ev => {
+    fecharEdicao(true);
+    if (!temDesenho() || !estado.alterado) return;
+    ev.preventDefault();
+    ev.returnValue = "";              // navegadores mais antigos só perguntam com o returnValue
+  });
   document.addEventListener("dragover", ev => ev.preventDefault());
   document.addEventListener("drop", ev => {
     ev.preventDefault();
@@ -270,7 +290,7 @@ ligarGanchos();
 montarNavegador();
 montarCabecalho();
 montarEstilo();
-montarPaineis({ mudarNumero });
+montarPaineis({ mudarNumero, irPara, centrar, ajustar, folhaMostrada });
 montarFaixa();
 ligarEventos();
 ligarSituacao();

@@ -1,7 +1,7 @@
 // Cabeçalho (logo, nome, abas, acesso rápido, rótulo do arquivo, botões de canto) e a faixa com uma página por aba,
 // montada da tabela FAIXA, como o _faixa do programa. Aqui ficam também o modo compacto, o recolher e os atalhos (F1).
 // A aba Estilo é montada pelo estilo.js (submenu, prévia e controles).
-import { A, atualizarAcoes } from "./acoes.js";
+import { A, atualizarAcoes, agendarAcoes } from "./acoes.js";
 import { el, botao, grupo, campo, dica, mostrarAtalhos, aplicarTema, temaAtual } from "./ui.js";
 import { ouvir } from "./estado.js";
 import { comboFolha, campoProximo } from "./visor.js";
@@ -60,7 +60,6 @@ export const ATALHOS = [
 let aba = ABA_INICIAL;
 const botoesAba = [], paginas = [];
 
-export const abaAtual = () => aba;
 export const paginaFaixa = i => paginas[i];          // contêiner da página da aba i
 export const faixaVisivel = () => !document.getElementById("faixa").hidden;
 
@@ -96,7 +95,6 @@ export function recolherFaixa() {
 // ---------------------------------------------------------------- modo compacto
 
 let compacto = false;
-export const modoCompacto = () => compacto;
 
 // Largura que a página pede: até a borda direita do último grupo, mais o respiro da direita.
 function larguraPedida(p) {
@@ -148,7 +146,7 @@ export function montarFaixa() {
     paginas[i].replaceChildren(...grupos.map(([titulo, ...itens]) => grupo(T(titulo), ...itens.map(x => item(x, false)))));
   });
   // habilitação: cada botão segue o ativo() da sua ação
-  for (const e of ["mudou", "selecao", "folha", "desenho"]) ouvir(e, atualizarAcoes);
+  for (const e of ["mudou", "selecao", "folha", "desenho"]) ouvir(e, agendarAcoes);   // uma vez por aviso (ou por vários juntos)
   ouvir("desenho", ajustarCompacto);           // o combo Folha muda de largura com o nº de folhas
   document.addEventListener("aba", () => ajustarCompacto());
   new ResizeObserver(() => ajustarCompacto()).observe(document.getElementById("faixa"));

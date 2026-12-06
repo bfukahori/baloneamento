@@ -8,8 +8,18 @@ ESTADO = {"desenho": None}
 
 
 def abrir(caminho):
-    ESTADO["desenho"] = motor.Desenho(caminho)
+    novo = motor.Desenho(caminho)  # se não abrir, o desenho anterior continua valendo
+    _fechar_atual()
+    ESTADO["desenho"] = novo
     return json.dumps({"folhas": [[p.rect.width, p.rect.height] for p in ESTADO["desenho"].doc]})
+
+
+def _fechar_atual():
+    """Fecha o desenho aberto (pasta temporária e o PDF em memória)."""
+    antigo, ESTADO["desenho"] = ESTADO["desenho"], None
+    if antigo:
+        antigo.fechar()
+        antigo.doc.close()
 
 
 def folha_png(pag, escala):

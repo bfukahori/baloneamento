@@ -97,3 +97,46 @@ test("remendar corrige os passos guardados", () => {
   assert.equal(JSON.parse(h.pilha[1]).b[0].cota, "10");
   assert.equal(JSON.parse(h.pilha[2]).b[0].cota, "10");
 });
+
+test("estado: a cota que chega depois entra no histórico mesmo com o balão desfeito ou excluído", async () => {
+  const E = await import("../../docs/app/estado.js");
+  const { estado } = E;
+  // desfeito: o Refazer traz o balão com a cota
+  E.reiniciar("x.pdf", [[100, 100]]);
+  const d = E.darId({ n: 1, pag: 0, x: 1, y: 1, px: 1, py: 1 });
+  estado.baloes.push(d);
+  E.mudou();
+  E.voltar(-1);
+  assert.equal(E.receberCota(d.id, "12,5"), null);
+  assert.ok(E.voltar(1));
+  assert.equal(estado.baloes[0].cota, "12,5");
+  // excluído: nada na tela, mas o Desfazer da exclusão traz a cota
+  E.reiniciar("x.pdf", [[100, 100]]);
+  const e = E.darId({ n: 1, pag: 0, x: 1, y: 1, px: 1, py: 1 });
+  estado.baloes.push(e);
+  E.mudou();
+  estado.baloes = [];
+  E.mudou(null, true);
+  assert.equal(E.receberCota(e.id, "8"), null);
+  assert.ok(E.voltar(-1));
+  assert.equal(estado.baloes[0].cota, "8");
+  // balão na tela: recebe; cota já digitada não é trocada
+  const f = estado.baloes[0];
+  assert.equal(E.receberCota(f.id, "9"), null);
+  assert.equal(f.cota, "8");
+  delete f.cota;
+  assert.equal(E.receberCota(f.id, "9"), f);
+  assert.equal(f.cota, "9");
+});
+
+test("estado: as fotos do histórico só levam os campos do balão (sem estado do visor)", async () => {
+  const E = await import("../../docs/app/estado.js");
+  const { estado } = E;
+  E.reiniciar("x.pdf", [[100, 100]]);
+  estado.baloes.push(E.darId({ n: 1, pag: 0, x: 1, y: 1, px: 1, py: 1 }));
+  E.mudou();
+  E.mudou();
+  E.voltar(-1);
+  assert.ok(!("refazendo" in estado.baloes[0]));
+  assert.deepEqual(Object.keys(estado.baloes[0]).sort(), ["id", "n", "pag", "px", "py", "x", "y"]);
+});

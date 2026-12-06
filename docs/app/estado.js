@@ -98,9 +98,20 @@ export function voltar(passo) {
   return true;
 }
 
-// Corrige os passos guardados (a cota que chega depois do clique entra também no que já foi guardado).
-export function remendarHistorico(f) {
-  H.remendar(hist, f);
+/* A cota lida do desenho chega depois do clique que pôs o balão id. Entra sempre nos passos guardados do histórico
+   (onde o balão ainda não tem cota), mesmo se o balão já foi desfeito ou excluído: o Refazer o traz com ela. No balão
+   atual, só se ele existe e ainda está sem cota. Devolve o balão atual que recebeu a cota, ou null. */
+export function receberCota(id, cota) {
+  H.remendar(hist, f => {
+    const b = f.b.find(x => x.id === id);
+    if (!b || b.cota != null) return false;
+    b.cota = cota;
+    return true;
+  });
+  const atual = estado.baloes.find(b => b.id === id);
+  if (!atual || atual.cota != null) return null;
+  atual.cota = cota;
+  return atual;
 }
 
 const ouvintes = new Map(EVENTOS.map(e => [e, new Set()]));

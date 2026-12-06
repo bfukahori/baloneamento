@@ -23,7 +23,6 @@ export function A(chave, def) {
 
 const habilitada = a => !a.ativo || !!a.ativo();
 export const estaAtiva = chave => !!acoes[chave] && habilitada(acoes[chave]);
-export const estaMarcada = chave => !!acoes[chave]?.marcado?.();
 
 // Texto do atalho que aparece na dica e nos menus (o 1º, se houver vários).
 export const atalhoDe = a => [a.atalho ?? []].flat()[0] ?? "";
@@ -45,9 +44,19 @@ export function ligar(chave, aplicar) {
   return () => a.ligados.delete(aplicar);
 }
 
+let agendada = false;
+
 // Reaplica habilitado/marcado/texto/ícone em todo elemento ligado a uma ação.
 export function atualizarAcoes() {
+  agendada = false;
   for (const a of Object.values(acoes)) for (const f of a.ligados) f(a);
+}
+
+// Pede um atualizarAcoes no fim da tarefa atual: vários avisos seguidos (mudou, selecao, o executar) = uma vez só.
+export function agendarAcoes() {
+  if (agendada) return;
+  agendada = true;
+  queueMicrotask(() => { if (agendada) atualizarAcoes(); });
 }
 
 // Executa a ação se ela está habilitada e depois atualiza os botões. Devolve se executou.

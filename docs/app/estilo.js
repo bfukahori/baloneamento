@@ -8,12 +8,11 @@ import { efetivo, estiloCompleto, estiloMostrado, aplicarEstilo, colarEstilo, re
 import { A } from "./acoes.js";
 import { el, grupo, campo, botao, dica, fecharMenu } from "./ui.js";
 import { icone } from "./icones.js";
-import { desenharBalao } from "./visor.js";
+import { svgEl as svg, desenharBalao } from "./desenho.js";
 import { mostrarMensagem } from "./situacao.js";
 import { paginaFaixa, habilitarAba } from "./faixa.js";
 import { T } from "./textos.js";
 
-const NS = "http://www.w3.org/2000/svg";
 export const FORMAS = ["Círculo", "Hexágono", "Losango", "Quadrado"];
 export const PONTAS = ["Seta cheia", "Seta aberta", "Ponto", "Sem ponta"];
 export const LINHAS = ["Contínua", "Tracejada", "Pontilhada"];
@@ -33,12 +32,6 @@ export function estiloInicial() {
 
 // ---------------------------------------------------------------- amostra (miniatura do balão)
 
-function svg(nome, attrs = {}, pai = null) {
-  const e = document.createElementNS(NS, nome);
-  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
-  pai?.appendChild(e);
-  return e;
-}
 let recortes = 0;
 
 /* Miniatura w×h de um balão com o estilo est, como a amostra do programa (mesma conta). papel = folha branca de cantos
@@ -55,13 +48,13 @@ export function amostra(est, w = 54, h = 30, numero = "1", { papel = false, foco
     const s = (h * 0.36) / (Math.max(est.seta, 1) * MM), id = `recorte-amostra-${++recortes}`;
     svg("rect", { x: 1, y: 1, width: w - 2, height: h - 2 }, svg("clipPath", { id }, svg("defs", {}, raiz)));
     const g = svg("g", { transform: `translate(${w - 8} ${h * 0.5}) scale(${s})` }, svg("g", { "clip-path": `url(#${id})` }, raiz));
-    desenharBalao({ n: numero, x: -w * 2 / s, y: 0, px: 0, py: 0 }, g, est);
+    desenharBalao({ n: numero, x: -w * 2 / s, y: 0, px: 0, py: 0 }, g, est, numero);
     return raiz;
   }
   const r = est.diametro * MM / 2 * (est.forma === "Losango" ? 1.2 : 1);
   const s = (h * 0.40) / r, cx = h * 0.5 + 2, cy = h * 0.55;
   const g = svg("g", { transform: `translate(${cx} ${cy}) scale(${s})` }, raiz);
-  desenharBalao({ n: numero, x: 0, y: 0, px: (w - 5 - cx) / s, py: (5 - cy) / s }, g, est);
+  desenharBalao({ n: numero, x: 0, y: 0, px: (w - 5 - cx) / s, py: (5 - cy) / s }, g, est, numero);
   return raiz;
 }
 
@@ -74,7 +67,7 @@ function reduzida(e, w, h) {
 
 // ---------------------------------------------------------------- aplicar e prévia
 
-let previa = null, legenda = null, subAtual = 0;
+let previa = null, legenda = null, paginaEstilo = null;
 const controles = [];          // {chave, mostrar(base)}: cada controle sabe se pôr no valor mostrado
 let copiado = null;            // estilo copiado (Copiar estilo); fica entre um desenho e outro, como no programa
 
@@ -100,8 +93,9 @@ export function mostrarPrevia(chave = null, valor = null, nome = null) {
 }
 
 // Põe nos controles o estilo mostrado (1º selecionado, ou o do desenho) sem realimentar o aplicar, e refaz a prévia.
+// Só com a aba Estilo na tela (ao entrar nela, sincroniza).
 export function sincronizarControles() {
-  if (!previa || !temDesenho()) return;
+  if (!previa || !temDesenho() || paginaEstilo?.hidden) return;
   const base = estiloMostrado(estado);
   for (const c of controles) c.mostrar(base);
   mostrarPrevia();
@@ -364,7 +358,6 @@ function botaoSub(i, texto, nomeIcone, paginas, botoes, ligado = true) {
 }
 
 function mostrarSub(i, paginas, botoes) {
-  subAtual = i;
   paginas.forEach((p, k) => { p.hidden = k !== i; });
   botoes.forEach((b, k) => { b.setAttribute("aria-pressed", k === i ? "true" : "false"); b.classList.toggle("marcado", k === i); });
   mostrarPrevia();
@@ -376,6 +369,7 @@ const pagina = (...grupos) => el("div", { class: "pagina-sub" }, grupos);
 
 // Monta a aba Estilo no contêiner (a página da aba na faixa) e liga as ações, os eventos e a habilitação da aba.
 export function montarEstilo(container = paginaFaixa(ABA_ESTILO)) {
+  paginaEstilo = container;
   ligarAcoes();
   ligarFechamentoDaLista();
   previa = el("div", { class: "previa", role: "img", "aria-label": T("Prévia") });
@@ -418,8 +412,5 @@ export function montarEstilo(container = paginaFaixa(ABA_ESTILO)) {
   document.addEventListener("aba", ev => { if (ev.detail === ABA_ESTILO) sincronizarControles(); });
   atualizar();
 }
-
-export const subMostrado = () => subAtual;
-export const estiloCopiado = () => copiado;
 
 // textos novos: nenhum (todos vêm do tr() do programa, menos "Chega na próxima etapa do site", que já existe)

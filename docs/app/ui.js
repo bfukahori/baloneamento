@@ -314,15 +314,6 @@ export const aguardando = () => !$("aguarde").hidden;
 
 export const TEMAS = ["escuro", "claro"];
 
-// Tema salvo no navegador; sem ele, o do sistema.
-export function temaInicial() {
-  try {
-    const t = localStorage.getItem("tema");
-    if (TEMAS.includes(t)) return t;
-  } catch { /* navegador sem localStorage */ }
-  return globalThis.matchMedia?.("(prefers-color-scheme: light)").matches ? "claro" : "escuro";
-}
-
 export const temaAtual = () => (document.documentElement.dataset.theme === "claro" ? "claro" : "escuro");
 
 // Aplica o tema; gravar=true guarda a escolha no navegador.

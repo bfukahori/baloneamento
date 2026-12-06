@@ -2,13 +2,13 @@
 // da vista. Aparece segurando o Ctrl (180 ms, mouse na área) e some ao soltar; N fixa. Clicar ou arrastar centra a
 // vista; a roda dá zoom no centro. Como a classe Navegador do programa.
 import { estado, ouvir, temDesenho } from "./estado.js";
-import { A, atualizarAcoes } from "./acoes.js";
+import { A, agendarAcoes } from "./acoes.js";
 import { el } from "./ui.js";
+import { svgEl } from "./desenho.js";
 import { vista, tamanhoArea, centrar, zoom, imagemDaFolha, mouseNaArea, ganchos } from "./visor.js";
 import { tamanhoNavegador, retanguloVisivel, fatorRoda } from "./vista.js";
 import { T } from "./textos.js";
 
-const NS = "http://www.w3.org/2000/svg";
 const ESPERA_CTRL = 180;   // ms: Ctrl+Z, Ctrl+S… não chegam a abrir o navegador
 const MARGEM = 10, TOPO = 26;
 
@@ -17,14 +17,6 @@ let fixo = false, ctrl = false, arrastando = false, espera = 0;
 let medida = { larg: 1, alt: 1, k: 1 };
 
 export const navegadorVisivel = () => !!caixa && !caixa.hidden;
-export const navegadorFixo = () => fixo;
-
-function svgEl(nome, attrs, pai) {
-  const e = document.createElementNS(NS, nome);
-  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
-  pai.appendChild(e);
-  return e;
-}
 
 // Tamanho da miniatura pela área e pela folha; a caixa fica a 16 px do canto inferior direito (CSS).
 function recalcular() {
@@ -85,7 +77,7 @@ export function fixar(valor = !fixo) {
   fixo = valor;
   if (fixo) aparecer();
   else if (!ctrl) esconder();
-  atualizarAcoes();
+  agendarAcoes();
 }
 
 // Ponto da folha sob o evento, pela miniatura.
@@ -142,7 +134,7 @@ function ligarTeclas() {
 // Monta o navegador dentro da área e registra a ação "navegador" (N, checável). Uma vez, no arranque.
 export function montarNavegador() {
   img = el("img", { alt: "", draggable: "false" });
-  svg = document.createElementNS(NS, "svg");
+  svg = svgEl("svg");
   mini = el("div", { class: "nav-mini" }, img, svg);
   caixa = el("div", { class: "navegador", hidden: true },
     el("div", { class: "nav-topo" }, el("b", {}, T("Navegador")), el("span", {}, T("clique ou arraste · roda = zoom"))),

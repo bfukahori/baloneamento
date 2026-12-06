@@ -48,20 +48,12 @@ def main():
     DESTINO.write_text(
         "// gerado por gerar_icones.py — não editar\n"
         "// Ícones Material Design Icons (Pictogrammers, mdi6 do qtawesome), viewBox 0 0 24 24.\n"
+        'import { svgEl as no } from "./desenho.js";\n\n'
         "export const ICONES = {\n" + "\n".join(linhas) + "\n};\n\n" + DESENHO, encoding="utf-8", newline="\n")
     print(f"{len(nomes)} ícones em {DESTINO.relative_to(RAIZ)}")
 
 
-DESENHO = r'''const NS = "http://www.w3.org/2000/svg";
-
-function no(nome, attrs, pai) {
-  const e = document.createElementNS(NS, nome);
-  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
-  if (pai) pai.appendChild(e);
-  return e;
-}
-
-// <svg> do ícone na cor do texto (currentColor). "balao" é desenhado como o pixmap_balao do programa.
+DESENHO = r'''// <svg> do ícone na cor do texto (currentColor). "balao" é desenhado como o pixmap_balao do programa.
 export function icone(nome, px = 20) {
   const svg = no("svg", { viewBox: "0 0 24 24", width: px, height: px, fill: "currentColor", "aria-hidden": "true",
     class: "icone", focusable: "false" });

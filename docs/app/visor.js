@@ -2,17 +2,17 @@
 // navegador), o mouse, o fantasma do próximo balão e a seta presa que anda na borda. Como a classe Visor do programa.
 // Seleção, arrasto e laço ficam aqui (pelos ganchos aoClicar/aoArrastar/aoSoltar); os menus e o duplo clique, no app.js.
 import { chamar } from "./motor.js";
-import { geometria, tracos, contorno, MM } from "./geometria.js";
-import { estado, darId, avisar, ouvir, temDesenho, selecionar, alternar, selecionados, mudou, remendarHistorico } from "./estado.js";
+import { contorno, MM } from "./geometria.js";
+import { estado, darId, avisar, ouvir, temDesenho, selecionar, alternar, selecionados, mudou, receberCota } from "./estado.js";
 import { achar as acharBalao, dentroDoLaco, moverBaloes, rotulo, efetivo } from "./baloes.js";
-import { A, atualizarAcoes, emCampo } from "./acoes.js";
+import { svgEl as elemento, desenharBalao as desenharCom } from "./desenho.js";
+import { A, agendarAcoes, emCampo } from "./acoes.js";
 import { aguarde, pronto, el } from "./ui.js";
 import { atualizarSituacao, mostrarMensagem } from "./situacao.js";
 import * as V from "./vista.js";
 import { T } from "./textos.js";
 
 const $ = id => document.getElementById(id);
-const NS = "http://www.w3.org/2000/svg";
 const ESPERA_AGUARDE = 300;    // ms: trocar de folha só mostra o Aguarde se demorar mais que isto
 const ARRASTO_MIN = 6;         // px (distância Manhattan na tela): menos que isto é clique, não arrasto
 const TOL_PX = 8;              // px de tela da tolerância do hit-test
@@ -20,8 +20,12 @@ const TOL_PX = 8;              // px de tela da tolerância do hit-test
 let area, folha, imagem, svg, moldura;
 let v = { s: 1, tx: 0, ty: 0 };           // vista atual (vista.js)
 let mostrada = -1;                         // folha que está na tela (-1 = nenhuma)
+let destino = -1;                          // folha pedida (a que está carregando, ou a mostrada); -1 = nenhuma
 let carga = 0;                             // conta as trocas de folha: a mais nova ganha
-const imagens = new Map();                 // pagina → URL de objeto da imagem (cada folha é renderizada uma vez)
+let geracao = 0;                           // conta os desenhos (limparFolhas): imagem de desenho velho é jogada fora
+const pedidos = new Map();                 // pagina → Promise da URL da imagem (cada folha é renderizada uma vez)
+const imagens = new Map();                 // pagina → URL de objeto da imagem já pronta
+let refazendo = null;                      // Refazer seta: [px, py] da ponta antiga do pendente (null = balão novo)
 let mouse = null;                          // posição do mouse na área (px), ou null fora dela (ou sobre o navegador)
 let dentro = false;                        // o mouse está sobre a área (navegador incluído)
 let gesto = null;                          // botão apertado: {tipo: "pan"|"vazio"|"gancho", ...}
@@ -61,7 +65,6 @@ export function tamanhoArea() {                                    // px, com fr
   return { w: r.width, h: r.height };
 }
 export const mouseNaArea = () => dentro;
-export const posicaoMouse = () => (mouse ? { ...mouse } : null);    // px relativos à área
 export const imagemDaFolha = () => imagens.get(mostrada) ?? null;  // URL da imagem mostrada (o navegador usa)
 const dimensoes = () => estado.folhas[mostrada] ?? estado.folhas[estado.pagina] ?? [1, 1];
 
@@ -123,22 +126,33 @@ function deslocar(dx, dy) {
 
 // ---------------------------------------------------------------- folhas
 
-async function urlDaFolha(i) {
-  if (imagens.has(i)) return imagens.get(i);
-  const [w, h] = estado.folhas[i];
-  const png = await chamar("folha_png", i, V.escalaImagem(w, h));
-  const url = URL.createObjectURL(new Blob([png], { type: "image/png" }));
-  imagens.set(i, url);
-  return url;
+// URL da imagem da folha i: um pedido só por folha (dois PgDn depressa não renderizam a folha duas vezes). Se o desenho
+// mudou enquanto a folha renderizava, a URL nem é criada e a Promise falha.
+function urlDaFolha(i) {
+  if (!pedidos.has(i)) {
+    const minha = geracao, [w, h] = estado.folhas[i];
+    const pedido = chamar("folha_png", i, V.escalaImagem(w, h)).then(png => {
+      if (minha !== geracao) throw new Error("desenho trocado");
+      const url = URL.createObjectURL(new Blob([png], { type: "image/png" }));
+      imagens.set(i, url);
+      return url;
+    });
+    pedido.catch(() => { if (pedidos.get(i) === pedido) pedidos.delete(i); });   // falhou: o próximo pedido tenta de novo
+    pedidos.set(i, pedido);
+  }
+  return pedidos.get(i);
 }
 
 // Esquece as imagens das folhas (desenho novo ou fechado) e volta à tela inicial.
 export function limparFolhas() {
   for (const url of imagens.values()) URL.revokeObjectURL(url);
   imagens.clear();
-  mostrada = -1;
+  pedidos.clear();
+  geracao++;
+  mostrada = destino = -1;
   carga++;
   gesto = null;
+  refazendo = null;
   imagem.removeAttribute("src");
   folha.hidden = moldura.hidden = true;
   $("inicio").hidden = temDesenho();
@@ -150,15 +164,30 @@ export function limparFolhas() {
 }
 
 // Mostra a folha i (0 = a 1ª) em Folha inteira. Cancela o balão pendente. Devolve uma Promise.
+// Pedir a folha que já está carregando não faz nada; pedir a mostrada enquanto outra carrega desiste da outra.
 export async function irPara(i) {
-  if (!temDesenho() || !(i >= 0 && i < estado.folhas.length) || i === mostrada) return;
+  if (!temDesenho() || !(i >= 0 && i < estado.folhas.length) || i === destino) return;
   cancelar();
   const minha = ++carga;
+  destino = i;
+  if (i === mostrada) {                          // voltou à folha da tela antes da outra chegar
+    imagem.src = imagens.get(i);
+    atualizarCombo();
+    agendarAcoes();
+    return;
+  }
+  agendarAcoes();                              // Anterior/Próxima já contam da folha pedida
   let mostrou = false;
   const timer = setTimeout(() => { mostrou = true; aguarde(T("Carregando a folha {n}…", { n: i + 1 })); }, ESPERA_AGUARDE);
   let url;
   try {
-    url = await urlDaFolha(i);
+    try {
+      url = await urlDaFolha(i);
+    } catch (e) {
+      if (minha !== carga) return;               // outra troca (ou outro desenho) já tomou o lugar
+      destino = mostrada;
+      throw e;
+    }
     if (minha !== carga) return;
     imagem.src = url;
     await imagem.decode().catch(() => {});
@@ -227,42 +256,18 @@ function atualizarCombo() {
 
 // ---------------------------------------------------------------- desenho dos balões
 
-function elemento(nome, attrs, pai) {
-  const e = document.createElementNS(NS, nome);
-  for (const [k, val] of Object.entries(attrs)) e.setAttribute(k, val);
-  pai.appendChild(e);
-  return e;
-}
-
-// Desenha o balão d num <g> novo dentro de pai, com o estilo est. Devolve {g: geometria, grupo}.
-export function desenharBalao(d, pai, est = ganchos.estiloDe(d)) {
-  const grupo = elemento("g", {}, pai);
-  const g = geometria(d, est, String(d.n)), cor = est.cor;
-  if (g.linha) {
-    const t = tracos(est);
-    elemento("line", { x1: g.linha[0][0], y1: g.linha[0][1], x2: g.linha[1][0], y2: g.linha[1][1], stroke: cor,
-      "stroke-width": g.lw, "stroke-linecap": "round", ...(t ? { "stroke-dasharray": `${t[0]} ${t[1]}` } : {}) }, grupo);
-  }
-  if (g.ponta) {
-    const [tipo, val] = g.ponta;
-    if (tipo === "ponto") elemento("circle", { cx: val[0], cy: val[1], r: val[2], fill: cor }, grupo);
-    else elemento(tipo === "tri" ? "polygon" : "polyline", { points: val.map(p => p.join(",")).join(" "),
-      fill: tipo === "tri" ? cor : "none", stroke: tipo === "tri" ? "none" : cor, "stroke-width": g.lw,
-      "stroke-linejoin": "round", "stroke-linecap": "round" }, grupo);
-  }
-  const fundo = est.preenchido ? est.cor_fundo : "none";
-  if (g.pts) elemento("polygon", { points: g.pts.map(p => p.join(",")).join(" "), fill: fundo, stroke: cor,
-    "stroke-width": g.lw_balao, "stroke-linejoin": "round" }, grupo);
-  else elemento("circle", { cx: g.c[0], cy: g.c[1], r: g.r, fill: fundo, stroke: cor, "stroke-width": g.lw_balao }, grupo);
-  const t = elemento("text", { x: g.c[0] - g.larg / 2, y: g.c[1] + 0.718 * g.fs / 2, "font-size": g.fs,
-    "font-family": "Helvetica, Arial, sans-serif", "font-weight": "bold", fill: est.cor_numero }, grupo);
-  t.textContent = g.texto;
-  return { g, grupo };
-}
+// Desenha o balão d num <g> novo dentro de pai, com o estilo efetivo e o rótulo (1.2 na zona), como o PDF.
+const desenharBalao = (d, pai) => desenharCom(d, pai, ganchos.estiloDe(d));
 
 function desenharPendente() {
   camadaPendente.replaceChildren();
   if (estado.pendente && estado.pendente.pag === mostrada) desenharBalao(estado.pendente, camadaPendente);
+}
+
+// O balão pendente mudou (posto, cancelado, seta refeita): redesenha e atualiza os botões (Esc, Refazer seta).
+function pendenteMudou() {
+  redesenhar();
+  agendarAcoes();
 }
 
 const grupos = new Map();   // id do balão → {d, g, grupo} desenhado na folha mostrada
@@ -283,7 +288,6 @@ export function redesenhar() {
   atualizarFantasma();
   atualizarCampoProximo();
   atualizarSituacao();
-  atualizarAcoes();
 }
 
 // Redesenha só os balões dados, no mesmo lugar da camada (arrasto: não refaz a folha toda a cada movimento).
@@ -330,18 +334,19 @@ export function porBalao(p) {
   if (estado.sel.size) selecionar([]);
   estado.pendente = { n: estado.proximo, pag: mostrada, x: p.x, y: p.y, px: p.x, py: p.y };
   setaNoMouse();
-  redesenhar();
+  pendenteMudou();
 }
 
 // 2º clique: a ponta fica no ponto p. Balão novo: entra na lista, o próximo nº vira n + 1 (sem zona) e a cota é lida
-// depois (raio 7 mm), entrando também nos passos já guardados do histórico. Seta refeita (pendente.refazendo): só grava.
+// depois (raio 7 mm), entrando também nos passos já guardados do histórico (mesmo se o balão já foi desfeito ou
+// excluído: o Refazer o traz com ela). Seta refeita: só grava.
 export function fixarSeta(p) {
   const d = estado.pendente;
   if (!d) return;
   Object.assign(d, { px: p.x, py: p.y });
   estado.pendente = null;
-  if (d.refazendo) {
-    delete d.refazendo;
+  if (refazendo) {
+    refazendo = null;
     mudou();
     return;
   }
@@ -351,15 +356,9 @@ export function fixarSeta(p) {
   mudou();
   chamar("ler_cota", d.pag, d.px, d.py, 7 * MM)
     .then(c => {
-      const atual = estado.baloes.find(b => b.id === d.id);  // depois de desfazer/refazer o objeto é outro
-      if (!c || !atual || atual.cota != null) return;
-      atual.cota = c;
-      remendarHistorico(f => {
-        const b = f.b.find(x => x.id === d.id);
-        if (!b || b.cota != null) return false;
-        b.cota = c;
-        return true;
-      });
+      if (!c) return;
+      const atual = receberCota(d.id, c);    // depois de desfazer/refazer o objeto é outro; excluído = null
+      if (!atual) return;
       avisar("mudou");
       mostrarMensagem(T("Balão {n}: cota lida do desenho → {cota}  (confira na tabela de cotas)", { n: rotulo(atual), cota: c }));
     })
@@ -369,19 +368,19 @@ export function fixarSeta(p) {
 // Refazer a seta (R): a ponta do balão d volta a seguir o mouse; o clique fixa, Esc ou botão direito devolvem a antiga.
 export function refazerSeta(d) {
   if (!d || d.pag !== mostrada || estado.pendente) return;
-  d.refazendo = [d.px ?? null, d.py ?? null];
+  refazendo = [d.px ?? null, d.py ?? null];       // fora do balão: nenhuma foto do histórico leva a ponta antiga
   estado.pendente = d;
   setaNoMouse();
-  redesenhar();
+  pendenteMudou();
 }
 
 // Cancela o balão pendente (Esc, botão direito, troca de folha): o novo some; a seta refeita volta à ponta antiga.
 export function cancelar() {
   const d = estado.pendente;
   if (!d) return false;
-  if (d.refazendo) { [d.px, d.py] = d.refazendo; delete d.refazendo; }
+  if (refazendo) { [d.px, d.py] = refazendo; refazendo = null; }
   estado.pendente = null;
-  redesenhar();
+  pendenteMudou();
   return true;
 }
 
@@ -488,6 +487,15 @@ function cancelarGesto() {
   soltarArrasto();
 }
 
+// Desfazer/Refazer no meio de um arrasto ou laço: o gesto acaba ali, sem passo (o desenho vem do histórico e os
+// balões arrastados nem são mais os da lista). O botão segue preso até soltar, sem fazer nada. O pan continua.
+export function largarGesto() {
+  if (laco) { laco.ret.remove(); laco = null; }
+  arrasto = null;
+  if (gesto && gesto.tipo !== "pan") gesto = { tipo: "nada", botao: gesto.botao };
+  cursor();
+}
+
 // ---------------------------------------------------------------- mouse
 
 const telaDe = ev => { const r = area.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top }; };
@@ -509,6 +517,7 @@ function aoApertar(ev) {
     return;
   }
   if (ev.button === 2) {
+    area.setPointerCapture(ev.pointerId);         // soltar fora da área também fecha o gesto
     if (estado.pendente) { cancelar(); gesto = { tipo: "nada", botao: 2 }; return; }
     gesto = { tipo: "direito", botao: 2, inicio: p, tela, arrastou: false };
     return;
@@ -605,7 +614,7 @@ function aoTecla(ev) {
 // ---------------------------------------------------------------- ações e montagem
 
 function registrarAcoes() {
-  const pagina = () => estado.pagina, n = () => estado.folhas.length;
+  const pagina = () => (destino >= 0 ? destino : estado.pagina), n = () => estado.folhas.length;
   A("mais", { texto: T("Ampliar"), icone: "magnify-plus-outline", atalho: ["Ctrl+=", "Ctrl++", "Ctrl+Shift++"], repete: true,
     ativo: temDesenho, faz: () => zoom(1.25) });
   A("menos", { texto: T("Reduzir"), icone: "magnify-minus-outline", atalho: ["Ctrl+-", "Ctrl+Shift+_"], repete: true,
@@ -661,7 +670,7 @@ export function montarVisor() {
   addEventListener("keydown", aoTecla);
   addEventListener("keyup", aoTecla);
   addEventListener("blur", () => { espaco = false; cursor(); });
-  document.addEventListener("fullscreenchange", atualizarAcoes);
+  document.addEventListener("fullscreenchange", agendarAcoes);
   new ResizeObserver(() => { if (temDesenho() && mostrada >= 0) aplicar(v); }).observe(area);
   setInterval(andarNaBorda, 30);
   ouvir("mudou", () => { if (mostrada >= 0) redesenhar(); else atualizarCampoProximo(); });

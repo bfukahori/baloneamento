@@ -4,11 +4,10 @@
 import { estado, ouvir, selecionar, selecionados, mudou, temDesenho } from "./estado.js";
 import { rotulo, compararOrdem, repetidos, efetivo } from "./baloes.js";
 import { limites, numeroBr, TIPOS, ESPECIAIS } from "./cotas.js";
-import { A, atualizarAcoes, executar } from "./acoes.js";
+import { A, agendarAcoes, executar } from "./acoes.js";
 import { el, menuContexto, dica } from "./ui.js";
 import { icone } from "./icones.js";
 import { amostra } from "./estilo.js";
-import { irPara, centrar, ajustar, folhaMostrada } from "./visor.js";
 import { T } from "./textos.js";
 
 const $ = id => document.getElementById(id);
@@ -29,11 +28,10 @@ let agendado = false;
 let atualLista = -1, ancoraLista = -1;           // item com o foco do teclado e a âncora do Shift na lista
 let atual = { linha: -1, col: 2 }, ancora = -1;  // célula com o foco e a âncora do Shift na tabela
 let edicao = null;           // {d, col, entrada, td, cancelada}
-let acoesApp = {};           // {mudarNumero(d)} do app.js
+let acoesApp = {};           // {mudarNumero, irPara, centrar, ajustar, folhaMostrada} do app.js
 
 export const listaVisivel = () => !!painelLista && !painelLista.hidden;
 export const tabelaVisivel = () => !!painelTabela && !painelTabela.hidden;
-export const editandoCelula = () => !!edicao;
 
 // ---------------------------------------------------------------- textos das linhas (sem DOM)
 
@@ -56,11 +54,11 @@ export function valorDigitado(campo, texto) {
 // Vai à folha do balão; centra se pediu ou se precisou trocar de folha (o _ir_balao do programa).
 export async function irAoBalao(d, centralizar = false) {
   if (!d || !estado.baloes.includes(d)) return;
-  if (d.pag !== folhaMostrada()) {
-    await irPara(d.pag);
+  if (d.pag !== acoesApp.folhaMostrada()) {
+    await acoesApp.irPara(d.pag);
     centralizar = true;
   }
-  if (centralizar) centrar(d.x, d.y);
+  if (centralizar) acoesApp.centrar(d.x, d.y);
 }
 
 const balaoDoId = id => estado.baloes.find(d => d.id === id) ?? null;
@@ -296,7 +294,8 @@ function editar(linha, col, inicial = null) {
 }
 
 // Fecha a edição: gravar = Enter, Tab ou sair da célula; sem gravar = Esc. devolverFoco = o teclado volta à tabela.
-function fecharEdicao(gravar, devolverFoco = false) {
+// Sem célula em edição não faz nada (o app chama antes de conferir se há mudança não salva).
+export function fecharEdicao(gravar, devolverFoco = false) {
   const e = edicao;
   if (!e) return;
   edicao = null;
@@ -475,18 +474,19 @@ function mostrarSelecao() {
 export function mostrarLista(v = !listaVisivel()) {
   painelLista.hidden = !v || !temDesenho();
   if (listaVisivel() && agendado) reconstruir();
-  atualizarAcoes();
+  agendarAcoes();
 }
 
 export function mostrarTabela(v = !tabelaVisivel()) {
   if (!v) fecharEdicao(true);
   painelTabela.hidden = !v || !temDesenho();
   if (tabelaVisivel()) { esticarUltima(); if (agendado) reconstruir(); }
-  atualizarAcoes();
+  agendarAcoes();
 }
 
 // Monta os dois painéis, registra as ações lista (L) e tabela (T) e editar_cota, e liga os eventos do estado.
-// app = {mudarNumero(d)}: o Mudar nº do app.js (o menu da lista usa).
+// app = {mudarNumero(d)}: o Mudar nº do app.js (o menu da lista usa); {irPara, centrar, ajustar, folhaMostrada}: o
+// visor, passado pelo app (o painel não depende do visor).
 export function montarPaineis(app = {}) {
   acoesApp = app;
   montarLista();
@@ -508,7 +508,7 @@ export function montarPaineis(app = {}) {
       // no celular a lista não abre sozinha (o desenho precisa da largura); L mostra
       if (listaPedida && innerWidth >= 700) {
         painelLista.hidden = false;
-        ajustar();                // a folha abriu em Folha inteira antes da lista tomar a largura dela
+        acoesApp.ajustar();       // a folha abriu em Folha inteira antes da lista tomar a largura dela
       }
       atual = { linha: -1, col: 2 };
       atualLista = ancoraLista = ancora = -1;
@@ -517,7 +517,7 @@ export function montarPaineis(app = {}) {
       painelLista.hidden = painelTabela.hidden = true;
     }
     reconstruir();
-    atualizarAcoes();
+    agendarAcoes();
   });
   reconstruir();
 }

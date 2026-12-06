@@ -1,5 +1,7 @@
 // gerado por gerar_icones.py — não editar
 // Ícones Material Design Icons (Pictogrammers, mdi6 do qtawesome), viewBox 0 0 24 24.
+import { svgEl as no } from "./desenho.js";
+
 export const ICONES = {
   "folder-open-outline": "M6.09 9.98 3.98 18V8.02H21Q21 7.17 20.41 6.59Q19.83 6 18.98 6H12L9.98 3.98H3.98Q3.19 3.98 2.6 4.57Q2.02 5.16 2.02 6V18Q2.02 18.84 2.6 19.43Q3.19 20.02 3.98 20.02H18.98Q19.69 20.02 20.23 19.59Q20.77 19.17 20.91 18.52L23.2 9.98ZM18.98 18H6L7.59 12H20.58Z",
   "history": "M13.5 8.02H12V12.98L16.27 15.56L17.02 14.34L13.5 12.23ZM12.98 3Q10.55 3 8.48 4.22Q6.42 5.44 5.2 7.5Q3.98 9.56 3.98 12H0.98L4.97 16.03L9 12H6Q6 10.08 6.94 8.48Q7.88 6.89 9.49 5.95Q11.11 5.02 12.98 5.02Q14.39 5.02 15.68 5.53Q16.97 6.05 17.95 7.03Q18.94 8.02 19.48 9.3Q20.02 10.59 20.02 12Q20.02 13.92 19.05 15.52Q18.09 17.11 16.5 18.05Q14.91 18.98 12.98 18.98Q11.58 18.98 10.31 18.45Q9.05 17.91 8.06 16.92L6.66 18.38Q7.88 19.59 9.52 20.3Q11.16 21 12.98 21Q15.42 21 17.51 19.78Q19.59 18.56 20.79 16.5Q21.98 14.44 21.98 12Q21.98 9.56 20.79 7.5Q19.59 5.44 17.51 4.22Q15.42 3 12.98 3Z",
@@ -53,15 +55,6 @@ export const ICONES = {
   "menu-down": "M6.98 9.98 12 15 17.02 9.98Z",
   "square-rounded-outline": "M8.02 3H15.98Q17.34 3 18.49 3.68Q19.64 4.36 20.32 5.51Q21 6.66 21 8.02V15.98Q21 17.34 20.32 18.49Q19.64 19.64 18.49 20.32Q17.34 21 15.98 21H8.02Q6.66 21 5.51 20.32Q4.36 19.64 3.68 18.49Q3 17.34 3 15.98V8.02Q3 6.66 3.68 5.51Q4.36 4.36 5.51 3.68Q6.66 3 8.02 3ZM8.02 5.02Q6.75 5.02 5.88 5.88Q5.02 6.75 5.02 8.02V15.98Q5.02 17.25 5.88 18.12Q6.75 18.98 8.02 18.98H15.98Q17.25 18.98 18.12 18.12Q18.98 17.25 18.98 15.98V8.02Q18.98 6.75 18.12 5.88Q17.25 5.02 15.98 5.02Z",
 };
-
-const NS = "http://www.w3.org/2000/svg";
-
-function no(nome, attrs, pai) {
-  const e = document.createElementNS(NS, nome);
-  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
-  if (pai) pai.appendChild(e);
-  return e;
-}
 
 // <svg> do ícone na cor do texto (currentColor). "balao" é desenhado como o pixmap_balao do programa.
 export function icone(nome, px = 20) {
