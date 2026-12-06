@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "fs";
 import { definirLarguras } from "../../docs/app/geometria.js";
-import { ZONA, lerZona, idZona, nomeZona, geometriaZona, girarPonto, zonaEm, novoBalao, criarZona, renumerarZona, nomearZona,
+import { ZONA, idZona, nomeZona, geometriaZona, girarPonto, zonaEm, novoBalao, criarZona, renumerarZona, nomearZona,
   excluirZona, baloesDaZona } from "../../docs/app/zonas.js";
 import { PADROES } from "../../docs/app/opcoes.js";
 
@@ -22,12 +22,11 @@ function perto(a, b, onde) {
 }
 
 test("ZONA vem das opções zona_* (sem nada guardado, os padrões)", () => {
-  lerZona();                          // o opcoes.test grava zona_sep num armazenamento falso que já foi embora
   for (const [k, v] of Object.entries(PADROES)) if (k.startsWith("zona_")) assert.equal(ZONA[k.slice(5)], v, k);
 });
 
-test("geometriaZona igual ao motor (6 posições, 3 etiquetas, número e letra, nomes)", () => {
-  assert.equal(casos.length, 324);
+test("geometriaZona igual ao motor (6 posições, 3 etiquetas, número e letra, nomes com e sem acento)", () => {
+  assert.equal(casos.length, 540);
   for (const { z, ez, g } of casos) {
     const j = geometriaZona(z, ez);
     for (const k of Object.keys(g)) perto(j[k], g[k], `${k} (${ez.pos}, ${ez.etiqueta}, ${ez.id}, ${z.nome || ez.nome || "-"})`);

@@ -28,6 +28,9 @@ VERSAO = "1.4.0"  # o construir.ps1 e o instalador leem daqui; a release no GitH
 
 
 MM = 72 / 25.4  # pontos do PDF por mm
+# Helvetica-Bold (a "hebo" dos balões e das zonas): o get_text_length do PyMuPDF erra a largura depois de uma letra
+# fora do ASCII ("Área 3"); a fonte mede certo
+_HEBO = pymupdf.Font("hebo")
 
 
 PONTAS = ["Seta cheia", "Seta aberta", "Ponto", "Sem ponta"]
@@ -262,7 +265,7 @@ def geometria_zona(z, ez=None, larg=None):
     lw, fs = max(ez["espessura"], 0.05) * MM, ez["texto"] * MM
     texto = nome_zona(z, ez, pdf=larg is None)
     if larg is None:
-        larg = pymupdf.get_text_length(texto, "hebo", fs)
+        larg = _HEBO.text_length(texto, fs)
     w, h = larg + fs * 0.8, fs * 1.5
     pos = ez["pos"]
     x = x1 - w if pos.endswith("dir") else x0
@@ -371,7 +374,7 @@ def geometria(d, est):
     cx, cy, r = d["x"], d["y"], est["diametro"] * MM / 2
     pts = contorno(est["forma"], cx, cy, r)
     texto, fs = rotulo(d) if isinstance(d["n"], int) else str(d["n"]), est["numero"] * MM
-    larg = pymupdf.get_text_length(texto, "hebo", fs)
+    larg = _HEBO.text_length(texto, fs)
     cabe = r * {"Losango": 1.1, "Hexágono": 1.4}.get(est["forma"], 1.5)
     if larg > cabe:
         fs *= cabe / larg

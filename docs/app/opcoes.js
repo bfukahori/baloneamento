@@ -13,6 +13,8 @@ export const PADROES = {
 };
 
 const ouvintes = new Set();
+// Cópia em memória do que foi gravado nesta página: vale primeiro, e sem localStorage a opção vale na sessão.
+const memoria = new Map();
 
 // Valor guardado convertido para o tipo do padrão; o que não converte volta ao padrão.
 function noTipo(valor, padrao) {
@@ -24,9 +26,10 @@ function noTipo(valor, padrao) {
   return valor == null || typeof valor === "object" ? padrao : String(valor);
 }
 
-// Valor da opção: o guardado no navegador ou o padrão do programa.
+// Valor da opção: o gravado nesta página, o guardado no navegador ou o padrão do programa.
 export function op(chave) {
   const padrao = PADROES[chave];
+  if (memoria.has(chave)) return memoria.get(chave);
   let t = null;
   try { t = globalThis.localStorage?.getItem("op_" + chave) ?? null; } catch { /* sem localStorage: o padrão */ }
   if (t == null) return padrao;
@@ -35,11 +38,12 @@ export function op(chave) {
   return padrao === undefined ? v : noTipo(v, padrao);
 }
 
-// Grava a opção (no tipo do padrão) e avisa quem ouve com o valor que passa a valer; sem localStorage não há onde
-// guardar, e continua valendo o de antes. Devolve esse valor.
+// Grava a opção (no tipo do padrão) e avisa quem ouve com o valor que passa a valer; sem localStorage, ela vale só
+// nesta sessão (a cópia em memória). Devolve esse valor.
 export function gravarOp(chave, valor) {
   const v = chave in PADROES ? noTipo(valor, PADROES[chave]) : valor;
-  try { globalThis.localStorage?.setItem("op_" + chave, JSON.stringify(v)); } catch { /* sem localStorage: não guarda */ }
+  memoria.set(chave, v);
+  try { globalThis.localStorage?.setItem("op_" + chave, JSON.stringify(v)); } catch { /* sem localStorage: só na memória */ }
   const atual = op(chave);
   for (const f of ouvintes) {
     try { f(chave, atual); } catch (e) { console.warn("ouvirOp:", e); }
@@ -57,6 +61,7 @@ try {
   globalThis.addEventListener?.("storage", ev => {
     if (!ev.key?.startsWith("op_")) return;
     const chave = ev.key.slice(3);
+    memoria.delete(chave);              // a outra aba gravou: vale o que ela guardou
     for (const f of ouvintes) f(chave, op(chave));
   });
 } catch { /* sem janela (Node): só as mudanças desta página */ }

@@ -56,7 +56,7 @@ def ler_cota(pag, x, y, raio):
 
 
 def larguras_hebo():
-    return json.dumps([motor.pymupdf.get_text_length(chr(c), "hebo", 1) for c in range(256)])
+    return json.dumps([motor._HEBO.text_length(chr(c), 1) for c in range(256)])
 
 
 def gravar_pdf(dados):

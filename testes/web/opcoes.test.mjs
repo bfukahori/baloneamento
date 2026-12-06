@@ -17,6 +17,10 @@ function memoria(inicial = {}) {
   return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), m };
 }
 
+// No fim de cada teste que grava, tudo volta ao padrão: a cópia em memória do opcoes.js e o ZONA do zonas.js (zona_*)
+// não vazam para os outros testes.
+const restaurar = () => comArmazenamento(memoria(), () => { for (const [k, v] of Object.entries(PADROES)) gravarOp(k, v); });
+
 test("sem nada guardado (e sem localStorage) vale o padrão do programa", () => {
   assert.equal(op("dpi_padrao"), 300);
   assert.equal(op("confirmar_excluir"), false);
@@ -27,7 +31,8 @@ test("sem nada guardado (e sem localStorage) vale o padrão do programa", () => 
   assert.ok(!("lembrar_pasta" in PADROES) && !("atualizar_auto" in PADROES));
 });
 
-test("o tipo do padrão é mantido: número, booleano e texto", () => {
+test("o tipo do padrão é mantido: número, booleano e texto", t => {
+  t.after(restaurar);
   comArmazenamento(memoria(), () => {
     assert.equal(gravarOp("raio_cota", "5.5"), 5.5);
     assert.equal(op("raio_cota"), 5.5);
@@ -51,16 +56,19 @@ test("o tipo do padrão é mantido: número, booleano e texto", () => {
   });
 });
 
-test("localStorage que lança erro não quebra: vale o padrão e nada é guardado", () => {
+test("localStorage que lança erro não quebra: vale o padrão e o gravado vale na sessão", t => {
+  t.after(restaurar);
   const bravo = { getItem() { throw new Error("bloqueado"); }, setItem() { throw new Error("bloqueado"); } };
   comArmazenamento(bravo, () => {
     assert.equal(op("qualidade_padrao"), 92);
-    assert.equal(gravarOp("qualidade_padrao", 50), 92);
-    assert.equal(op("qualidade_padrao"), 92);
+    assert.equal(gravarOp("qualidade_padrao", 50), 50);
+    assert.equal(op("qualidade_padrao"), 50);
   });
+  assert.equal(op("qualidade_padrao"), 50);           // sem localStorage nenhum, a cópia em memória continua
 });
 
-test("ouvirOp avisa a mudança e para de ouvir", () => {
+test("ouvirOp avisa a mudança e para de ouvir", t => {
+  t.after(restaurar);
   comArmazenamento(memoria(), () => {
     const vistos = [];
     const parar = ouvirOp((k, v) => vistos.push([k, v]));

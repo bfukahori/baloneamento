@@ -508,8 +508,13 @@ function cancelarGesto() {
 // ---------------------------------------------------------------- zonas: Nova zona e o retângulo arrastado
 
 // Nova zona (Z): ligada, o botão esquerdo arrastando desenha a zona; ligar cancela o balão pendente (modo_zona).
+// Desligar no meio do arrasto (Esc) desiste da zona: o retângulo some e o soltar não cria nada.
 export function modoZona(ligado = !estado.modoZona) {
   estado.modoZona = ligado;
+  if (!ligado && gesto?.tipo === "zona") {
+    gesto.caixa?.remove();
+    gesto = { tipo: "nada", botao: gesto.botao };
+  }
   if (!ligado || !cancelar()) atualizarSituacao();
   agendarAcoes();
 }

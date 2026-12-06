@@ -10,9 +10,8 @@ import motor  # noqa: E402
 import ponte  # noqa: E402
 
 casos = []
-# automático, nome próprio e nome da área (sem acento: o get_text_length do PyMuPDF erra a largura depois de uma
-# letra fora do ASCII, e o site soma letra a letra)
-nomes = [({}, ""), ({"nome": "Vista frontal"}, ""), ({}, "Vista")]
+# automático, nome próprio e nome da área, com e sem acento ("Área 3", "Mão")
+nomes = [({}, ""), ({"nome": "Vista frontal"}, ""), ({}, "Vista"), ({}, "Área"), ({"nome": "Mão"}, "")]
 for i, (pos, etiqueta, ident, (proprio, area), linha) in enumerate(itertools.product(
         [p for p, _ in motor.POSICOES_ZONA], [e for e, _ in motor.ETIQUETAS_ZONA], ["numero", "letra"], nomes, motor.LINHAS)):
     ez = dict(motor.ZONA, pos=pos, etiqueta=etiqueta, id=ident, nome=area, linha=linha,
