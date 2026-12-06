@@ -1,10 +1,10 @@
 // Mapeamento na web — arranque: motor, ligação dos módulos, abrir e fechar (salvar e imprimir ficam no salvar.js).
-import { chamar, configurar, gravar } from "./motor.js";
+import { chamar, chamarComProgresso, configurar, gravar } from "./motor.js";
 import { definirLarguras, MM } from "./geometria.js";
 import { estado, reiniciar, avisar, temDesenho, selecionar, selecionados, mudou, voltar, rotacaoDoPasso } from "./estado.js";
 import { rotulo, renumerar, inserirNumero, acharConflito, trocarNumero } from "./baloes.js";
 import { A, acoes, ligar, executar, estaAtiva, atalhoDe, atualizarAcoes, ligarTeclado } from "./acoes.js";
-import { iniciarUi, aguarde, pronto, aguardeFalhou, mensagem, menuContexto, pedirNumero, pedirTexto, confirmar,
+import { iniciarUi, aguarde, aguardeDica, pronto, aguardeFalhou, mensagem, menuContexto, pedirNumero, pedirTexto, confirmar,
   perguntar } from "./ui.js";
 import { icone } from "./icones.js";
 import { montarCabecalho, montarFaixa, mostrarAba } from "./faixa.js";
@@ -21,14 +21,21 @@ import { montarSalvar, salvar, salvarComo, imprimir, nomeSaida } from "./salvar.
 
 const $ = id => document.getElementById(id);
 let motorPronto = false;
+// o que o motor abre (o EXTENSOES do motor): DWG e DXF pelo ezdxf (o DWG antes pelo LibreDWG), imagem vira folha
+const EXTENSOES = "*.pdf *.dwg *.dxf *.png *.jpg *.jpeg *.tif *.tiff *.bmp *.webp";
 
 // ---------------------------------------------------------------- abrir e salvar
 
 async function abrirArquivo(arquivo) {
-  if (!arquivo || !motorPronto || !(await podeFechar())) return;
+  if (!arquivo || !motorPronto) return;
+  if (!EXTENSOES.split(" ").includes("*." + arquivo.name.split(".").pop().toLowerCase()))   // antes de fechar o atual
+    return mensagem(T("Mapeamento"), T("Não consegui abrir {nome}:", { nome: arquivo.name }) + "\n" +
+      `${T("Desenhos")} (${EXTENSOES})`);
+  if (!(await podeFechar())) return;
   aguarde(T("Abrindo {nome}…", { nome: arquivo.name }));
   try {
-    const info = JSON.parse(await chamar("abrir", await arquivo.arrayBuffer(), arquivo.name));
+    // DXF e DWG: na 1ª vez o motor carrega o ezdxf (e o LibreDWG), com o "Preparando…" no Aguarde
+    const info = JSON.parse(await chamarComProgresso("abrir", aguardeDica, await arquivo.arrayBuffer(), arquivo.name));
     reiniciar(arquivo.name, info.folhas, estiloInicial());
     limparFolhas();
     try {
@@ -42,7 +49,9 @@ async function abrirArquivo(arquivo) {
     }
   } catch (e) {
     pronto();
-    await mensagem(T("Mapeamento"), T("Não consegui abrir {nome}:", { nome: arquivo.name }) + "\n" + e.message);
+    await mensagem(T("Mapeamento"), e.codigo === "dwg"
+      ? T("Não consegui abrir o DWG.") + "\n" + T("No programa de CAD, salve o desenho como DXF e abra o DXF aqui.")
+      : T("Não consegui abrir {nome}:", { nome: arquivo.name }) + "\n" + e.message);
   } finally {
     pronto();
   }
@@ -297,10 +306,7 @@ function ligarEventos() {
   document.addEventListener("dragover", ev => ev.preventDefault());
   document.addEventListener("drop", ev => {
     ev.preventDefault();
-    const f = ev.dataTransfer.files[0];
-    if (!f || !motorPronto) return;
-    if (!/\.pdf$/i.test(f.name)) return mensagem(T("Mapeamento"), T("Nesta versão do site, abra um PDF."));
-    abrirArquivo(f);
+    abrirArquivo(ev.dataTransfer.files[0]);
   });
 }
 
@@ -329,7 +335,8 @@ chamar("pronto")
       () => location.reload());
   });
 
-// textos novos: "Nesta versão do site, abra um PDF.", "Preparando o Mapeamento…",
+// textos novos: "Preparando o Mapeamento…",
 // "A primeira vez pode levar um minuto.", "Não consegui preparar o Mapeamento neste navegador.",
 // "Confira a internet e tente de novo.", "Tentar de novo" (os da fase 1), "Os desenhos não saem do seu computador."
-// "Descartar" (botão padrão do Qt na pergunta de salvar)
+// "Descartar" (botão padrão do Qt na pergunta de salvar), "Não consegui abrir o DWG.",
+// "No programa de CAD, salve o desenho como DXF e abra o DXF aqui."

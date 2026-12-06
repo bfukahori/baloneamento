@@ -21,7 +21,8 @@ trabalhador.onmessage = ({ data }) => {
     return;
   }
   espera.delete(data.id);
-  if (data.erro !== undefined) p.rejeitar(new Error(data.erro));
+  // codigo: erro que a tela conhece e troca pela mensagem dela ("dwg": o LibreDWG não converteu)
+  if (data.erro !== undefined) p.rejeitar(Object.assign(new Error(data.erro), data.codigo ? { codigo: data.codigo } : {}));
   else p.resolver(data.valor);
 };
 trabalhador.onerror = (e) => { if (e && e.preventDefault) e.preventDefault(); falhar("O motor não iniciou neste navegador."); };

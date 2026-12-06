@@ -1,5 +1,6 @@
 """Prepara a versão web: copia o motor para docs/app/py, baixa a roda WebAssembly do PyMuPDF para docs/app/vendor e
-junta o ezdxf (py-cad.zip) e o openpyxl (py-excel.zip) do Python instalado, só os .py (o site carrega sob demanda).
+junta o ezdxf, com a fonte do texto do DXF (py-cad.zip), e o openpyxl (py-excel.zip) do Python instalado, só os .py
+(o site carrega sob demanda).
 
 Uso: python gerar_app.py   (rodar depois de mexer no motor.py ou no ponte.py)
 """
@@ -17,6 +18,11 @@ APP = RAIZ / "docs" / "app"
 RODA = "pymupdf-1.28.2-cp313-abi3-pyemscripten_2025_0_wasm32.whl"
 URL = ("https://files.pythonhosted.org/packages/58/8c/d897dcd32a25b58186c968b15ce4324ca029e9d96460de12325314e390be/" + RODA)
 ZIPS = {"py-cad.zip": [("ezdxf", "ezdxf")], "py-excel.zip": [("openpyxl", "openpyxl"), ("et_xmlfile", "et-xmlfile")]}
+# arquivos soltos no zip: o ezdxf desenha o texto do DXF com uma fonte TrueType, e o Pyodide não tem nenhuma (sem ela o
+# texto some da folha). A DejaVu Sans (licença livre, junto) vem do matplotlib instalado; o trabalhador põe a pasta
+# fontes/ onde o ezdxf procura
+EXTRAS = {"py-cad.zip": [("matplotlib", "mpl-data/fonts/ttf/DejaVuSans.ttf", "fontes/DejaVuSans.ttf"),
+                         ("matplotlib", "mpl-data/fonts/ttf/LICENSE_DEJAVU", "fontes/LICENSE_DEJAVU")]}
 # só a mensagem e a documentação do módulo (o código fica igual): os textos do site não citam a licença de outro pacote.
 # Cada troca tem de achar o texto uma vez; se o pacote mudar, o gerar_app para e avisa.
 TROCAS = {"ezdxf/addons/drawing/pymupdf.py": [
@@ -38,6 +44,11 @@ def juntar(destino, pacotes):
             if f.parts[0].endswith(".dist-info") and (f.name == "METADATA" or f.name.upper().startswith(("LICEN", "AUTHORS"))
                                                        or "licenses" in f.parts):
                 itens.append((Path(dist.locate_file(f)), Path(*f.parts)))
+    for modulo, arquivo, nome in EXTRAS.get(destino.name, []):
+        origem = Path(importlib.util.find_spec(modulo).origin).parent / arquivo
+        if not origem.exists():
+            raise SystemExit(f"{destino.name}: falta {origem}")
+        itens.append((origem, Path(nome)))
     with zipfile.ZipFile(destino, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for origem, nome in sorted(itens, key=lambda i: i[1].as_posix()):
             info = zipfile.ZipInfo(nome.as_posix(), date_time=(1980, 1, 1, 0, 0, 0))

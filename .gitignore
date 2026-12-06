@@ -6,6 +6,8 @@ build/
 dist/
 *.spec
 LibreDWG/
+# o LibreDWG do site (WebAssembly) vai junto; o nome bate com o de cima no Windows
+!docs/app/vendor/libredwg/
 Instalador/Saida/
 __pycache__/
 *.pyc

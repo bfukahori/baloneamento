@@ -35,6 +35,21 @@ async function carregar(nome) {
   const destino = py.runPython("import sysconfig; sysconfig.get_paths()['purelib']");
   py.unpackArchive(await resposta.arrayBuffer(), "zip", { extractDir: destino });
   py.runPython("import importlib; importlib.invalidate_caches()");
+  moverFontes(py, destino);
+}
+
+// A pasta fontes/ do zip (a DejaVu Sans, com que o ezdxf desenha o texto do DXF) vai para onde o ezdxf procura fontes
+// no Linux: o Pyodide não tem nenhuma, e sem ela o texto some da folha. O teste do motor no node faz o mesmo.
+function moverFontes(py, destino) {
+  py.runPython(`
+import os, shutil
+pasta = os.path.join(${JSON.stringify(destino)}, "fontes")
+if os.path.isdir(pasta):
+    os.makedirs("/usr/share/fonts", exist_ok=True)
+    for nome in os.listdir(pasta):
+        shutil.move(os.path.join(pasta, nome), os.path.join("/usr/share/fonts", nome))
+    os.rmdir(pasta)
+`);
 }
 
 // Carrega o pacote ("cad" ou "excel") na 1ª vez; avisar() é chamado só quando há o que carregar.
@@ -47,6 +62,20 @@ function garantir(nome, avisar) {
     garantidos.set(nome, carga);
   }
   return garantidos.get(nome);
+}
+
+// DWG → DXF pelo LibreDWG (dwg.js, importado no 1º DWG; avisar() só nessa vez). DWG que ele não converte vira o erro
+// com codigo "dwg", que a tela troca pela mensagem com a sugestão de salvar como DXF.
+let dwg = null;
+async function dxfDoDwg(bytes, avisar) {
+  if (!dwg) {
+    avisar();
+    dwg = import("./dwg.js");
+    dwg.catch(() => { dwg = null; });
+  }
+  const dxf = await (await dwg).dwgParaDxf(bytes);
+  if (!dxf) throw Object.assign(new Error("Não consegui abrir o DWG."), { codigo: "dwg" });
+  return dxf;
 }
 
 // Os Uint8Array do resultado vão transferidos (sem cópia) para a tela.
@@ -69,8 +98,15 @@ async function tratar({ id, func, args }) {
     if (func === "pronto") return self.postMessage({ id, valor: true });
     let r;
     if (func === "abrir") {
-      const caminho = "/tmp/" + args[1].replace(/[\\/]/g, "_");
-      py.FS.writeFile(caminho, new Uint8Array(args[0]));
+      let dados = new Uint8Array(args[0]), nome = args[1].replace(/[\\/]/g, "_");
+      const ext = nome.split(".").pop().toLowerCase();
+      if (ext === "dxf" || ext === "dwg") await garantir("cad", () => progresso("Preparando…"));
+      if (ext === "dwg") {          // o motor recebe o DXF que o LibreDWG fez; a tela segue com o nome do DWG
+        dados = await dxfDoDwg(dados, () => progresso("Preparando…"));
+        nome = nome.slice(0, -4) + ".dxf";
+      }
+      const caminho = "/tmp/" + nome;
+      py.FS.writeFile(caminho, dados);
       try {
         r = ponte.abrir(caminho);
       } catch (e) {
@@ -94,6 +130,6 @@ async function tratar({ id, func, args }) {
   } catch (e) {
     // o PythonError traz o traceback inteiro; para a tela só vale a última linha ("Tipo: mensagem")
     const msg = String((e && e.message) || e).trim();
-    self.postMessage({ id, erro: msg.split("\n").pop().trim() || msg });
+    self.postMessage({ id, erro: msg.split("\n").pop().trim() || msg, codigo: e && e.codigo });
   }
 }

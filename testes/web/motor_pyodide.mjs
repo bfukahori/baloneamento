@@ -37,6 +37,16 @@ async function garantir(pyodide, zip) {
   const destino = py.runPython("import sysconfig; sysconfig.get_paths()['purelib']");
   py.unpackArchive(new Uint8Array(fs.readFileSync(path.join(APP, "vendor", zip))), "zip", { extractDir: destino });
   py.runPython("import importlib; importlib.invalidate_caches()");
+  // a fonte do texto do DXF onde o ezdxf procura (o moverFontes do trabalhador)
+  py.runPython(`
+import os, shutil
+pasta = os.path.join(${JSON.stringify(destino)}, "fontes")
+if os.path.isdir(pasta):
+    os.makedirs("/usr/share/fonts", exist_ok=True)
+    for nome in os.listdir(pasta):
+        shutil.move(os.path.join(pasta, nome), os.path.join("/usr/share/fonts", nome))
+    os.rmdir(pasta)
+`);
 }
 const comeco = Date.now();
 await garantir(["numpy", "pyparsing", "typing-extensions", "fonttools"], "py-cad.zip");
@@ -146,3 +156,74 @@ json.dumps([d.dxf.filename for d in cad.objects.query("IMAGEDEF")])
 if (imagemDef.length !== 1 || /[\\/]/.test(imagemDef[0]) || imagemDef[0] !== nomesEsc[1]) throw new Error("IMAGEDEF: " + JSON.stringify(imagemDef));
 console.log("escaneado em DXF ok", JSON.stringify(imagemDef));
 console.log("todos os formatos ok", JSON.stringify(c), "zip", zip.length, "B");
+
+// ---------------------------------------------------------------- abrir DXF, DWG e imagens (fase 3)
+
+// DXF feito aqui pelo ezdxf (1 linha e o texto "Ø10"): abre, lê a cota e grava DXF com o balão no próprio desenho
+py.runPython(`
+import ezdxf
+cad = ezdxf.new("R2010", setup=True)
+cad.modelspace().add_line((0, 0), (100, 0))
+cad.modelspace().add_text("Ø10", height=5, dxfattribs={"insert": (40, 10)})
+cad.saveas("/tmp/peca.dxf")
+`);
+function abrirCad(caminho) {
+  const folhas = JSON.parse(ponte.abrir(caminho)).folhas;
+  if (folhas.length !== 1) throw new Error(`${caminho}: ${folhas.length} folhas`);
+  // o texto "Ø10" está desenhado na folha: o ezdxf faz o texto virar contorno com a fonte do zip (sem ela, o texto
+  // some). Por isso a folha de um CAD não tem texto para o ler-cota, como no programa: a cota vai à mão.
+  const r = JSON.parse(py.runPython(`
+import json, ponte
+p = [d["rect"] for d in ponte.ESTADO["desenho"].doc[0].get_drawings() if d["type"] == "f" and len(d["items"]) > 20]
+json.dumps([(p[0].x0 + p[0].x1) / 2, (p[0].y0 + p[0].y1) / 2] if p else None)
+`));
+  if (!r) throw new Error(`${caminho}: o texto "Ø10" não foi desenhado na folha`);
+  if (ponte.ler_cota(0, r[0], r[1], 7 * 72 / 25.4) !== "") throw new Error(`${caminho}: a folha do CAD tem texto?`);
+  const cota = "Ø10";
+  const rg = ponte.gravar(JSON.stringify({ ...dados, formato: "dxf", paginas: [0], zonas: [],
+    baloes: [{ n: 1, pag: 0, x: r[0] + 40, y: r[1] - 40, px: r[0], py: r[1], cota }] }));
+  const arquivos = rg.toJs({ dict_converter: Object.fromEntries }).arquivos;
+  rg.destroy();
+  if (arquivos.length !== 1) throw new Error(`${caminho}: DXF com ${arquivos.length} arquivos (veio de CAD, não leva imagem)`);
+  py.globals.set("dxf_cad", arquivos[0][1]);
+  // os balões entram no próprio desenho: a linha e o texto originais continuam, o balão na camada BALOES
+  const ents = JSON.parse(py.runPython(`
+import io, json
+from ezdxf import recover
+cad, _ = recover.read(io.BytesIO(bytes(dxf_cad.to_py())))   # o DXF de um DWG antigo sai em cp1252, como o original
+msp = cad.modelspace()
+json.dumps({"linhas": len(msp.query("LINE[layer!='BALOES']")), "textos": [e.dxf.text for e in msp.query("TEXT")],
+            "balao": [e.dxf.text for e in msp.query("TEXT[layer=='BALOES']")]})
+`));
+  if (ents.linhas < 1 || !ents.textos.includes("Ø10") || JSON.stringify(ents.balao) !== '["1"]')
+    throw new Error(`${caminho}: DXF gravado ${JSON.stringify(ents)}`);
+  return ents;
+}
+console.log("DXF ok", JSON.stringify(abrirCad("/tmp/peca.dxf")));
+
+// DWG: testes/web/amostra.dwg (o mesmo desenho, feito sem dados de ninguém) pelo LibreDWG do vendor, como o
+// trabalhador faz (dwg.js), e o DXF que sai aberto pelo motor
+const amostra = path.join(RAIZ, "testes", "web", "amostra.dwg");
+if (fs.existsSync(amostra)) {
+  const { dwgParaDxf } = await import(new URL("../../docs/app/dwg.js", import.meta.url));
+  const dxf = await dwgParaDxf(new Uint8Array(fs.readFileSync(amostra)));
+  if (!dxf) throw new Error("o LibreDWG não converteu a amostra.dwg");
+  py.FS.writeFile("/tmp/amostra.dxf", dxf);
+  console.log("DWG ok", dxf.length, "B de DXF", JSON.stringify(abrirCad("/tmp/amostra.dxf")));
+} else {
+  console.log("AVISO: sem testes/web/amostra.dwg, o DWG fica para o navegador");
+}
+
+// imagens: viram PDF de 1 folha do tamanho da imagem (PNG, JPEG e TIFF têm de abrir; WebP e BMP, se o PyMuPDF abrir)
+const naoAbriu = [];
+for (const [ext, tipo] of [["png", "PNG"], ["jpg", "JPEG"], ["tif", "TIFF"], ["bmp", "BMP"], ["webp", "WEBP"]]) {
+  py.runPython(`from PIL import Image; Image.new("RGB", (300, 200), "white").save("/tmp/foto.${ext}", "${tipo}")`);
+  try {
+    const f = JSON.parse(ponte.abrir(`/tmp/foto.${ext}`)).folhas;
+    if (f.length !== 1 || f[0][0] <= f[0][1]) throw new Error(JSON.stringify(f));
+  } catch (e) {
+    if (["png", "jpg", "tif"].includes(ext)) throw new Error(`${ext}: ${e.message}`);
+    naoAbriu.push(ext);
+  }
+}
+console.log("imagens ok", naoAbriu.length ? "(não abrem: " + naoAbriu.join(", ") + ")" : "(png, jpg, tif, bmp, webp)");

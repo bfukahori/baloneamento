@@ -1,0 +1,6 @@
+@mlightcad/libredwg-web 0.9.10 - https://github.com/mlightcad/libredwg-web
+LibreDWG compilado para WebAssembly (libredwg-web.js e libredwg-web.wasm, sem alteração).
+LibreDWG - https://github.com/LibreDWG/libredwg - software livre da Free Software Foundation.
+Licença GNU GPL versão 3 ou posterior (GPL-3.0): https://www.gnu.org/licenses/gpl-3.0.html
+Código-fonte nos endereços acima.
+Usado pelo site só para ABRIR DWG (DWG -> DXF no navegador).
