@@ -3,11 +3,13 @@ r"""Motor do Mapeamento: tudo o que trabalha o desenho sem janela (PDF, DXF, Exc
 Usado pelo programa (baloneamento.py) e pelo site (docs/app, no navegador pelo Pyodide).
 """
 import copy
+import io
 import json
 import math
 import re
 import shutil
 import tempfile
+import zipfile
 from pathlib import Path
 
 import pymupdf
@@ -668,3 +670,90 @@ def baloneado(pdf, baloes, zonas, estilo, paginas):
     if len(paginas) < len(doc):
         doc.select(paginas)
     return doc
+
+
+def gravar_cad(desenho, baloes, zonas, estilo, paginas, destino_dxf, imagens=None):
+    """DXF com os balões (e as zonas, se as Configurações mandam). Desenho que veio de CAD: os balões vão no próprio
+    desenho, nas coordenadas reais; PDF: vira DXF em mm, e a folha escaneada vai como imagem de fundo, gravada em
+    imagens = (pasta, nome) (sem ele, ao lado do DXF e com o nome dele). Devolve os arquivos gravados: DXF e imagens."""
+    from ezdxf import recover
+
+    destino_dxf = Path(destino_dxf)
+    pasta, nome = imagens or (destino_dxf.parent, destino_dxf.stem)
+    gravadas = []
+    if desenho.cad:  # veio de CAD: balões no próprio desenho, nas coordenadas reais
+        doc, _ = recover.readfile(str(desenho.cad["dxf"]))
+        folhas = desenho.cad["folhas"]
+        onde = {i: (doc.layouts.get(folhas[i]["layout"]),
+                    (lambda x, y, m=folhas[i]["inversa"], i=i: tuple(m.transform((*desenho.desgirar(i, x, y), 0)))[:2]),
+                    folhas[i]["k"])
+                for i in paginas}
+    else:
+        doc, mapas = pdf_para_dxf(desenho.doc, paginas, Path(pasta), nome)
+        gravadas = [Path(img.dxf.filename) for img in doc.objects.query("IMAGEDEF")]
+        msp = doc.modelspace()
+        onde = {i: (msp, mapas[i][0], mapas[i][1]) for i in paginas}
+    if "BALOES" not in doc.layers:
+        doc.layers.add("BALOES", color=1)
+    for z in zonas if ZONA["nos_arquivos"] else []:
+        if z["pag"] in onde:
+            lay, mapa, k = onde[z["pag"]]
+            zona_dxf(doc, lay, z, mapa, k)
+    for d in baloes:
+        if d["pag"] in onde:
+            lay, mapa, k = onde[d["pag"]]
+            balao_dxf(doc, lay, d, efetivo(d, estilo), mapa, k)
+    doc.saveas(destino_dxf)
+    return [destino_dxf] + gravadas
+
+
+def imagens_folhas(doc, formato, dpi, qualidade, aviso=None, paginas=None):
+    """Uma imagem por folha do doc, em bytes (jpg, png, tif, webp ou bmp), com o dpi gravado no arquivo. Desenha em
+    faixas de até ~2 megapixels, como o renderizar do programa; aviso(k, n, a, b) = folha k de n, faixa a de b.
+    paginas = nº de cada folha no desenho (para a mensagem do limite); sem ele, a ordem do doc."""
+    from PIL import Image
+
+    paginas = list(paginas) if paginas is not None else list(range(len(doc)))
+    escala, saidas = dpi / 72, []
+    m = pymupdf.Matrix(escala, escala)
+    for k, (pg, i) in enumerate(zip(doc, paginas), 1):
+        if pg.rect.width / 72 * dpi * pg.rect.height / 72 * dpi > 400e6:
+            raise RuntimeError(tr("A folha {n} em {dpi} dpi passa de 400 megapixels. Escolha uma resolução menor.", n=i + 1, dpi=dpi))
+        total = (pg.rect * m).irect
+        img = Image.new("RGB", (total.width, total.height), "white")
+        faixas = max(1, math.ceil(total.width * total.height / 2e6))
+        alt = pg.rect.height / faixas
+        for a in range(faixas):
+            y0 = pg.rect.y0 + a * alt
+            clip = pymupdf.Rect(pg.rect.x0, max(pg.rect.y0, y0 - 1 / escala), pg.rect.x1, min(pg.rect.y1, y0 + alt + 1 / escala))
+            pix = pg.get_pixmap(matrix=m, clip=clip, alpha=False)  # faixas se sobrepõem 1 px: sem fresta entre elas
+            faixa = Image.frombuffer("RGB", (pix.width, pix.height), pix.samples, "raw", "RGB", pix.stride, 1)
+            img.paste(faixa, (pix.x - total.x0, pix.y - total.y0))
+            if aviso:
+                aviso(k, len(doc), a + 1, faixas)
+        saida = io.BytesIO()
+        extra = {"quality": qualidade} if formato in ("jpg", "webp") else {}
+        img.save(saida, {"jpg": "JPEG", "tif": "TIFF"}.get(formato, formato.upper()), dpi=(dpi, dpi), **extra)
+        saidas.append(saida.getvalue())
+    return saidas
+
+
+def svg_folhas(doc):
+    """Um SVG por folha do doc (texto virado em contorno, para abrir igual em qualquer lugar)."""
+    return [pg.get_svg_image(text_as_path=True) for pg in doc]
+
+
+def excel_bytes(baloes, nome_desenho, medicoes=5, casas=0, data=""):
+    """A lista de cotas em Excel (o gravar_excel), em bytes."""
+    saida = io.BytesIO()
+    gravar_excel(saida, baloes, Path(nome_desenho), medicoes, casas, data)
+    return saida.getvalue()
+
+
+def zip_bytes(arquivos):
+    """Vários arquivos [(nome, bytes)] num .zip (deflate), em bytes."""
+    saida = io.BytesIO()
+    with zipfile.ZipFile(saida, "w", zipfile.ZIP_DEFLATED) as z:
+        for nome, dados in arquivos:
+            z.writestr(nome, dados)
+    return saida.getvalue()

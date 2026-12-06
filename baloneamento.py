@@ -3409,9 +3409,9 @@ class Janela(QMainWindow):
                          local().toString(QDate.currentDate(), QLocale.ShortFormat))
             return [destino]
         if f == "svg":
-            doc, saidas = self._baloneado(paginas), []
-            for pg, i in zip(doc, paginas):
-                nome_folha(i).write_text(pg.get_svg_image(text_as_path=True), encoding="utf-8")
+            saidas = []
+            for svg, i in zip(svg_folhas(self._baloneado(paginas)), paginas):
+                nome_folha(i).write_text(svg, encoding="utf-8")
                 saidas.append(nome_folha(i))
             return saidas
         if tipo == "imagem":
@@ -3431,35 +3431,11 @@ class Janela(QMainWindow):
         return [self._gravar_cad(f, destino, paginas)]
 
     def _gravar_cad(self, f, destino, paginas):
-        from ezdxf import recover
-
-        if self.desenho.cad:  # veio de CAD: balões no próprio desenho, nas coordenadas reais
-            doc, _ = recover.readfile(str(self.desenho.cad["dxf"]))
-            folhas = self.desenho.cad["folhas"]
-            onde = {i: (doc.layouts.get(folhas[i]["layout"]),
-                        (lambda x, y, m=folhas[i]["inversa"], i=i: tuple(m.transform((*self.desenho.desgirar(i, x, y), 0)))[:2]),
-                        folhas[i]["k"])
-                    for i in paginas}
-        else:
-            doc, mapas = pdf_para_dxf(self.desenho.doc, paginas, destino.parent, destino.stem)
-            msp = doc.modelspace()
-            onde = {i: (msp, mapas[i][0], mapas[i][1]) for i in paginas}
-        if "BALOES" not in doc.layers:
-            doc.layers.add("BALOES", color=1)
-        for z in self.zonas if ZONA["nos_arquivos"] else []:
-            if z["pag"] in onde:
-                lay, mapa, k = onde[z["pag"]]
-                zona_dxf(doc, lay, z, mapa, k)
-        for d in self.baloes:
-            if d["pag"] in onde:
-                lay, mapa, k = onde[d["pag"]]
-                balao_dxf(doc, lay, d, efetivo(d, self.estilo), mapa, k)
-        if f == "dxf":
-            doc.saveas(destino)
-        else:
-            tmp = self.desenho.tmp / "saida.dxf"
-            doc.saveas(tmp)
-            dxf_para_dwg(tmp, destino)
+        """DXF pelo motor; o DWG é esse DXF convertido (as imagens de fundo ficam ao lado do DWG)."""
+        dxf = destino if f == "dxf" else self.desenho.tmp / "saida.dxf"
+        gravar_cad(self.desenho, self.baloes, self.zonas, self.estilo, paginas, dxf, imagens=(destino.parent, destino.stem))
+        if f != "dxf":
+            dxf_para_dwg(dxf, destino)
         return destino
 
     def imprimir(self):

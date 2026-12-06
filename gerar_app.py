@@ -1,16 +1,42 @@
-"""Prepara a versão web: copia o motor para docs/app/py e baixa a roda WebAssembly do PyMuPDF para docs/app/vendor.
+"""Prepara a versão web: copia o motor para docs/app/py, baixa a roda WebAssembly do PyMuPDF para docs/app/vendor e
+junta o ezdxf (py-cad.zip) e o openpyxl (py-excel.zip) do Python instalado, só os .py (o site carrega sob demanda).
 
 Uso: python gerar_app.py   (rodar depois de mexer no motor.py ou no ponte.py)
 """
 import hashlib
+import importlib.metadata
+import importlib.util
 import shutil
 import urllib.request
+import zipfile
 from pathlib import Path
 
 RAIZ = Path(__file__).parent
 APP = RAIZ / "docs" / "app"
 RODA = "pymupdf-1.28.2-cp313-abi3-pyemscripten_2025_0_wasm32.whl"
 URL = ("https://files.pythonhosted.org/packages/58/8c/d897dcd32a25b58186c968b15ce4324ca029e9d96460de12325314e390be/" + RODA)
+ZIPS = {"py-cad.zip": [("ezdxf", "ezdxf")], "py-excel.zip": [("openpyxl", "openpyxl"), ("et_xmlfile", "et-xmlfile")]}
+
+
+def juntar(destino, pacotes):
+    """Zip com os .py dos pacotes (sem .pyd, sem __pycache__) e, da pasta dist-info, os dados e as licenças.
+    Data fixa e ordem fixa: o mesmo Python instalado dá sempre o mesmo zip."""
+    itens = []
+    for modulo, distribuicao in pacotes:
+        pasta = Path(importlib.util.find_spec(modulo).origin).parent
+        itens += [(a, a.relative_to(pasta.parent)) for a in pasta.rglob("*.py") if "__pycache__" not in a.parts]
+        dist = importlib.metadata.distribution(distribuicao)
+        for f in dist.files or []:
+            if f.parts[0].endswith(".dist-info") and (f.name == "METADATA" or f.name.upper().startswith(("LICEN", "AUTHORS"))
+                                                       or "licenses" in f.parts):
+                itens.append((Path(dist.locate_file(f)), Path(*f.parts)))
+    with zipfile.ZipFile(destino, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+        for origem, nome in sorted(itens, key=lambda i: i[1].as_posix()):
+            info = zipfile.ZipInfo(nome.as_posix(), date_time=(1980, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            z.writestr(info, origem.read_bytes())
+    print(f"{destino.name}: {len(itens)} arquivos, {destino.stat().st_size} bytes")
+
 
 (APP / "py").mkdir(parents=True, exist_ok=True)
 for nome in ("motor.py", "ponte.py"):
@@ -21,3 +47,5 @@ if not (vendor / RODA).exists():
     with urllib.request.urlopen(URL, timeout=120) as r:
         (vendor / RODA).write_bytes(r.read())
 print("roda:", hashlib.sha256((vendor / RODA).read_bytes()).hexdigest()[:16], (vendor / RODA).stat().st_size, "bytes")
+for nome, pacotes in ZIPS.items():
+    juntar(vendor / nome, pacotes)

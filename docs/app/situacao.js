@@ -2,13 +2,23 @@
 // Mesmas mensagens do avisar() do baloneamento.py.
 import { estado, ouvir, temDesenho, EVENTOS } from "./estado.js";
 import { T } from "./textos.js";
+import { op } from "./opcoes.js";
 
 const $ = id => document.getElementById(id);
 
+// Aviso de número repetido: o próximo nº (sem zona) já está num balão.
+const avisoNumero = e => (e.baloes.some(b => b.n === e.proximo && !b.zona) ? "   ⚠ " + T("esse número já existe") : "");
+
 // Chip e mensagem para o estado atual: {chip, cor: "destaque"|"editar"|"texto", texto}. Sem DOM.
+// Dicas de uso desligadas nas Configurações: com o desenho aberto e sem seta pendente, só o aviso, se houver.
 export function textoSituacao(e = estado) {
-  const n = e.sel.size, p = e.proximo;
-  const aviso = e.baloes.some(b => b.n === p && !b.zona) ? "   ⚠ " + T("esse número já existe") : "";
+  const s = textoComDicas(e);
+  if (e.folhas.length && !e.pendente && !op("dicas")) s.texto = avisoNumero(e).trim();
+  return s;
+}
+
+function textoComDicas(e) {
+  const n = e.sel.size, p = e.proximo, aviso = avisoNumero(e);
   if (!e.folhas.length) return { chip: "", cor: "texto", texto: T("Abra um desenho (Ctrl+O) ou arraste o arquivo para a janela.") };
   if (e.pendente) return { chip: T("Seta"), cor: "destaque",
     texto: T("Clique na cota para fixar a ponta da seta  ·  Esc ou botão direito cancela") };

@@ -2,6 +2,7 @@
 import { ESTILO_PADRAO } from "./geometria.js";
 import * as H from "./historico.js";
 import { proximoSemZona } from "./baloes.js";
+import { op } from "./opcoes.js";
 
 // Eventos: "desenho" (abriu/fechou), "mudou" (balões, estilo ou cotas mudaram), "selecao", "folha" (trocou a folha),
 // "vista" (zoom ou posição da vista).
@@ -15,7 +16,7 @@ export const estado = {
   zonas: [],         // fase 3
   rotacao: {},       // fase 3: {pagina: graus}
   estilo: { ...ESTILO_PADRAO },
-  proximo: 1,        // número do próximo balão
+  proximo: 1,        // número do próximo balão (o desenho novo começa do "Número inicial" das Configurações)
   sel: new Set(),    // ids dos balões selecionados
   pendente: null,    // balão posto e com a seta ainda presa no mouse
   alterado: false,   // há mudança depois do último Salvar
@@ -38,7 +39,7 @@ export const temDesenho = () => estado.folhas.length > 0;
 // estilo = estilo inicial do desenho (copiado; o app passa o padrão guardado no navegador).
 export function reiniciar(nome = "", folhas = [], estilo = ESTILO_PADRAO) {
   Object.assign(estado, { nome, folhas, pagina: 0, baloes: [], zonas: [], rotacao: {}, estilo: { ...estilo },
-    proximo: 1, sel: new Set(), pendente: null, alterado: false, salvo: false, zoom: null });
+    proximo: op("numero_inicial"), sel: new Set(), pendente: null, alterado: false, salvo: false, zoom: null });
   hist = H.novoHistorico();
   if (folhas.length) H.guardar(hist, foto());
 }

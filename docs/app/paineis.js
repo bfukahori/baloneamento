@@ -7,6 +7,7 @@ import { limites, numeroBr, TIPOS, ESPECIAIS } from "./cotas.js";
 import { A, agendarAcoes, executar } from "./acoes.js";
 import { el, menuContexto, dica } from "./ui.js";
 import { icone } from "./icones.js";
+import { op, separadorDecimal } from "./opcoes.js";
 import { amostra } from "./estilo.js";
 import { T } from "./textos.js";
 
@@ -18,8 +19,6 @@ export const CAMPOS = [null, null, "cota", "tol", null, null, "tipo", "especial"
 const LARGURAS = [44, 50, 220, 110, 70, 70, 150, 130, 160];
 const LARGURA_MIN = 24, ULTIMA_MIN = 80;
 const OPCOES = { tipo: TIPOS, especial: ESPECIAIS };
-// Mín/Máx: separador e casas (as Configurações da fase 3 ligam ao idioma e ao "Casas decimais de Mín / Máx").
-const NUMEROS = { sep: ",", casas: 0 };
 
 let painelLista, listaEl, tituloLista, painelTabela, rolagem, tabela, corpoTabela, colunas = [], tituloTabela;
 let ordem = [];              // balões na ordem da lista e da tabela
@@ -35,8 +34,9 @@ export const tabelaVisivel = () => !!painelTabela && !painelTabela.hidden;
 
 // ---------------------------------------------------------------- textos das linhas (sem DOM)
 
-// Valores das 9 colunas da linha do balão d (o atualizar_lista do programa).
-export function valoresLinha(d, sep = NUMEROS.sep, casas = NUMEROS.casas) {
+// Valores das 9 colunas da linha do balão d (o atualizar_lista do programa). Mín/Máx com o separador e as casas das
+// Configurações ("auto" = o do idioma).
+export function valoresLinha(d, sep = separadorDecimal(), casas = op("casas")) {
   const [mn, mx] = limites(d.cota ?? "", d.tol ?? "");
   return [rotulo(d), String(d.pag + 1), d.cota ?? "", d.tol ?? "", numeroBr(mn, sep, casas), numeroBr(mx, sep, casas),
     T(d.tipo ?? "Dimensional"), T(d.especial ?? ""), d.obs ?? ""];

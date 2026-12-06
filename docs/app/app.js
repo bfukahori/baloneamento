@@ -14,6 +14,7 @@ import { montarNavegador } from "./navegador.js";
 import { montarEstilo, estiloInicial } from "./estilo.js";
 import { montarPaineis, fecharEdicao } from "./paineis.js";
 import { T } from "./textos.js";
+import { op } from "./opcoes.js";
 
 const $ = id => document.getElementById(id);
 let motorPronto = false;
@@ -52,7 +53,7 @@ async function salvarPdf() {
   const base = estado.nome.replace(/\.[^.]+$/, "");
   aguarde(T("Salvando {nome}…", { nome: base + ".pdf" }));
   try {
-    const pdf = await chamar("gravar_pdf", JSON.stringify({ baloes: estado.baloes, zonas: [], estilo: estado.estilo,
+    const pdf = await chamar("gravar_pdf", JSON.stringify({ baloes: estado.baloes, zonas: estado.zonas, estilo: estado.estilo,
       paginas: estado.folhas.map((_, i) => i) }));
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([pdf], { type: "application/pdf" }));
@@ -168,8 +169,6 @@ function registrarAcoes() {
 
 // ---------------------------------------------------------------- balões: numeração, exclusão, seleção
 
-const OPCOES = { confirmar_excluir: true };   // a fase 3 liga às Configurações
-
 function selecionarTudo() {
   cancelar();
   selecionar(estado.baloes.filter(d => d.pag === folhaMostrada()));
@@ -178,7 +177,7 @@ function selecionarTudo() {
 async function excluir() {
   const alvo = selecionados();
   if (!alvo.length) return;
-  if (OPCOES.confirmar_excluir && !(await confirmar(T("Excluir"), T("Excluir {n} balão(ões)?", { n: alvo.length })))) return;
+  if (op("confirmar_excluir") && !(await confirmar(T("Excluir"), T("Excluir {n} balão(ões)?", { n: alvo.length })))) return;
   cancelar();
   const ids = new Set(alvo.map(d => d.id));
   estado.baloes = estado.baloes.filter(d => !ids.has(d.id));

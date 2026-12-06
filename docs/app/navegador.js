@@ -8,6 +8,7 @@ import { svgEl } from "./desenho.js";
 import { vista, tamanhoArea, centrar, zoom, imagemDaFolha, mouseNaArea, ganchos } from "./visor.js";
 import { tamanhoNavegador, retanguloVisivel, fatorRoda } from "./vista.js";
 import { T } from "./textos.js";
+import { op } from "./opcoes.js";
 
 const ESPERA_CTRL = 180;   // ms: Ctrl+Z, Ctrl+S… não chegam a abrir o navegador
 const MARGEM = 10, TOPO = 26;
@@ -65,6 +66,7 @@ function esconder() {
 
 // Ctrl apertado ou solto (com o mouse na área): espera 180 ms para aparecer; solto, some se não está fixo.
 function mudarCtrl(apertado) {
+  apertado = apertado && op("navegador_ctrl");   // "Mostrar o navegador ao segurar o Ctrl" das Configurações
   if (apertado === ctrl) return;
   ctrl = apertado;
   clearTimeout(espera);

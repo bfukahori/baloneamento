@@ -11,6 +11,7 @@ import { aguarde, pronto, el } from "./ui.js";
 import { atualizarSituacao, mostrarMensagem } from "./situacao.js";
 import * as V from "./vista.js";
 import { T } from "./textos.js";
+import { op } from "./opcoes.js";
 
 const $ = id => document.getElementById(id);
 const ESPERA_AGUARDE = 300;    // ms: trocar de folha só mostra o Aguarde se demorar mais que isto
@@ -337,9 +338,9 @@ export function porBalao(p) {
   pendenteMudou();
 }
 
-// 2º clique: a ponta fica no ponto p. Balão novo: entra na lista, o próximo nº vira n + 1 (sem zona) e a cota é lida
-// depois (raio 7 mm), entrando também nos passos já guardados do histórico (mesmo se o balão já foi desfeito ou
-// excluído: o Refazer o traz com ela). Seta refeita: só grava.
+// 2º clique: a ponta fica no ponto p. Balão novo: entra na lista com o tipo padrão, o próximo nº vira n + 1 (sem
+// zona) e a cota é lida depois (se as Configurações mandam, no raio delas), entrando também nos passos já guardados do
+// histórico (mesmo se o balão já foi desfeito ou excluído: o Refazer o traz com ela). Seta refeita: só grava.
 export function fixarSeta(p) {
   const d = estado.pendente;
   if (!d) return;
@@ -351,10 +352,12 @@ export function fixarSeta(p) {
     return;
   }
   darId(d);
+  if (op("tipo_padrao") !== "Dimensional") d.tipo = op("tipo_padrao");
   estado.baloes.push(d);
   if (!d.zona) estado.proximo = d.n + 1;
   mudou();
-  chamar("ler_cota", d.pag, d.px, d.py, 7 * MM)
+  if (!op("ler_cota")) return;
+  chamar("ler_cota", d.pag, d.px, d.py, op("raio_cota") * MM)
     .then(c => {
       if (!c) return;
       const atual = receberCota(d.id, c);    // depois de desfazer/refazer o objeto é outro; excluído = null
