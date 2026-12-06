@@ -121,6 +121,33 @@ export function dadosDoProjeto() {
     rotacao: f.r ?? {}, zonas: f.z ?? [], baloes: f.b, historico: H.recorte(hist, PASSOS_GUARDADOS), quando: Date.now() };
 }
 
+// O projeto guardado dá para reabrir? Estragado ou de outro formato (balão sem folha ou sem posição, passo do histórico
+// que não é JSON...) = false, e o app abre o desenho limpo: a 1ª mudança grava por cima. Sem mexer em nada.
+export function projetoValido(p) {
+  const objeto = x => x != null && typeof x === "object" && !Array.isArray(x);
+  const num = x => typeof x === "number" && Number.isFinite(x);
+  const balao = d => objeto(d) && num(d.pag) && num(d.n) && num(d.x) && num(d.y);
+  const zona = z => objeto(z) && num(z.pag) && num(z.n) && Array.isArray(z.rect) && z.rect.length === 4 && z.rect.every(num);
+  try {
+    if (!objeto(p) || !Array.isArray(p.baloes) || !p.baloes.every(balao)) return false;
+    if (p.zonas != null && !(Array.isArray(p.zonas) && p.zonas.every(zona))) return false;
+    if (p.rotacao != null && !(objeto(p.rotacao) && Object.values(p.rotacao).every(num))) return false;
+    if (p.estilo != null && !objeto(p.estilo)) return false;
+    if (p.proximo != null && !num(p.proximo)) return false;
+    if (p.saida != null && !objeto(p.saida)) return false;
+    const h = p.historico;
+    if (h == null) return true;
+    if (!objeto(h) || !Array.isArray(h.pilha) || !Number.isInteger(h.i) || h.i < 0 || h.i >= h.pilha.length) return false;
+    return h.pilha.every(f => {
+      const o = typeof f === "string" ? JSON.parse(f) : null;
+      return objeto(o) && Array.isArray(o.b) && o.b.every(balao) && (o.z == null || (Array.isArray(o.z) && o.z.every(zona)))
+        && (o.r == null || (objeto(o.r) && Object.values(o.r).every(num))) && (o.e == null || objeto(o.e));
+    });
+  } catch {
+    return false;                       // passo do histórico que não é JSON
+  }
+}
+
 /* Reabre o projeto guardado depois do reiniciar, com as folhas já giradas no motor (p.rotacao e p.estilo já
    conferidos pelo app): balões, zonas, estilo, próximo nº, último Salvar e o histórico, como o abrir do programa. O que
    cair fora das folhas fica de fora. Continua sem "alterado". Devolve o nº de balões. */

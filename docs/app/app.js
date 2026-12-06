@@ -2,7 +2,7 @@
 import { chamar, chamarComProgresso, configurar, gravar } from "./motor.js";
 import { definirLarguras, MM } from "./geometria.js";
 import { estado, reiniciar, avisar, ouvir, temDesenho, selecionar, selecionados, mudou, voltar, rotacaoDoPasso,
-  restaurarProjeto } from "./estado.js";
+  restaurarProjeto, projetoValido } from "./estado.js";
 import { rotulo, renumerar, inserirNumero, acharConflito, trocarNumero, estiloCompleto } from "./baloes.js";
 import { A, acoes, ligar, executar, estaAtiva, atalhoDe, atualizarAcoes, ligarTeclado } from "./acoes.js";
 import { iniciarUi, aguarde, aguardeDica, pronto, aguardeFalhou, mensagem, menuContexto, pedirNumero, pedirTexto, confirmar,
@@ -19,8 +19,8 @@ import { montarPaineis, fecharEdicao } from "./paineis.js";
 import { T } from "./textos.js";
 import { op, ouvirOp } from "./opcoes.js";
 import { montarSalvar, salvar, salvarComo, imprimir, nomeSaida } from "./salvar.js";
-import { impressaoDigital, lerProjeto, ligarProjetos, acompanhar, guardarAgora, guardaNoNavegador, abrirBanco, listarRecentes,
-  lembrarRecente, limparRecentes, MAX_RECENTE } from "./projetos.js";
+import { impressaoDigital, lerProjeto, ligarProjetos, acompanhar, acompanhando, guardarAgora, guardaNoNavegador, abrirBanco,
+  listarRecentes, lembrarRecente, limparRecentes, MAX_RECENTE } from "./projetos.js";
 
 const $ = id => document.getElementById(id);
 let motorPronto = false;
@@ -39,8 +39,16 @@ async function abrirArquivo(arquivo) {
   aguarde(T("Abrindo {nome}…", { nome: arquivo.name }));
   try {
     const bytes = await arquivo.arrayBuffer();
-    // o projeto é do arquivo original (o DWG, não o DXF que o motor faz dele); o motor fica com os bytes depois
-    const chave = await impressaoDigital(bytes), projeto = await lerProjeto(chave);
+    // o projeto é do arquivo original (o DWG, não o DXF que o motor faz dele); o motor fica com os bytes depois. Sem a
+    // impressão digital (crypto.subtle só existe em https ou localhost) ou sem ler o projeto, abre sem guardar nada.
+    let chave = null, projeto = null;
+    try {
+      chave = await impressaoDigital(bytes);
+      projeto = await lerProjeto(chave);
+    } catch (e) {
+      console.warn("projeto guardado:", e);
+      chave = projeto = null;
+    }
     // DXF e DWG: na 1ª vez o motor carrega o ezdxf (e o LibreDWG), com o "Preparando…" no Aguarde
     const info = JSON.parse(await chamarComProgresso("abrir", aguardeDica, bytes, arquivo.name));
     reiniciar(arquivo.name, info.folhas, estiloInicial());
@@ -58,8 +66,8 @@ async function abrirArquivo(arquivo) {
     } finally {
       avisar("desenho");
     }
-    const grande = arquivo.size > MAX_RECENTE;
-    lembrarRecente({ chave, nome: arquivo.name, tamanho: arquivo.size, arquivo }, op("qtd_recentes"));
+    const grande = chave != null && arquivo.size > MAX_RECENTE;
+    if (chave) lembrarRecente({ chave, nome: arquivo.name, tamanho: arquivo.size, arquivo }, op("qtd_recentes"));
     const avisos = [];
     if (n) avisos.push(T("Continuando de onde parou ({n} balões)", { n }));
     if (grande && !avisouGrande) avisos.push(T("Arquivo acima de 50 MB: fica fora dos recentes (o trabalho continua guardado)."));
@@ -77,18 +85,32 @@ async function abrirArquivo(arquivo) {
 
 let avisouGrande = false;              // o aviso do arquivo acima de 50 MB sai uma vez por sessão
 
-// Reabre o projeto guardado do mesmo desenho, como o abrir do programa: as folhas giram no motor antes da 1ª aparecer e
-// volta o resto (com o histórico). Devolve o nº de balões.
+/* Reabre o projeto guardado do mesmo desenho, como o abrir do programa: as folhas giram no motor antes da 1ª aparecer e
+   volta o resto (com o histórico). Projeto estragado ou de outro formato, ou giro que o motor recusa: abre limpo (a 1ª
+   mudança grava por cima), para o desenho nunca ficar sem abrir. Devolve o nº de balões. */
 async function continuar(p) {
+  if (!projetoValido(p)) {
+    console.warn("projeto guardado ignorado: formato inesperado");
+    return 0;
+  }
   const n = estado.folhas.length;
   const rot = Object.fromEntries(Object.entries(rotacaoNormal(p.rotacao)).filter(([f]) => Number(f) < n));
-  if (Object.keys(rot).length) estado.folhas = await girarAoAbrir(rot);   // os balões foram gravados na folha já girada
+  if (Object.keys(rot).length) {
+    try {
+      estado.folhas = await girarAoAbrir(rot);   // os balões foram gravados na folha já girada
+    } catch (e) {
+      console.warn("projeto guardado ignorado: giro recusado:", e);
+      estado.folhas = await girarAoAbrir({});    // o motor volta ao desenho sem giro
+      return 0;
+    }
+  }
   return restaurarProjeto({ ...p, rotacao: rot, estilo: estiloCompleto(p.estilo ?? {}) });
 }
 
 // Fechar pergunta só com mudança depois de um Salvar em arquivo, como o pode_fechar do programa (os balões ficam
-// guardados no navegador). Sem guardar no navegador (janela anônima, bloqueio), pergunta com qualquer mudança.
-const perguntaAoFechar = () => temDesenho() && estado.alterado && (!!estado.saida || !guardaNoNavegador());
+// guardados no navegador). Sem guardar no navegador (janela anônima, bloqueio, gravação que falhou, desenho sem
+// impressão digital), pergunta com qualquer mudança.
+const perguntaAoFechar = () => temDesenho() && estado.alterado && (!!estado.saida || !guardaNoNavegador() || !acompanhando());
 
 // Mudança não salva: pergunta se salva antes, como o pode_fechar do programa.
 async function podeFechar() {
@@ -377,8 +399,10 @@ function ligarEventos() {
     ev.preventDefault();
     ev.returnValue = "";              // navegadores mais antigos só perguntam com o returnValue
   });
-  addEventListener("pagehide", () => guardarAgora());
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") guardarAgora(); });
+  // saindo da página (ou ela ficando escondida): a célula em edição grava antes, e o projeto vai junto
+  const sair = () => { fecharEdicao(true); guardarAgora(); };
+  addEventListener("pagehide", sair);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") sair(); });
   // a tela inicial mostra os recentes de novo ao voltar a ela
   ouvir("desenho", () => { if (!temDesenho()) mostrarRecentes(); });
   // Estilo das zonas mudou (Estilo › Zonas ou outra aba): zonas, rótulos (1.2, A-2…), lista e prévia acompanham, sem

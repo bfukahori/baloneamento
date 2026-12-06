@@ -8,6 +8,7 @@ import { ouvir, dadosDoProjeto } from "./estado.js";
 export const BANCO = "mapeamento";
 export const MAX_RECENTE = 50 * 1024 * 1024;   // arquivo maior não vira recente (o projeto dele fica guardado)
 const ESPERA = 1000;                            // ms depois do último "mudou" para gravar o projeto
+const PRAZO_BANCO = 3000;                       // ms: o banco que não abre até aqui (preso, bloqueado) fica de fora
 
 // SHA-256 do conteúdo (ArrayBuffer ou Uint8Array), em hexa.
 export async function impressaoDigital(bytes) {
@@ -20,21 +21,32 @@ export async function impressaoDigital(bytes) {
 let fabrica;             // o indexedDB usado (undefined = o do navegador); os testes trocam por um falso
 let banco = null;        // Promise<IDBDatabase | null> do banco aberto (null = sem IndexedDB)
 let aberto = false;      // o banco abriu: o trabalho fica guardado no navegador
+let gravacaoFalhou = false;   // a última gravação do projeto não passou (cota cheia mesmo depois de limpar)
 
 // Troca o indexedDB (testes) e esquece o banco aberto.
 export function usarBanco(idb) {
   fabrica = idb;
   banco = null;
   aberto = false;
+  gravacaoFalhou = false;
 }
 
-// O trabalho fica guardado no navegador? (false até o banco abrir, e sem IndexedDB.)
-export const guardaNoNavegador = () => aberto;
+// O trabalho fica guardado no navegador? (false até o banco abrir, sem IndexedDB e depois de uma gravação que falhou,
+// até a próxima passar.)
+export const guardaNoNavegador = () => aberto && !gravacaoFalhou;
 
-// Abre (uma vez) o banco; sem permissão, null.
+/* Abre (uma vez) o banco; sem permissão, null. Preso (outra aba segurando uma versão velha, navegador que não responde):
+   em 3 s desiste com null, e o abrir do desenho segue sem projeto. */
 export function abrirBanco() {
-  if (!banco) banco = new Promise(resolver => {
-    let pedido;
+  if (!banco) banco = new Promise(fim => {
+    let pedido, acabou = false;
+    const resolver = db => {
+      if (acabou) return void db?.close();       // chegou depois do prazo: fica de fora
+      acabou = true;
+      clearTimeout(prazo);
+      fim(db);
+    };
+    const prazo = setTimeout(() => resolver(null), PRAZO_BANCO);
     try {
       const idb = fabrica === undefined ? globalThis.indexedDB : fabrica;   // ler o indexedDB já pode dar erro (bloqueio)
       if (!idb) return resolver(null);
@@ -42,6 +54,7 @@ export function abrirBanco() {
     } catch {
       return resolver(null);
     }
+    pedido.onblocked = () => resolver(null);
     pedido.onupgradeneeded = () => {
       const db = pedido.result;
       if (!db.objectStoreNames.contains("projetos")) db.createObjectStore("projetos");
@@ -49,8 +62,12 @@ export function abrirBanco() {
     };
     pedido.onsuccess = () => {
       const db = pedido.result;
-      db.onversionchange = () => db.close();    // outra aba com um banco mais novo: esta larga o dela
-      aberto = true;
+      db.onversionchange = () => {              // outra aba com um banco mais novo: esta larga o dela e reabre no próximo uso
+        db.close();
+        banco = null;
+        aberto = false;
+      };
+      if (!acabou) aberto = true;
       resolver(db);
     };
     pedido.onerror = ev => {                    // janela anônima do Firefox antigo, disco cheio: sem guardar
@@ -181,6 +198,9 @@ export function acompanhar(chave) {
   avisou = false;
 }
 
+// Há desenho aberto com projeto guardado no navegador?
+export const acompanhando = () => atual != null;
+
 // Marca a gravação para 1 s depois (de novo a cada mudança).
 export function guardarDepois() {
   if (!atual) return;
@@ -196,6 +216,7 @@ export function guardarAgora() {
   marcada = null;
   const feito = gravarProjeto(atual, dadosDoProjeto());
   feito.then(ok => {
+    if (aberto) gravacaoFalhou = !ok;           // o Fechar volta a perguntar com qualquer mudança até gravar de novo
     if (ok || !aberto || avisou) return;
     avisou = true;
     aoFalhar();

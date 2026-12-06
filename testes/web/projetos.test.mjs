@@ -1,14 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { impressaoDigital, usarBanco, abrirBanco, guardaNoNavegador, lerProjeto, gravarProjeto, listarRecentes, lembrarRecente,
-  limparRecentes, MAX_RECENTE, ligarProjetos, acompanhar, guardarAgora } from "../../docs/app/projetos.js";
-import { estado, reiniciar, mudou, voltar, dadosDoProjeto, restaurarProjeto, PASSOS_GUARDADOS } from "../../docs/app/estado.js";
+  limparRecentes, MAX_RECENTE, ligarProjetos, acompanhar, acompanhando, guardarAgora } from "../../docs/app/projetos.js";
+import { estado, reiniciar, mudou, voltar, dadosDoProjeto, restaurarProjeto, projetoValido, PASSOS_GUARDADOS }
+  from "../../docs/app/estado.js";
 import { novoHistorico, guardar, recorte } from "../../docs/app/historico.js";
 
 /* IndexedDB falso em memória, só o que o projetos.js usa: open (com upgrade), transaction, objectStore com get, getAll,
    put, delete e clear. Cada transação trabalha numa cópia e só grava no fim; passando da cota (bytes do JSON, Blob pelo
    tamanho), ela é desfeita com QuotaExceededError, como no navegador. */
-function idbFalso({ cota = Infinity } = {}) {
+function idbFalso(limite = {}) {   // limite.cota (bytes) é lida a cada gravação: o teste pode mudar no meio
   const bancos = new Map();
   const copiar = v => (v instanceof Blob || v == null || typeof v !== "object" ? v
     : Array.isArray(v) ? v.map(copiar) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, copiar(x)])));
@@ -36,7 +37,7 @@ function idbFalso({ cota = Infinity } = {}) {
           };
         };
         setTimeout(() => {
-          if (modo === "readwrite" && tamanho(copia) > cota) {
+          if (modo === "readwrite" && tamanho(copia) > (limite.cota ?? Infinity)) {
             t.error = Object.assign(new Error("cota cheia"), { name: "QuotaExceededError" });
             return t.onabort?.();
           }
@@ -230,14 +231,70 @@ test("gravação sozinha: 1 s depois do último mudou, ou já ao fechar; falha a
   assert.deepEqual((await lerProjeto("k")).baloes.map(d => d.n), [1, 2]);
   assert.equal(await guardarAgora(), true);               // nada marcado: nada a fazer
 
-  usarBanco(idbFalso({ cota: 10 }));                      // o navegador recusa
+  const limite = { cota: 10 };
+  usarBanco(idbFalso(limite));                            // o navegador recusa
   await abrirBanco();
   acompanhar("k");
+  assert.equal(acompanhando(), true);
+  assert.equal(guardaNoNavegador(), true);
   for (let k = 0; k < 2; k++) {
     mudou();
     assert.equal(await guardarAgora(), false);
   }
   await new Promise(r => setTimeout(r, 0));
   assert.equal(falhas, 1);
+  assert.equal(guardaNoNavegador(), false);               // falhou: o Fechar pergunta com qualquer mudança
+  limite.cota = Infinity;                                 // abriu espaço: a próxima gravação passa
+  mudou();
+  assert.equal(await guardarAgora(), true);
+  await new Promise(r => setTimeout(r, 0));
+  assert.equal(guardaNoNavegador(), true);
+  acompanhar(null);
+  assert.equal(acompanhando(), false);
+  reiniciar();
+});
+
+test("banco preso: bloqueado ou sem resposta, desiste (null) e o abrir segue", async () => {
+  usarBanco({ open() { const p = {}; setTimeout(() => p.onblocked?.()); return p; } });
+  assert.equal(await abrirBanco(), null);
+  let fechou = false;                                     // sem resposta: 3 s; a resposta atrasada é fechada e ignorada
+  usarBanco({ open() { const p = {}; setTimeout(() => { p.result = { close() { fechou = true; } }; p.onsuccess?.(); }, 3300); return p; } });
+  const t0 = Date.now();
+  assert.equal(await abrirBanco(), null);
+  assert.ok(Date.now() - t0 >= 2900 && Date.now() - t0 < 3250);
+  await new Promise(r => setTimeout(r, 400));
+  assert.equal(fechou, true);
+  assert.equal(guardaNoNavegador(), false);
+});
+
+test("outra aba com banco mais novo: este fecha e reabre no próximo uso", async () => {
+  usarBanco(idbFalso());
+  const db = await abrirBanco();
+  await gravarProjeto("k", { nome: "a" });
+  db.onversionchange();
+  assert.equal(guardaNoNavegador(), false);
+  const outro = await abrirBanco();
+  assert.ok(outro && outro !== db);
+  assert.equal(guardaNoNavegador(), true);
+  assert.deepEqual(await lerProjeto("k"), { nome: "a" });
+});
+
+test("projeto guardado estragado ou de outro formato não é reaberto (o desenho abre limpo)", () => {
+  reiniciar("a.pdf", [[600, 400]]);
+  estado.baloes.push({ id: 1, n: 1, pag: 0, x: 10, y: 10, px: 20, py: 20 });
+  estado.zonas.push({ n: 1, pag: 0, rect: [0, 0, 100, 100] });
+  mudou();
+  const bom = JSON.parse(JSON.stringify(dadosDoProjeto()));
+  assert.equal(projetoValido(bom), true);
+  assert.equal(projetoValido({ baloes: [] }), true);       // mínimo: sem histórico
+  const ruins = [null, "texto", [], {}, { baloes: "x" }, { ...bom, baloes: [{ n: 1, pag: "0", x: 1, y: 1 }] },
+    { ...bom, baloes: [{ n: 1, pag: 0, x: null, y: 1 }] }, { ...bom, zonas: [{ n: 1, pag: 0, rect: [0, 0, 1] }] },
+    { ...bom, rotacao: { 0: "90" } }, { ...bom, estilo: [] }, { ...bom, proximo: "3" }, { ...bom, saida: "x" },
+    { ...bom, historico: { pilha: ["{nao é json"], i: 0 } }, { ...bom, historico: { pilha: bom.historico.pilha, i: 9 } },
+    { ...bom, historico: { pilha: [JSON.stringify({ b: [{ n: 1 }] })], i: 0 } }, { ...bom, historico: [] }];
+  for (const p of ruins) assert.equal(projetoValido(p), false, JSON.stringify(p)?.slice(0, 80));
+  const antes = JSON.stringify(estado.baloes);
+  for (const p of ruins) projetoValido(p);                 // conferir não mexe no estado
+  assert.equal(JSON.stringify(estado.baloes), antes);
   reiniciar();
 });
