@@ -305,6 +305,13 @@ export async function girarFolhas(rot, aplicar) {
   }
 }
 
+// Desenho reaberto com folhas giradas (projeto guardado): o motor gira antes da 1ª folha aparecer (chamar depois do
+// limparFolhas). Devolve as folhas já giradas, [[largura, altura], ...].
+export function girarAoAbrir(rot) {
+  rotMotor = { ...rot };
+  return girarMotor(rot);
+}
+
 // Girar à direita (90) ou à esquerda (270) a folha da tela: os balões e as zonas dela giram junto (no tamanho de
 // antes) e continuam em pé, como o girar do programa. Entra no desfazer.
 function girar(graus) {

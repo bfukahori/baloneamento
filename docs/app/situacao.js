@@ -42,7 +42,7 @@ export function atualizarSituacao() {
   chip.dataset.cor = s.cor;
   $("msg").textContent = s.texto;
   $("rot-sel").textContent = n ? T("{n} selecionado(s)", { n }) : "";
-  $("rot-zoom").textContent = temDesenho() && estado.zoom != null ? T("Zoom {z} %", { z: Math.round(estado.zoom) }) : "";
+  atualizarZoom();
   $("rot-qtd").textContent = T("{n} balões", { n: estado.baloes.length });
   atualizarTitulo();
 }
@@ -67,8 +67,13 @@ export function atualizarTitulo() {
   document.title = `${T("Mapeamento")} — ${estado.nome}${estado.alterado ? " *" : ""}`;
 }
 
-// A barra acompanha todos os eventos do estado.
+// Só o zoom da barra (a vista mudou: zoom, arrasto, janela de outro tamanho), sem apagar a mensagem pontual.
+function atualizarZoom() {
+  $("rot-zoom").textContent = temDesenho() && estado.zoom != null ? T("Zoom {z} %", { z: Math.round(estado.zoom) }) : "";
+}
+
+// A barra acompanha todos os eventos do estado; a vista mexe só no zoom (a mensagem pontual fica, como no programa).
 export function ligarSituacao() {
-  for (const e of EVENTOS) ouvir(e, atualizarSituacao);
+  for (const e of EVENTOS) ouvir(e, e === "vista" ? atualizarZoom : atualizarSituacao);
   atualizarSituacao();
 }

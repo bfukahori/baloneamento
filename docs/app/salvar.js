@@ -8,6 +8,7 @@ import { atualizarTitulo, mostrarMensagem } from "./situacao.js";
 import { icone } from "./icones.js";
 import { op } from "./opcoes.js";
 import { T } from "./textos.js";
+import { guardarDepois } from "./projetos.js";
 
 // FORMATOS do motor: formato → [nome, descrição, ícone, tipo]
 export const FORMATOS = {
@@ -303,6 +304,7 @@ function salvo(o, nomes, dest) {
   estado.saida = { formato: o.formato, folhas: o.folhas, dpi: o.dpi, qualidade: o.qualidade, nome: o.nome };
   estado.salvo = true;
   estado.alterado = false;
+  guardarDepois();                                  // o projeto leva o último Salvar
   atualizarTitulo();
   mostrarMensagem(T("Salvo: {arquivos}", { arquivos: nomes.slice(0, 3).join(", ") + (nomes.length > 3 ? " …" : "") }));
 }

@@ -1,23 +1,26 @@
 // Mapeamento na web — arranque: motor, ligação dos módulos, abrir e fechar (salvar e imprimir ficam no salvar.js).
 import { chamar, chamarComProgresso, configurar, gravar } from "./motor.js";
 import { definirLarguras, MM } from "./geometria.js";
-import { estado, reiniciar, avisar, temDesenho, selecionar, selecionados, mudou, voltar, rotacaoDoPasso } from "./estado.js";
-import { rotulo, renumerar, inserirNumero, acharConflito, trocarNumero } from "./baloes.js";
+import { estado, reiniciar, avisar, ouvir, temDesenho, selecionar, selecionados, mudou, voltar, rotacaoDoPasso,
+  restaurarProjeto } from "./estado.js";
+import { rotulo, renumerar, inserirNumero, acharConflito, trocarNumero, estiloCompleto } from "./baloes.js";
 import { A, acoes, ligar, executar, estaAtiva, atalhoDe, atualizarAcoes, ligarTeclado } from "./acoes.js";
 import { iniciarUi, aguarde, aguardeDica, pronto, aguardeFalhou, mensagem, menuContexto, pedirNumero, pedirTexto, confirmar,
-  perguntar } from "./ui.js";
+  perguntar, el, dica } from "./ui.js";
 import { icone } from "./icones.js";
 import { montarCabecalho, montarFaixa, mostrarAba } from "./faixa.js";
-import { ligarSituacao } from "./situacao.js";
+import { ligarSituacao, mostrarMensagem } from "./situacao.js";
 import { montarVisor, limparFolhas, irPara, cancelar, telaCheia, ganchos, achar, refazerSeta, moverSelecao,
-  folhaMostrada, largarGesto, centrar, ajustar, modoZona, emOrdem, girarFolhas } from "./visor.js";
-import { idZona, zonaEm, renumerarZona, nomearZona, excluirZona, baloesDaZona, mesmaRotacao } from "./zonas.js";
+  folhaMostrada, largarGesto, centrar, ajustar, modoZona, emOrdem, girarFolhas, girarAoAbrir } from "./visor.js";
+import { idZona, zonaEm, renumerarZona, nomearZona, excluirZona, baloesDaZona, mesmaRotacao, rotacaoNormal } from "./zonas.js";
 import { montarNavegador } from "./navegador.js";
 import { montarEstilo, estiloInicial } from "./estilo.js";
 import { montarPaineis, fecharEdicao } from "./paineis.js";
 import { T } from "./textos.js";
 import { op, ouvirOp } from "./opcoes.js";
 import { montarSalvar, salvar, salvarComo, imprimir, nomeSaida } from "./salvar.js";
+import { impressaoDigital, lerProjeto, ligarProjetos, acompanhar, guardarAgora, guardaNoNavegador, abrirBanco, listarRecentes,
+  lembrarRecente, limparRecentes, MAX_RECENTE } from "./projetos.js";
 
 const $ = id => document.getElementById(id);
 let motorPronto = false;
@@ -32,21 +35,36 @@ async function abrirArquivo(arquivo) {
     return mensagem(T("Mapeamento"), T("Não consegui abrir {nome}:", { nome: arquivo.name }) + "\n" +
       `${T("Desenhos")} (${EXTENSOES})`);
   if (!(await podeFechar())) return;
+  guardarAgora();                     // o que falta gravar do desenho de agora vai antes (os dados saem já)
   aguarde(T("Abrindo {nome}…", { nome: arquivo.name }));
   try {
+    const bytes = await arquivo.arrayBuffer();
+    // o projeto é do arquivo original (o DWG, não o DXF que o motor faz dele); o motor fica com os bytes depois
+    const chave = await impressaoDigital(bytes), projeto = await lerProjeto(chave);
     // DXF e DWG: na 1ª vez o motor carrega o ezdxf (e o LibreDWG), com o "Preparando…" no Aguarde
-    const info = JSON.parse(await chamarComProgresso("abrir", aguardeDica, await arquivo.arrayBuffer(), arquivo.name));
+    const info = JSON.parse(await chamarComProgresso("abrir", aguardeDica, bytes, arquivo.name));
     reiniciar(arquivo.name, info.folhas, estiloInicial());
+    acompanhar(chave);
     limparFolhas();
+    let n = 0;
     try {
+      if (projeto) n = await continuar(projeto);
       await irPara(0);
     } catch (e) {                     // a 1ª folha não veio: volta à tela inicial, sem desenho pela metade
+      acompanhar(null);               // (e o projeto guardado fica como estava)
       reiniciar();
       limparFolhas();
       throw e;
     } finally {
       avisar("desenho");
     }
+    const grande = arquivo.size > MAX_RECENTE;
+    lembrarRecente({ chave, nome: arquivo.name, tamanho: arquivo.size, arquivo }, op("qtd_recentes"));
+    const avisos = [];
+    if (n) avisos.push(T("Continuando de onde parou ({n} balões)", { n }));
+    if (grande && !avisouGrande) avisos.push(T("Arquivo acima de 50 MB: fica fora dos recentes (o trabalho continua guardado)."));
+    avisouGrande ||= grande;
+    if (avisos.length) mostrarMensagem(avisos.join("   ·   "));
   } catch (e) {
     pronto();
     await mensagem(T("Mapeamento"), e.codigo === "dwg"
@@ -57,11 +75,25 @@ async function abrirArquivo(arquivo) {
   }
 }
 
-// Mudança não salva: pergunta se salva antes, como o pode_fechar do programa. No site o trabalho ainda não fica
-// guardado no navegador (fase 3), então pergunta sempre que há mudança depois do último Salvar.
+let avisouGrande = false;              // o aviso do arquivo acima de 50 MB sai uma vez por sessão
+
+// Reabre o projeto guardado do mesmo desenho, como o abrir do programa: as folhas giram no motor antes da 1ª aparecer e
+// volta o resto (com o histórico). Devolve o nº de balões.
+async function continuar(p) {
+  const n = estado.folhas.length;
+  const rot = Object.fromEntries(Object.entries(rotacaoNormal(p.rotacao)).filter(([f]) => Number(f) < n));
+  if (Object.keys(rot).length) estado.folhas = await girarAoAbrir(rot);   // os balões foram gravados na folha já girada
+  return restaurarProjeto({ ...p, rotacao: rot, estilo: estiloCompleto(p.estilo ?? {}) });
+}
+
+// Fechar pergunta só com mudança depois de um Salvar em arquivo, como o pode_fechar do programa (os balões ficam
+// guardados no navegador). Sem guardar no navegador (janela anônima, bloqueio), pergunta com qualquer mudança.
+const perguntaAoFechar = () => temDesenho() && estado.alterado && (!!estado.saida || !guardaNoNavegador());
+
+// Mudança não salva: pergunta se salva antes, como o pode_fechar do programa.
 async function podeFechar() {
   fecharEdicao(true);                 // a célula em edição grava antes (pode ser a única mudança)
-  if (!temDesenho() || !estado.alterado) return true;
+  if (!perguntaAoFechar()) return true;
   const r = await perguntar(T("Mapeamento"), T("Salvar as alterações em {nome}?", { nome: nomeSaida() }),
     [["salvar", T("Salvar")], ["descartar", T("Descartar")]]);
   if (!r) return false;
@@ -72,10 +104,52 @@ async function podeFechar() {
 async function fecharDesenho() {
   if (!temDesenho() || !(await podeFechar())) return;
   cancelar();
+  guardarAgora();
+  acompanhar(null);
   reiniciar();
   limparFolhas();
   avisar("desenho");
   mostrarAba(1);
+}
+
+// ---------------------------------------------------------------- recentes
+
+// Abre a cópia guardada do recente r (com o nome que o arquivo tinha).
+const abrirRecente = r => abrirArquivo(new File([r.arquivo], r.nome, { type: r.arquivo?.type || "" }));
+
+// Data e hora curtas do idioma da página ("06/12/2026 14:30").
+function quando(ms) {
+  try {
+    return new Intl.DateTimeFormat(document.documentElement.lang || "pt-BR", { dateStyle: "short", timeStyle: "short" })
+      .format(new Date(ms));
+  } catch {
+    return new Date(ms).toLocaleString();
+  }
+}
+
+/* Arquivo › Recentes: os últimos desenhos (até "Arquivos recentes na lista") e Limpar a lista, embaixo do botão, como
+   o _encher_recentes do programa. Lista vazia: "Nenhum arquivo recente". */
+async function menuRecentes() {
+  const lista = (await listarRecentes()).slice(0, op("qtd_recentes"));
+  const r = document.querySelector('#faixa .bt[data-acao="recentes"]')?.getBoundingClientRect();
+  const itens = lista.length ? lista.map(x => ({ texto: x.nome, icone: "file-outline", faz: () => abrirRecente(x) }))
+    : [{ texto: T("Nenhum arquivo recente"), ativo: false }];
+  menuContexto(r?.width ? r.left : innerWidth / 2, r?.width ? r.bottom : innerHeight / 3, [...itens, "-",
+    { texto: T("Limpar a lista"), icone: "delete-outline", ativo: lista.length > 0,
+      faz: () => limparRecentes().then(mostrarRecentes) }]);
+}
+
+/* Recentes na tela inicial (até 6), como a TelaInicial do programa: o nome e, embaixo, quando foi aberto (no lugar da
+   pasta, que o site não sabe). Clicar abre a cópia guardada. */
+let pedidoRecentes = 0;
+async function mostrarRecentes() {
+  const meu = ++pedidoRecentes;
+  const lista = (await listarRecentes()).slice(0, Math.min(6, op("qtd_recentes")));
+  if (meu !== pedidoRecentes) return;          // outro pedido mais novo já está a caminho
+  $("recentes-inicio").replaceChildren(...(lista.length ? [el("div", { class: "titulo-recentes" }, T("Recentes"))] : []),
+    ...lista.map(x => el("button", { type: "button", class: "recente", onclick: () => abrirRecente(x) },
+      icone("file-outline", 22),
+      el("span", { class: "texto-recente" }, el("span", { class: "nome-recente" }, x.nome), el("small", {}, quando(x.quando))))));
 }
 
 // ---------------------------------------------------------------- ações e eventos
@@ -85,9 +159,10 @@ function registrarAcoes() {
     ativo: () => motorPronto, faz: () => $("arquivo").click() });
   A("salvar", { texto: T("Salvar"), icone: "content-save-outline", atalho: "Ctrl+S",
     dica: T("Grava de novo no mesmo arquivo e formato (na 1ª vez, pergunta onde)"), ativo: temDesenho, faz: salvar });
-  // Arquivo: Fechar fica sem atalho no site (o navegador toma o Ctrl+W); Recentes chega com os projetos guardados
+  // Arquivo: Fechar fica sem atalho no site (o navegador toma o Ctrl+W)
   A("fechar", { texto: T("Fechar"), icone: "close", dica: T("Fechar o desenho"), ativo: temDesenho, faz: fecharDesenho });
-  A("recentes", { texto: T("Recentes"), icone: "history", dica: T("Desenhos abertos por último"), futuro: true, faz() {} });
+  A("recentes", { texto: T("Recentes"), icone: "history", dica: T("Desenhos abertos por último"), ativo: () => motorPronto,
+    faz: menuRecentes });
   A("salvar_como", { texto: T("Salvar como"), icone: "content-save-edit-outline", atalho: "Ctrl+Shift+S",
     dica: T("Escolher outro formato (PDF, imagem, CAD ou Excel), qualidade e lugar"), ativo: temDesenho, faz: () => salvarComo() });
   // Exportar: o Salvar como já no formato. O DWG só o programa instalado grava.
@@ -293,16 +368,25 @@ function ligarEventos() {
   $("icone-abrir").replaceWith(icone("folder-open-outline", 20));
   inicio.addEventListener("click", () => executar("abrir"));
   ligar("abrir", a => inicio.setAttribute("aria-disabled", a.ativo() ? "false" : "true"));
-  // Mudança não salva: o navegador pergunta antes de fechar ou recarregar a aba (o texto da pergunta é dele)
+  // Fechar ou recarregar a aba: grava o que falta do projeto (o IndexedDB termina sozinho) e, com mudança não salva em
+  // arquivo, o navegador pergunta antes (o texto da pergunta é dele)
   addEventListener("beforeunload", ev => {
     fecharEdicao(true);
-    if (!temDesenho() || !estado.alterado) return;
+    guardarAgora();
+    if (!perguntaAoFechar()) return;
     ev.preventDefault();
     ev.returnValue = "";              // navegadores mais antigos só perguntam com o returnValue
   });
+  addEventListener("pagehide", () => guardarAgora());
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") guardarAgora(); });
+  // a tela inicial mostra os recentes de novo ao voltar a ela
+  ouvir("desenho", () => { if (!temDesenho()) mostrarRecentes(); });
   // Estilo das zonas mudou (Estilo › Zonas ou outra aba): zonas, rótulos (1.2, A-2…), lista e prévia acompanham, sem
   // entrar no desfazer (aplicar_zona do programa)
-  ouvirOp(chave => { if (chave.startsWith("zona_") && temDesenho()) avisar("mudou"); });
+  ouvirOp(chave => {
+    if (chave.startsWith("zona_") && temDesenho()) avisar("mudou");
+    if (chave === "qtd_recentes") mostrarRecentes();
+  });
   document.addEventListener("dragover", ev => ev.preventDefault());
   document.addEventListener("drop", ev => {
     ev.preventDefault();
@@ -325,6 +409,10 @@ montarFaixa();
 ligarEventos();
 ligarSituacao();
 ligarTeclado();
+ligarProjetos(() => mostrarMensagem(T("O navegador não deixou guardar o trabalho.")));
+// sem guardar no navegador, a dica do rótulo do arquivo ("o trabalho é guardado sozinho") não vale
+abrirBanco().then(db => { if (!db) dica($("rotulo-arquivo"), ""); });
+mostrarRecentes();
 aguarde(T("Preparando o Mapeamento…"), T("A primeira vez pode levar um minuto."));
 chamar("pronto")
   .then(() => chamar("larguras_hebo"))
@@ -340,3 +428,5 @@ chamar("pronto")
 // "Confira a internet e tente de novo.", "Tentar de novo" (os da fase 1), "Os desenhos não saem do seu computador."
 // "Descartar" (botão padrão do Qt na pergunta de salvar), "Não consegui abrir o DWG.",
 // "No programa de CAD, salve o desenho como DXF e abra o DXF aqui."
+// (Tarefa 6) "Limpar a lista", "Arquivo acima de 50 MB: fica fora dos recentes (o trabalho continua guardado).",
+// "O navegador não deixou guardar o trabalho."

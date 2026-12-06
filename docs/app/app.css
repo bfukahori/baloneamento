@@ -266,17 +266,30 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--destaque); }
 
 /* ---------------------------------------------------------------- tela inicial */
 .inicio {
-  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center;
   padding: 24px 16px 8vh; background: var(--fundo); text-align: center; overflow: auto;
   cursor: auto; touch-action: auto; user-select: text; -webkit-user-select: text;
 }
-.logo-inicio { width: 120px; height: 120px; }
+.logo-inicio { width: min(120px, 13vh); height: min(120px, 13vh); }   /* acompanha a altura, como o logo() do programa */
 .titulo-inicio { margin: 10px 0 4px; color: var(--titulo); font-weight: 600; font-size: clamp(24px, 4.7vh, 40px); }
 .subtitulo { margin: 0; color: var(--apagado); font-size: 14.5px; max-width: 640px; white-space: pre-wrap; }
 #abrir-inicio { margin-top: 26px; }
 button.primario .icone { color: inherit; }
 .dica-inicio { margin: 10px 0 0; color: var(--fraco); white-space: pre-wrap; }
 .privacidade { margin: 22px 0 0; color: var(--apagado); }
+/* recentes: lista como a do programa (linhas sem moldura, com um traço embaixo) */
+.recentes-inicio { display: flex; flex-direction: column; gap: 6px; width: min(560px, 100%); margin-top: 22px; }
+.recentes-inicio:empty { display: none; }
+.titulo-recentes { color: var(--fraco); font-size: 11px; text-align: left; }
+button.recente {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 14px; background: transparent; border: none;
+  border-bottom: 1px solid var(--borda); border-radius: 0; text-align: left; cursor: pointer;
+}
+button.recente:hover, button.recente:focus-visible { background: var(--botao); outline: none; }
+button.recente .icone { color: var(--destaque); }
+.texto-recente { display: flex; flex-direction: column; min-width: 0; }
+.nome-recente { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--texto); }
+.texto-recente small { color: var(--apagado); font-size: 12px; }
 
 /* ---------------------------------------------------------------- barra de situação */
 .situacao {

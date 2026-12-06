@@ -70,7 +70,7 @@ export function botao(acao, tamanho = "grande") {
   const a = acaoDe(acao);
   if (!a) throw new Error(`ação desconhecida: ${acao}`);
   const px = tamanho === "grande" ? 24 : 16;
-  const b = el("button", { type: "button", class: `bt ${tamanho}` });
+  const b = el("button", { type: "button", class: `bt ${tamanho}`, "data-acao": a.chave });   // data-acao: o menu Recentes acha o botão
   const rotulo = tamanho === "topo" ? null : el("span", { class: "rotulo-bt" });
   b.append(icone(a.icone, px));
   if (rotulo) b.append(rotulo);

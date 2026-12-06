@@ -108,6 +108,43 @@ export function voltar(passo) {
   return true;
 }
 
+// ---------------------------------------------------------------- projeto guardado no navegador
+
+export const PASSOS_GUARDADOS = 100;   // passos do desfazer que vão com o projeto (os mais novos, com o atual)
+
+/* O projeto do desenho aberto, como o salvar_projeto do programa mais o histórico: {nome, estilo, proximo, saida,
+   rotacao, zonas, baloes, historico: {pilha, i}, quando}. Balões, zonas, estilo e rotação vêm do passo atual do
+   histórico (o que já foi feito: a seta sendo refeita volta à ponta de antes). Tudo copiado agora. */
+export function dadosDoProjeto() {
+  const f = JSON.parse(hist.pilha[hist.i] ?? foto());
+  return { nome: estado.nome, estilo: f.e, proximo: estado.proximo, saida: estado.saida && { ...estado.saida },
+    rotacao: f.r ?? {}, zonas: f.z ?? [], baloes: f.b, historico: H.recorte(hist, PASSOS_GUARDADOS), quando: Date.now() };
+}
+
+/* Reabre o projeto guardado depois do reiniciar, com as folhas já giradas no motor (p.rotacao e p.estilo já
+   conferidos pelo app): balões, zonas, estilo, próximo nº, último Salvar e o histórico, como o abrir do programa. O que
+   cair fora das folhas fica de fora. Continua sem "alterado". Devolve o nº de balões. */
+export function restaurarProjeto(p) {
+  const dentro = x => x.pag < estado.folhas.length;
+  estado.baloes = (p.baloes ?? []).filter(dentro).map(darId);
+  estado.zonas = (p.zonas ?? []).filter(dentro);
+  estado.rotacao = { ...p.rotacao };
+  for (const k of Object.keys(estado.estilo)) delete estado.estilo[k];
+  Object.assign(estado.estilo, p.estilo);
+  estado.proximo = p.proximo ?? estado.proximo;
+  estado.saida = p.saida ?? null;
+  hist = H.novoHistorico();
+  const h = p.historico;
+  if (h && Array.isArray(h.pilha) && h.i >= 0 && h.i < h.pilha.length) {
+    hist.pilha = [...h.pilha];
+    hist.i = h.i;
+    for (const f of hist.pilha) for (const d of JSON.parse(f).b ?? []) darId(d);   // id novo não repete um do refazer
+    hist.pilha[hist.i] = foto();        // o passo atual é o desenho como voltou (sem o que caiu fora das folhas)
+  } else H.guardar(hist, foto());
+  estado.alterado = false;
+  return estado.baloes.length;
+}
+
 /* A cota lida do desenho chega depois do clique que pôs o balão id. Entra sempre nos passos guardados do histórico
    (onde o balão ainda não tem cota), mesmo se o balão já foi desfeito ou excluído: o Refazer o traz com ela. No balão
    atual, só se ele existe e ainda está sem cota. Devolve o balão atual que recebeu a cota, ou null. */
