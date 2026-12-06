@@ -61,6 +61,40 @@ export function girarPonto(x, y, w, h, graus) {
   return { 90: [h - y, x], 180: [w - x, h - y], 270: [y, w - x] }[((graus % 360) + 360) % 360] ?? [x, y];
 }
 
+/* Girar a folha pag (w × h antes do giro) "graus" no sentido horário: os balões dela (centro e ponta) e as zonas vão
+   junto e continuam em pé, como o girar do programa. A rotação do estado não muda aqui (somarGiro). */
+export function girarFolha(e, pag, graus, w, h) {
+  for (const d of e.baloes) {
+    if (d.pag !== pag) continue;
+    [d.x, d.y] = girarPonto(d.x, d.y, w, h, graus);
+    if (d.px != null) [d.px, d.py] = girarPonto(d.px, d.py, w, h, graus);
+  }
+  for (const z of e.zonas) {
+    if (z.pag !== pag) continue;
+    const [ax, ay] = girarPonto(z.rect[0], z.rect[1], w, h, graus), [bx, by] = girarPonto(z.rect[2], z.rect[3], w, h, graus);
+    z.rect = [Math.min(ax, bx), Math.min(ay, by), Math.max(ax, bx), Math.max(ay, by)];
+  }
+}
+
+// Rotação {folha: graus} como o motor guarda (aplicar_rotacao): de 0 a 359, sem as folhas em 0.
+export function rotacaoNormal(rot) {
+  const r = {};
+  for (const [p, g] of Object.entries(rot ?? {})) {
+    const n = ((g % 360) + 360) % 360;
+    if (n) r[p] = n;
+  }
+  return r;
+}
+
+// Rotação depois de girar a folha pag mais "graus" (90 = à direita, 270 = à esquerda).
+export const somarGiro = (rot, pag, graus) => rotacaoNormal({ ...rot, [pag]: (rot?.[pag] ?? 0) + graus });
+
+// As duas rotações deixam as folhas iguais?
+export function mesmaRotacao(a, b) {
+  const x = rotacaoNormal(a), y = rotacaoNormal(b);
+  return Object.keys(x).length === Object.keys(y).length && Object.keys(x).every(p => x[p] === y[p]);
+}
+
 // Zona da folha pag que contém o ponto (a menor, se uma estiver dentro da outra), ou null.
 export function zonaEm(zonas, pag, x, y) {
   let melhor = null, area = Infinity;

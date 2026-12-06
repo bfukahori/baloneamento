@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { A, acoes, casaAtalho, dicaDe, tratarTecla, lerAtalho, ligar, atualizarAcoes, agendarAcoes, executar } from "../../docs/app/acoes.js";
+import { A, acoes, casaAtalho, dicaDe, tratarTecla, lerAtalho, ligar, atualizarAcoes, agendarAcoes, executar, definirBloqueio } from "../../docs/app/acoes.js";
 
 const tecla = (key, mod = {}, target = { tagName: "DIV" }) => {
   const ev = { key, target, ctrlKey: false, shiftKey: false, altKey: false, metaKey: false, repeat: false, ...mod,
@@ -92,4 +92,27 @@ test("agendarAcoes: vários avisos seguidos = uma atualização; o executar no m
   assert.equal(vezes, 1);
   await Promise.resolve();
   assert.equal(vezes, 1);
+});
+
+test("Ctrl+R com o Aguarde ou um diálogo na frente: não gira nem recarrega a página", () => {
+  let giros = 0;
+  A("t_girar", { texto: "Girar à direita", icone: "rotate-right", atalho: "Ctrl+R", faz: () => giros++ });
+  definirBloqueio(() => true);
+  try {
+    const ev = tecla("r", { ctrlKey: true });
+    assert.equal(tratarTecla(ev), null);
+    assert.equal(ev.defaultPrevented, true);
+    const campo = tecla("a", { ctrlKey: true }, { tagName: "INPUT" });     // Ctrl+A no campo do diálogo é do campo
+    A("t_tudo2", { texto: "Selecionar tudo", icone: "select-all", atalho: "Ctrl+A", faz() {} });
+    assert.equal(tratarTecla(campo), null);
+    assert.equal(campo.defaultPrevented, false);
+    const f = tecla("f");                                                   // tecla sem Ctrl: o navegador segue com ela
+    assert.equal(tratarTecla(f), null);
+    assert.equal(f.defaultPrevented, false);
+  } finally {
+    definirBloqueio(() => false);
+  }
+  assert.equal(giros, 0);
+  assert.equal(tratarTecla(tecla("r", { ctrlKey: true })), "t_girar");
+  assert.equal(giros, 1);
 });

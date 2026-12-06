@@ -27,8 +27,9 @@ function recalcular() {
   medida = tamanhoNavegador(aw, ah, f[0], f[1]);
   Object.assign(mini.style, { width: `${medida.larg}px`, height: `${medida.alt}px` });
   svg.setAttribute("viewBox", `0 0 ${medida.larg} ${medida.alt}`);
-  const url = imagemDaFolha();
-  if (url && img.getAttribute("src") !== url) img.src = url;
+  const url = imagemDaFolha();                      // depois de girar, a imagem da folha girada
+  if (!url) img.removeAttribute("src");
+  else if (img.getAttribute("src") !== url) img.src = url;
 }
 
 // Pontos dos balões da folha (selecionados maiores e em destaque) e o retângulo da vista, com o resto escurecido.

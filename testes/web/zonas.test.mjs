@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import fs from "fs";
 import { definirLarguras } from "../../docs/app/geometria.js";
 import { ZONA, idZona, nomeZona, geometriaZona, girarPonto, zonaEm, novoBalao, criarZona, renumerarZona, nomearZona,
-  excluirZona, baloesDaZona } from "../../docs/app/zonas.js";
+  excluirZona, baloesDaZona, girarFolha, rotacaoNormal, somarGiro, mesmaRotacao } from "../../docs/app/zonas.js";
 import { PADROES } from "../../docs/app/opcoes.js";
 
 const { larguras, casos, giros } = JSON.parse(fs.readFileSync(new URL("zonas_casos.json", import.meta.url), "utf8"));
@@ -88,4 +88,29 @@ test("criar, renumerar (troca com a outra), nomear e excluir a zona", () => {
   excluirZona(e, z1);
   assert.deepEqual(e.zonas, [z2]);
   assert.deepEqual(e.baloes.map(x => x.zona ?? null), [1, null]);
+});
+
+test("girarFolha: balões (centro e ponta) e zonas da folha giram; os das outras folhas, não", () => {
+  const e = { baloes: [{ pag: 0, x: 10, y: 20, px: 30, py: 40 }, { pag: 0, x: 5, y: 6, px: null, py: null },
+    { pag: 1, x: 10, y: 20, px: 30, py: 40 }], zonas: [{ n: 1, pag: 0, rect: [10, 20, 110, 70] }, { n: 2, pag: 1, rect: [1, 2, 3, 4] }] };
+  girarFolha(e, 0, 90, 600, 400);                                           // folha 600 × 400 vira 400 × 600
+  assert.deepEqual([e.baloes[0].x, e.baloes[0].y, e.baloes[0].px, e.baloes[0].py], [380, 10, 360, 30]);
+  assert.deepEqual([e.baloes[1].x, e.baloes[1].y, e.baloes[1].px, e.baloes[1].py], [394, 5, null, null]);
+  assert.deepEqual(e.baloes[2], { pag: 1, x: 10, y: 20, px: 30, py: 40 });
+  assert.deepEqual(e.zonas[0].rect, [330, 10, 380, 110]);                  // retângulo de novo com x0 < x1 e y0 < y1
+  assert.deepEqual(e.zonas[1].rect, [1, 2, 3, 4]);
+  girarFolha(e, 0, 270, 400, 600);                                          // à esquerda volta ao que era
+  assert.deepEqual([e.baloes[0].x, e.baloes[0].y, e.baloes[0].px, e.baloes[0].py], [10, 20, 30, 40]);
+  assert.deepEqual(e.zonas[0].rect, [10, 20, 110, 70]);
+});
+
+test("rotação como o motor guarda: de 0 a 359, sem as folhas em 0", () => {
+  assert.deepEqual(rotacaoNormal({ 0: 360, 1: -90, 2: 450 }), { 1: 270, 2: 90 });
+  assert.deepEqual(somarGiro({}, 0, 90), { 0: 90 });
+  assert.deepEqual(somarGiro({ 0: 270, 1: 90 }, 0, 90), { 1: 90 });
+  assert.deepEqual(somarGiro({ 0: 90 }, 0, 270), {});
+  assert.ok(mesmaRotacao({ 0: 360 }, {}));
+  assert.ok(mesmaRotacao({ "1": 90 }, { 1: 90 }));
+  assert.ok(!mesmaRotacao({ 0: 90 }, { 0: 270 }));
+  assert.ok(!mesmaRotacao({ 0: 90 }, { 0: 90, 1: 180 }));
 });

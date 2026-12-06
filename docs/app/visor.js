@@ -2,14 +2,14 @@
 // navegador), o mouse, o fantasma do próximo balão e a seta presa que anda na borda. Como a classe Visor do programa.
 // Seleção, arrasto e laço ficam aqui (pelos ganchos aoClicar/aoArrastar/aoSoltar); os menus e o duplo clique, no app.js.
 // As zonas são desenhadas por baixo dos balões e criadas aqui (botão direito arrastando, ou o esquerdo com Nova zona).
-import { chamar } from "./motor.js";
+import { chamar, girar as girarMotor } from "./motor.js";
 import { contorno, MM } from "./geometria.js";
 import { estado, darId, avisar, ouvir, temDesenho, selecionar, alternar, selecionados, mudou, receberCota } from "./estado.js";
 import { achar as acharBalao, dentroDoLaco, moverBaloes, rotulo, efetivo } from "./baloes.js";
 import { svgEl as elemento, desenharBalao as desenharCom, desenharZona } from "./desenho.js";
-import { ZONA, novoBalao, criarZona } from "./zonas.js";
+import { ZONA, novoBalao, criarZona, girarFolha, somarGiro } from "./zonas.js";
 import { A, agendarAcoes, emCampo } from "./acoes.js";
-import { aguarde, pronto, el } from "./ui.js";
+import { aguarde, pronto, el, mensagem } from "./ui.js";
 import { atualizarSituacao, mostrarMensagem } from "./situacao.js";
 import * as V from "./vista.js";
 import { T } from "./textos.js";
@@ -26,8 +26,11 @@ let mostrada = -1;                         // folha que está na tela (-1 = nenh
 let destino = -1;                          // folha pedida (a que está carregando, ou a mostrada); -1 = nenhuma
 let carga = 0;                             // conta as trocas de folha: a mais nova ganha
 let geracao = 0;                           // conta os desenhos (limparFolhas): imagem de desenho velho é jogada fora
-const pedidos = new Map();                 // pagina → Promise da URL da imagem (cada folha é renderizada uma vez)
-const imagens = new Map();                 // pagina → URL de objeto da imagem já pronta
+const pedidos = new Map();                 // "folha@graus" → Promise da URL da imagem (cada uma é renderizada uma vez)
+const imagens = new Map();                 // "folha@graus" → URL de objeto da imagem já pronta
+let rotMotor = {};                         // rotação que o motor tem (ou vai ter: o pedido já foi), {folha: graus}
+let urlMostrada = null;                    // URL da imagem que está na tela
+let girando = false;                       // giro andando: o mouse na folha e a troca de folha esperam
 let refazendo = null;                      // Refazer seta: [px, py] da ponta antiga do pendente (null = balão novo)
 let mouse = null;                          // posição do mouse na área (px), ou null fora dela (ou sobre o navegador)
 let dentro = false;                        // o mouse está sobre a área (navegador incluído)
@@ -68,7 +71,7 @@ export function tamanhoArea() {                                    // px, com fr
   return { w: r.width, h: r.height };
 }
 export const mouseNaArea = () => dentro;
-export const imagemDaFolha = () => imagens.get(mostrada) ?? null;  // URL da imagem mostrada (o navegador usa)
+export const imagemDaFolha = () => urlMostrada;                    // URL da imagem mostrada (o navegador usa)
 const dimensoes = () => estado.folhas[mostrada] ?? estado.folhas[estado.pagina] ?? [1, 1];
 
 // Ponto da folha (pt) sob o evento do mouse.
@@ -129,21 +132,23 @@ function deslocar(dx, dy) {
 
 // ---------------------------------------------------------------- folhas
 
-// URL da imagem da folha i: um pedido só por folha (dois PgDn depressa não renderizam a folha duas vezes). Se o desenho
-// mudou enquanto a folha renderizava, a URL nem é criada e a Promise falha.
-function urlDaFolha(i) {
-  if (!pedidos.has(i)) {
-    const minha = geracao, [w, h] = estado.folhas[i];
+// URL da imagem da folha i: um pedido só por folha e rotação (dois PgDn depressa não renderizam a folha duas vezes; o
+// desfazer de um giro reaproveita a imagem de antes). A chave leva os graus que o motor terá quando o pedido chegar
+// lá (os pedidos andam em ordem). Se o desenho mudou enquanto a folha renderizava, a URL nem é criada e a Promise falha.
+function urlDaFolha(i, [w, h] = estado.folhas[i]) {
+  const chave = `${i}@${rotMotor[i] ?? 0}`;
+  if (!pedidos.has(chave)) {
+    const minha = geracao;
     const pedido = chamar("folha_png", i, V.escalaImagem(w, h)).then(png => {
       if (minha !== geracao) throw new Error("desenho trocado");
       const url = URL.createObjectURL(new Blob([png], { type: "image/png" }));
-      imagens.set(i, url);
+      imagens.set(chave, url);
       return url;
     });
-    pedido.catch(() => { if (pedidos.get(i) === pedido) pedidos.delete(i); });   // falhou: o próximo pedido tenta de novo
-    pedidos.set(i, pedido);
+    pedido.catch(() => { if (pedidos.get(chave) === pedido) pedidos.delete(chave); });   // falhou: o próximo tenta de novo
+    pedidos.set(chave, pedido);
   }
-  return pedidos.get(i);
+  return pedidos.get(chave);
 }
 
 // Esquece as imagens das folhas (desenho novo ou fechado) e volta à tela inicial.
@@ -152,6 +157,9 @@ export function limparFolhas() {
   imagens.clear();
   pedidos.clear();
   geracao++;
+  rotMotor = {};                               // o motor abre o desenho sem giro
+  urlMostrada = null;
+  girando = false;
   mostrada = destino = -1;
   carga++;
   gesto = null;
@@ -169,12 +177,12 @@ export function limparFolhas() {
 // Mostra a folha i (0 = a 1ª) em Folha inteira. Cancela o balão pendente. Devolve uma Promise.
 // Pedir a folha que já está carregando não faz nada; pedir a mostrada enquanto outra carrega desiste da outra.
 export async function irPara(i) {
+  if (girando) return atualizarCombo();         // a folha girando fica na tela até o giro acabar
   if (!temDesenho() || !(i >= 0 && i < estado.folhas.length) || i === destino) return;
   cancelar();
   const minha = ++carga;
   destino = i;
   if (i === mostrada) {                          // voltou à folha da tela antes da outra chegar
-    imagem.src = imagens.get(i);
     atualizarCombo();
     agendarAcoes();
     return;
@@ -182,23 +190,39 @@ export async function irPara(i) {
   agendarAcoes();                              // Anterior/Próxima já contam da folha pedida
   let mostrou = false;
   const timer = setTimeout(() => { mostrou = true; aguarde(T("Carregando a folha {n}…", { n: i + 1 })); }, ESPERA_AGUARDE);
-  let url;
+  let nova;
   try {
     try {
-      url = await urlDaFolha(i);
+      nova = await imagemPronta(await urlDaFolha(i));
     } catch (e) {
       if (minha !== carga) return;               // outra troca (ou outro desenho) já tomou o lugar
       destino = mostrada;
       throw e;
     }
-    if (minha !== carga) return;
-    imagem.src = url;
-    await imagem.decode().catch(() => {});
   } finally {
     clearTimeout(timer);
     if (mostrou) pronto();
   }
   if (minha !== carga) return;
+  mostrarFolha(i, nova);
+}
+
+// <img> com a imagem url já decodificada, fora da tela (url null = vazio). Trocar o elemento inteiro põe a imagem nova
+// no mesmo quadro dos balões; trocar só o src deixaria a velha na tela até a nova carregar.
+async function imagemPronta(url) {
+  const nova = el("img", { id: "imagem", alt: "", draggable: "false" });
+  if (url) {
+    nova.src = url;
+    await nova.decode().catch(() => {});
+  }
+  return nova;
+}
+
+// Põe na tela a folha i com a imagem nova (imagemPronta) em Folha inteira, redesenha e avisa "folha".
+function mostrarFolha(i, nova) {
+  imagem.replaceWith(nova);
+  imagem = nova;
+  urlMostrada = nova.getAttribute("src");
   const [w, h] = estado.folhas[i];
   mostrada = estado.pagina = i;
   Object.assign(folha.style, { width: `${w}px`, height: `${h}px` });
@@ -209,6 +233,82 @@ export async function irPara(i) {
   redesenhar();
   atualizarCombo();
   avisar("folha");
+}
+
+// ---------------------------------------------------------------- girar
+
+// Giros e desfazer/refazer em ordem: o que chega durante um giro espera ele acabar (a imagem da folha e os balões
+// nunca se desencontram). Sem giro andando, f roda na hora.
+let fila = Promise.resolve(), naFila = 0;
+export function emOrdem(f) {
+  const r = naFila ? fila.then(f) : f();
+  if (!(r instanceof Promise)) return;
+  naFila++;
+  fila = r.catch(e => console.error(e)).finally(() => naFila--);
+}
+
+/* Gira as folhas no motor (rot = {folha: graus}, a partir do original) e mostra de novo a folha da tela. A imagem
+   nova é carregada antes; aplicar() (que gira os balões, ou volta a foto do desfazer) e a troca da imagem vêm no mesmo
+   passo, então os balões nunca ficam girados sobre a imagem velha. Cancela o balão pendente; a vista volta à folha
+   inteira, como o ir_para do programa. Aguarde "Girando a folha…" se passar de 0,3 s; se o motor falhar, nada muda. */
+export async function girarFolhas(rot, aplicar) {
+  cancelar();
+  largarGesto();
+  const minha = geracao, i = mostrada >= 0 ? mostrada : estado.pagina;
+  let mostrou = false;
+  const timer = setTimeout(() => { mostrou = true; aguarde(T("Girando a folha…")); }, ESPERA_AGUARDE);
+  girando = true;
+  carga++;                                       // uma troca de folha que ainda carregava desiste
+  destino = i;
+  rotMotor = { ...rot };
+  try {
+    let folhas;
+    try {
+      folhas = await girarMotor(rot);
+    } catch (e) {                                // o motor volta ao giro de antes (a imagem e os balões não mudaram)
+      if (minha === geracao) {
+        rotMotor = { ...estado.rotacao };
+        girarMotor(estado.rotacao).catch(() => {});
+      }
+      throw e;
+    }
+    let nova, falha = null;
+    try {
+      nova = await imagemPronta(await urlDaFolha(i, folhas[i]));
+    } catch (e) {
+      falha = e;
+      nova = await imagemPronta(null);           // a imagem não veio: a folha fica sem a velha por baixo
+    }
+    if (minha !== geracao) return;               // outro desenho (ou fechou) enquanto girava
+    estado.folhas = folhas;                      // daqui em diante, tudo no mesmo passo
+    aplicar();
+    mostrarFolha(i, nova);
+    if (falha) throw falha;
+  } catch (e) {
+    if (minha !== geracao) return;
+    clearTimeout(timer);
+    pronto();
+    await mensagem(T("Mapeamento"), T("Não consegui girar a folha:") + "\n" + e.message);
+  } finally {
+    clearTimeout(timer);
+    if (mostrou) pronto();
+    if (minha === geracao) girando = false;
+  }
+}
+
+// Girar à direita (90) ou à esquerda (270) a folha da tela: os balões e as zonas dela giram junto (no tamanho de
+// antes) e continuam em pé, como o girar do programa. Entra no desfazer.
+function girar(graus) {
+  emOrdem(() => {
+    const p = mostrada;
+    if (!temDesenho() || p < 0) return;
+    const [w, h] = estado.folhas[p], rot = somarGiro(estado.rotacao, p, graus);
+    return girarFolhas(rot, () => {
+      girarFolha(estado, p, graus, w, h);
+      estado.rotacao = rot;
+      mudou();
+    });
+  });
 }
 
 // Combo "Folha" ({i} de {n}) para a faixa (a Tarefa 6 põe no grupo Folha). Sempre o mesmo elemento.
@@ -559,7 +659,7 @@ const telaDe = ev => { const r = area.getBoundingClientRect(); return { x: ev.cl
 const noNavegador = ev => !!ev.target.closest?.(".navegador");
 
 function aoApertar(ev) {
-  if (!temDesenho() || mostrada < 0 || noNavegador(ev)) return;
+  if (!temDesenho() || mostrada < 0 || girando || noNavegador(ev)) return;
   area.focus({ preventScroll: true });
   const tela = telaDe(ev), p = V.paraFolha(v, tela.x, tela.y);
   mouse = tela;
@@ -695,11 +795,11 @@ function registrarAcoes() {
     ativo: () => temDesenho() && pagina() > 0, faz: () => irPara(pagina() - 1) });
   A("seguinte", { texto: T("Próxima"), icone: "chevron-right", atalho: "PageDown", dica: T("Próxima folha"),
     ativo: () => temDesenho() && pagina() < n() - 1, faz: () => irPara(pagina() + 1) });
-  // Girar chega na fase 3 (desabilitado, com a dica da próxima etapa)
+  // Ctrl+R é do app: o teclado (acoes.js) faz o preventDefault e a página não recarrega
   A("girar_esq", { texto: T("Girar à esquerda"), curto: T("À esquerda"), icone: "rotate-left", atalho: "Ctrl+Shift+R",
-    dica: T("Gira a folha 90° no sentido anti-horário (os balões giram junto)"), futuro: true, faz() {} });
+    dica: T("Gira a folha 90° no sentido anti-horário (os balões giram junto)"), ativo: temDesenho, faz: () => girar(270) });
   A("girar_dir", { texto: T("Girar à direita"), curto: T("À direita"), icone: "rotate-right", atalho: "Ctrl+R",
-    dica: T("Gira a folha 90° no sentido horário (os balões giram junto)"), futuro: true, faz() {} });
+    dica: T("Gira a folha 90° no sentido horário (os balões giram junto)"), ativo: temDesenho, faz: () => girar(90) });
   A("cheia", { texto: T("Tela cheia"), icone: "fullscreen", atalho: "F11", dica: T("Tela cheia"),
     ativo: () => !!document.documentElement.requestFullscreen, marcado: () => !!document.fullscreenElement, faz: telaCheia });
 }
@@ -758,4 +858,4 @@ export function moverSelecao(dx, dy) {
 
 export const folhaMostrada = () => mostrada;
 
-// textos novos: nenhum (todos do baloneamento.py)
+// textos novos: "Não consegui girar a folha:"

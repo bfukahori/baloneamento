@@ -1,7 +1,7 @@
 // Mapeamento na web — arranque: motor, ligação dos módulos, abrir e salvar.
 import { chamar, configurar } from "./motor.js";
 import { definirLarguras, MM } from "./geometria.js";
-import { estado, reiniciar, avisar, temDesenho, selecionar, selecionados, mudou, voltar } from "./estado.js";
+import { estado, reiniciar, avisar, temDesenho, selecionar, selecionados, mudou, voltar, rotacaoDoPasso } from "./estado.js";
 import { rotulo, renumerar, inserirNumero, acharConflito, trocarNumero } from "./baloes.js";
 import { A, acoes, ligar, executar, estaAtiva, atalhoDe, atualizarAcoes, ligarTeclado } from "./acoes.js";
 import { iniciarUi, aguarde, pronto, aguardeFalhou, mensagem, menuContexto, pedirNumero, pedirTexto, confirmar,
@@ -10,8 +10,8 @@ import { icone } from "./icones.js";
 import { montarCabecalho, montarFaixa, mostrarAba } from "./faixa.js";
 import { ligarSituacao, atualizarTitulo } from "./situacao.js";
 import { montarVisor, limparFolhas, irPara, cancelar, telaCheia, ganchos, achar, refazerSeta, moverSelecao,
-  folhaMostrada, largarGesto, centrar, ajustar, modoZona } from "./visor.js";
-import { ZONA, idZona, zonaEm, renumerarZona, nomearZona, excluirZona, baloesDaZona } from "./zonas.js";
+  folhaMostrada, largarGesto, centrar, ajustar, modoZona, emOrdem, girarFolhas } from "./visor.js";
+import { ZONA, idZona, zonaEm, renumerarZona, nomearZona, excluirZona, baloesDaZona, mesmaRotacao } from "./zonas.js";
 import { montarNavegador } from "./navegador.js";
 import { montarEstilo, estiloInicial } from "./estilo.js";
 import { montarPaineis, fecharEdicao } from "./paineis.js";
@@ -118,12 +118,15 @@ function registrarAcoes() {
     dica: T("Relatório de cotas em Excel, com mín/máx e OK/NOK"), futuro: true, faz() {} });
   A("imprimir", { texto: T("Imprimir"), icone: "printer-outline", atalho: "Ctrl+P", dica: T("Imprimir o desenho com os balões"),
     futuro: true, faz() {} });
-  // Desfazer/Refazer nunca ficam desabilitados com desenho; com balão pendente, só cancelam o pendente.
-  const voltarOuCancelar = passo => {
+  // Desfazer/Refazer nunca ficam desabilitados com desenho; com balão pendente, só cancelam o pendente. O passo que
+  // muda a rotação gira as folhas no motor antes e troca a imagem junto com a foto (em ordem com os giros).
+  const voltarOuCancelar = passo => emOrdem(() => {
     if (cancelar()) return;
     largarGesto();                    // arrastando ou no laço: o gesto acaba ali, sem passo
-    voltar(passo);
-  };
+    const rot = rotacaoDoPasso(passo);
+    if (rot == null || mesmaRotacao(rot, estado.rotacao)) return void voltar(passo);
+    return girarFolhas(rot, () => voltar(passo));
+  });
   A("desfazer", { texto: T("Desfazer"), icone: "undo", atalho: "Ctrl+Z", repete: true, ativo: temDesenho, faz: () => voltarOuCancelar(-1) });
   A("refazer", { texto: T("Refazer"), icone: "redo", atalho: ["Ctrl+Y", "Ctrl+Shift+Z"], repete: true, ativo: temDesenho,
     faz: () => voltarOuCancelar(1) });

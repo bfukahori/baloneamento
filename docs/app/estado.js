@@ -14,7 +14,7 @@ export const estado = {
   pagina: 0,         // folha mostrada (0 = a 1ª)
   baloes: [],        // {id, n, pag, x, y, px, py, cota?, tol?, tipo?, especial?, obs?, zona?, estilo?}
   zonas: [],         // {n, pag, rect: [x0, y0, x1, y1], nome?}: com zona, todo balão novo fica numa delas
-  rotacao: {},       // fase 3: {pagina: graus}
+  rotacao: {},       // {folha: graus} no sentido horário, de 0 a 359 (só as giradas, como o motor)
   estilo: { ...ESTILO_PADRAO },
   proximo: 1,        // número do próximo balão (o desenho novo começa do "Número inicial" das Configurações)
   sel: new Set(),    // ids dos balões selecionados
@@ -80,6 +80,13 @@ export function mudou(marca = null, recalcular = false) {
 }
 
 export const podeVoltar = passo => hist.i + passo >= 0 && hist.i + passo < hist.pilha.length;
+
+// Rotação da foto a que o Desfazer (-1) ou o Refazer (+1) leva, sem andar; null fora do intervalo. Sendo outra, o app
+// gira as folhas no motor antes do voltar (como o voltar do programa).
+export function rotacaoDoPasso(passo) {
+  if (!podeVoltar(passo)) return null;
+  return JSON.parse(hist.pilha[hist.i + passo]).r ?? {};
+}
 
 // Desfaz (-1) ou refaz (+1). Fora do intervalo não faz nada. Tira a seleção e o próximo nº vira o maior sem zona + 1.
 // (O balão pendente quem cancela antes é o visor.) Devolve se voltou.

@@ -116,9 +116,23 @@ export function atalhoDoCampo(t) {
 let bloqueio = () => false;
 export function definirBloqueio(f) { bloqueio = f; }
 
+// Ctrl+letra que é atalho nosso (e não do campo com o foco): o navegador não age (Ctrl+R não recarrega a página,
+// Ctrl+S não abre o "salvar página"), mesmo com o Aguarde ou um diálogo na frente.
+function prenderTecla(ev) {
+  const noCampo = emCampo(ev.target);
+  for (const a of Object.values(acoes)) {
+    const t = a.faz && a.teclas.find(t => casaAtalho(t, ev));
+    if (t && t.ctrl && /^[a-z]$/.test(t.tecla) && !(noCampo && atalhoDoCampo(t))) return void ev.preventDefault?.();
+  }
+}
+
 // Trata um keydown: acha a ação, confere ativo() e o foco, chama faz() com preventDefault. Devolve a chave ou null.
 export function tratarTecla(ev) {
-  if (ev.defaultPrevented || ev.isComposing || bloqueio(ev)) return null;
+  if (ev.defaultPrevented || ev.isComposing) return null;
+  if (bloqueio(ev)) {
+    prenderTecla(ev);
+    return null;
+  }
   const noCampo = emCampo(ev.target);
   let desabilitada = null;
   for (const a of Object.values(acoes)) {
