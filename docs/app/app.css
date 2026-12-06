@@ -193,18 +193,64 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--destaque); }
 .navegador {
   position: absolute; right: 16px; bottom: 16px; z-index: 5; padding: 0 var(--nav-margem) var(--nav-margem);
   background: color-mix(in srgb, var(--painel) 93%, transparent); border: 1px solid color-mix(in srgb, var(--destaque) 59%, transparent);
-  border-radius: 12px; cursor: pointer; touch-action: none;
+  border-radius: 12px; cursor: pointer; touch-action: none; max-width: calc(100% - 32px);
 }
 .nav-topo { display: flex; align-items: center; gap: 10px; height: var(--nav-topo); font-size: 11px; white-space: nowrap; }
 .nav-topo b { color: var(--destaque); font-weight: 600; }
-.nav-topo span { margin-left: auto; color: var(--apagado); }
+.nav-topo span { margin-left: auto; color: var(--apagado); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .nav-mini { position: relative; }
 .nav-mini img { display: block; width: 100%; height: 100%; pointer-events: none; -webkit-user-drag: none; }
 .nav-mini svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .nav-sombra { fill: rgb(10 20 40 / .275); }
 .nav-vista { fill: color-mix(in srgb, var(--destaque) 5%, transparent); stroke: var(--destaque); stroke-width: 2; }
-.painel-lateral { width: max(180px, 17vw); min-width: 170px; background: var(--campo); border-left: 1px solid var(--borda); }
-.painel-tabela { height: 220px; background: var(--campo); border-top: 1px solid var(--borda); }
+
+/* ---------------------------------------------------------------- painéis Balões e Tabela de cotas */
+.painel-lateral, .painel-tabela { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--campo); }
+.painel-lateral { flex: none; width: max(180px, 17vw); min-width: 170px; max-width: 50vw; border-left: 1px solid var(--borda); }
+.painel-tabela { position: relative; height: 220px; border-top: 1px solid var(--borda); }
+.titulo-painel {
+  display: flex; align-items: center; flex: none; height: 32px; padding: 0 4px 0 10px; background: var(--painel);
+  border-bottom: 1px solid var(--borda); color: var(--apagado); font-weight: 600; white-space: pre;
+}
+.titulo-painel .texto-titulo { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.bt.fechar-painel { padding: 4px; }
+.alca-painel { position: absolute; left: 0; right: 0; top: -3px; height: 6px; cursor: ns-resize; z-index: 2; touch-action: none; }
+/* lista de balões (a QListWidget: item 6/8 px, cantos 4 px, selecionado em ativo) */
+.lista-baloes { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 4px; outline: none; user-select: none; }
+.item-balao {
+  display: flex; align-items: center; gap: 6px; margin: 1px 2px; padding: 6px 8px; border-radius: 4px; cursor: default;
+  white-space: pre; overflow: hidden;
+}
+.item-balao:hover { background: var(--botao); }
+.item-balao.sel { background: var(--ativo); color: var(--ativo_texto); }
+.item-balao.alerta { color: var(--alerta); }
+.mini-balao { display: flex; flex: none; }
+.mini-balao > svg { display: block; }
+.texto-item { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.lista-baloes:focus-visible .item-balao.sel { outline: 1px solid var(--destaque); outline-offset: -1px; }
+/* tabela de cotas (a QTableWidget: grade em borda, cabeçalho em painel/apagado, seleção por linha em ativo) */
+.rolagem-tabela { flex: 1; min-height: 0; overflow: auto; outline: none; }
+.tabela-cotas { border-collapse: separate; border-spacing: 0; table-layout: fixed; user-select: none; }
+.tabela-cotas th {
+  position: sticky; top: 0; z-index: 1; padding: 5px 6px; background: var(--painel); color: var(--apagado); font-weight: 600;
+  text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  border-right: 1px solid var(--borda); border-bottom: 1px solid var(--borda);
+}
+.alca-coluna { position: absolute; top: 0; right: -1px; width: 7px; height: 100%; cursor: col-resize; touch-action: none; }
+.tabela-cotas td {
+  height: 26px; padding: 2px 6px; white-space: pre; overflow: hidden; text-overflow: ellipsis; cursor: default;
+  border-right: 1px solid var(--borda); border-bottom: 1px solid var(--borda);
+}
+.tabela-cotas td.fixa { color: var(--apagado); text-align: center; }
+.tabela-cotas td.alerta { color: var(--alerta); }
+.tabela-cotas tr.sel td { background: var(--ativo); color: var(--ativo_texto); }
+.tabela-cotas tr.sel td.alerta { color: var(--alerta); }
+.tabela-cotas td.atual { outline: 1px solid var(--destaque); outline-offset: -1px; }
+.tabela-cotas td[data-editando] { padding: 0; }
+.editor-celula {
+  display: block; width: 100%; height: 100%; min-height: 0 !important; border: 1px solid var(--destaque) !important;
+  border-radius: 0 !important; padding: 0 5px !important; background: var(--campo) !important; color: var(--texto);
+}
 
 /* ---------------------------------------------------------------- tela inicial */
 .inicio {
@@ -288,6 +334,7 @@ button.primario .icone { color: inherit; }
 @media (max-width: 1250px) { .rotulo-arquivo { display: none; } }
 @media (max-width: 1100px) { .nome-app { display: none; } }
 @media (max-width: 700px) {
+  .painel-tabela { height: 160px; }
   .cabecalho { padding: 0 8px; }
   .rapido { display: none; }
   .aba { padding: 10px 9px 8px; }

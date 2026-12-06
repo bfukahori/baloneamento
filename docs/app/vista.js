@@ -72,7 +72,9 @@ export function passoBorda(pos, tam, faixa = FAIXA_BORDA) {
 // Miniatura do navegador (px): largura min(360, max(190, 26 % da área)); se a altura passa de 55 % da área,
 // reduz mantendo a proporção. k = px da miniatura por pt.
 export function tamanhoNavegador(aw, ah, w, h) {
-  let larg = Math.min(360, Math.max(190, aw * 0.26)), alt = larg * h / w;
+  let larg = Math.min(360, Math.max(190, aw * 0.26));
+  larg = Math.min(larg, Math.max(40, aw - 54));   // visor estreito (painéis abertos no celular): a caixa cabe nele
+  let alt = larg * h / w;
   if (alt > ah * 0.55) { alt = ah * 0.55; larg = alt * w / h; }
   larg = Math.max(1, Math.round(larg));
   alt = Math.max(1, Math.round(alt));

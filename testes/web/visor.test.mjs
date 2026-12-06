@@ -92,6 +92,8 @@ test("miniatura do navegador: min(360, max(190, 26 %)), altura até 55 % da áre
   assert.equal(m.alt, 165);
   assert.equal(m.larg, Math.round(165 * 595.3 / 841.9));
   perto(m.k, m.larg / 595.3);
+  m = tamanhoNavegador(195, 400, 841.9, 595.3);        // visor estreito (lista aberta no celular): cabe nele
+  assert.equal(m.larg, 141);
 });
 
 test("imagem da folha: lado maior até 5000 px, no máximo 6 px por pt", () => {

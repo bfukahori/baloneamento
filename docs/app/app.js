@@ -12,6 +12,7 @@ import { montarVisor, limparFolhas, irPara, cancelar, telaCheia, ganchos, achar,
   folhaMostrada } from "./visor.js";
 import { montarNavegador } from "./navegador.js";
 import { montarEstilo, estiloInicial } from "./estilo.js";
+import { montarPaineis } from "./paineis.js";
 import { T } from "./textos.js";
 
 const $ = id => document.getElementById(id);
@@ -165,10 +166,6 @@ async function inserirNumeroDlg() {
 
 // ---------------------------------------------------------------- menus do botão direito e duplo clique
 
-// Item de uma ação que talvez ainda não exista nesta etapa (a tabela chega na Tarefa 5): desabilitado até lá.
-const itemDe = (chave, texto, icone, atalho = "") =>
-  acoes[chave] ? { acao: chave } : { texto, icone, atalho, ativo: false };
-
 function menuBalao(x, y, d) {
   if (!estado.sel.has(d.id)) selecionar([d]);
   const estilo = (chave, texto, icone) => ({ texto, icone, atalho: atalhoDe(acoes[chave]), ativo: () => estaAtiva(chave),
@@ -192,7 +189,7 @@ function menuVazio(x, y) {
     { acao: "tudo" }, { acao: "colar" }, "-",
     { acao: "ajustar" }, { acao: "real" }, "-",
     { acao: "zona" }, "-",
-    itemDe("tabela", T("Tabela de cotas"), "file-table-outline", "T"),
+    { acao: "tabela" },
   ]);
 }
 
@@ -234,6 +231,7 @@ ligarGanchos();
 montarNavegador();
 montarCabecalho();
 montarEstilo();
+montarPaineis({ mudarNumero });
 ligarEventos();
 ligarSituacao();
 ligarTeclado();
