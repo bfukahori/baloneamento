@@ -4,7 +4,7 @@
 import { chamar } from "./motor.js";
 import { geometria, tracos, contorno, MM } from "./geometria.js";
 import { estado, darId, avisar, ouvir, temDesenho, selecionar, alternar, selecionados, mudou, remendarHistorico } from "./estado.js";
-import { achar as acharBalao, dentroDoLaco, moverBaloes, rotulo } from "./baloes.js";
+import { achar as acharBalao, dentroDoLaco, moverBaloes, rotulo, efetivo } from "./baloes.js";
 import { A, atualizarAcoes, emCampo } from "./acoes.js";
 import { aguarde, pronto, el } from "./ui.js";
 import { atualizarSituacao, mostrarMensagem } from "./situacao.js";
@@ -41,13 +41,13 @@ export let camadaBaloes = null, camadaPendente = null, camadaFantasma = null, ca
    - aoBotaoDireito(p, ev): soltou o botão direito sem arrastar e sem balão pendente (menus).
    - aoDuploClique(p, ev) → bool: duplo clique esquerdo sem pendente (mudar o número). true = tratou.
    - achar(p, tol) → {d, parte: "ponta"|"centro"} | null: hit-test (fantasma e cursor). tol em pt.
-   - estiloDe(d) → estilo usado no desenho do balão (a Tarefa 4 troca pelo efetivo).
+   - estiloDe(d) → estilo usado no desenho do balão: o efetivo (o do desenho com o próprio do balão por cima).
    - enfeitar(d, g, grupo): depois de desenhar o balão d (g = geometria) no <g> grupo (destaque da seleção).
    aoClicar, aoArrastar, aoSoltar, achar e enfeitar já vêm preenchidos aqui (seleção, arrasto, laço, destaque);
    aoBotaoDireito e aoDuploClique, o app.js preenche (menus e Mudar nº). */
 export const ganchos = {
   aoClicar: clicarNoBalao, aoArrastar: arrastar, aoSoltar: soltarArrasto, aoBotaoDireito: null, aoDuploClique: null,
-  achar: (p, tol) => acharBalao(itensDaFolha(), p, tol, ganchos.estiloDe), estiloDe: () => estado.estilo,
+  achar: (p, tol) => acharBalao(itensDaFolha(), p, tol, ganchos.estiloDe), estiloDe: d => efetivo(d, estado.estilo),
   enfeitar: enfeitarSelecao,
 };
 

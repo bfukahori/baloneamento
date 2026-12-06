@@ -101,10 +101,12 @@ export function grupo(titulo, ...colunas) {
   return el("div", { class: "grupo" }, linha, el("div", { class: "titulo-grupo" }, titulo));
 }
 
-// Rótulo + controle. O rótulo aponta para o controle (clicar nele põe o foco no controle).
+// Rótulo + controle. O rótulo aponta para o controle (clicar nele põe o foco no controle); numa caixa composta
+// (número com "mm" e setinhas), para a entrada dela (elemento.entrada).
 export function campo(rotulo, elemento) {
-  if (!elemento.id) elemento.id = `campo-${++campos}`;
-  return el("div", { class: "campo" }, el("label", { class: "rotulo", for: elemento.id }, rotulo), elemento);
+  const alvo = elemento.entrada || elemento;
+  if (!alvo.id) alvo.id = `campo-${++campos}`;
+  return el("div", { class: "campo" }, el("label", { class: "rotulo", for: alvo.id }, rotulo), elemento);
 }
 let campos = 0;
 

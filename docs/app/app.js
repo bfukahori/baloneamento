@@ -11,6 +11,7 @@ import { ligarSituacao, atualizarTitulo } from "./situacao.js";
 import { montarVisor, limparFolhas, irPara, cancelar, telaCheia, ganchos, achar, refazerSeta, moverSelecao,
   folhaMostrada } from "./visor.js";
 import { montarNavegador } from "./navegador.js";
+import { montarEstilo, estiloInicial } from "./estilo.js";
 import { T } from "./textos.js";
 
 const $ = id => document.getElementById(id);
@@ -23,7 +24,7 @@ async function abrirArquivo(arquivo) {
   aguarde(T("Abrindo {nome}…", { nome: arquivo.name }));
   try {
     const info = JSON.parse(await chamar("abrir", await arquivo.arrayBuffer(), arquivo.name));
-    reiniciar(arquivo.name, info.folhas);
+    reiniciar(arquivo.name, info.folhas, estiloInicial());
     limparFolhas();
     await irPara(0);
     avisar("desenho");
@@ -94,7 +95,7 @@ function registrarAcoes() {
     ativo: () => n() === 1, faz: () => mudarNumero(selecionados()[0]) });
   A("seta", { texto: T("Refazer seta"), icone: "refresh", atalho: "R", dica: T("A seta do balão selecionado volta para o mouse"),
     ativo: () => n() === 1 && !estado.pendente, faz: () => refazerSeta(selecionados()[0]) });
-  // Ganchos da Tarefa 4 (aba Estilo): textos, ícones e atalhos já certos; ela completa faz e ativo com A() de novo.
+  // Estilo: textos e ícones aqui; o estilo.js completa faz, ativo e os atalhos (e registra "igualar").
   A("copiar", { texto: T("Copiar estilo"), curto: T("Copiar"), icone: "content-copy", atalho: "Ctrl+Shift+C",
     dica: T("Copia o estilo do balão selecionado"), ativo: () => false, faz() {} });
   A("colar", { texto: T("Colar estilo"), curto: T("Colar"), icone: "content-paste", atalho: "Ctrl+Shift+V",
@@ -232,6 +233,7 @@ montarVisor();
 ligarGanchos();
 montarNavegador();
 montarCabecalho();
+montarEstilo();
 ligarEventos();
 ligarSituacao();
 ligarTeclado();

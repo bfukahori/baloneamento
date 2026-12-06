@@ -31,8 +31,19 @@ export const abaAtual = () => aba;
 export const paginaFaixa = i => paginas[i];          // contêiner da página da aba i (a Tarefa 6 enche)
 export const faixaVisivel = () => !document.getElementById("faixa").hidden;
 
-// Mostra a página da aba i; com a faixa escondida, clicar numa aba mostra a faixa de novo.
+// Liga ou desliga a aba i (a Estilo fica desligada sem desenho). Desligar a aba mostrada volta para a Início.
+export function habilitarAba(i, ok) {
+  const b = botoesAba[i];
+  if (!b) return;
+  b.setAttribute("aria-disabled", ok ? "false" : "true");
+  b.classList.toggle("desligada", !ok);
+  if (!ok && aba === i) mostrarAba(ABA_INICIAL);
+}
+const abaLigada = i => botoesAba[i]?.getAttribute("aria-disabled") !== "true";
+
+// Mostra a página da aba i; com a faixa escondida, clicar numa aba mostra a faixa de novo. Aba desligada: nada.
 export function mostrarAba(i) {
+  if (!abaLigada(i)) return;
   aba = i;
   botoesAba.forEach((b, k) => { b.setAttribute("aria-selected", k === i ? "true" : "false"); b.tabIndex = k === i ? 0 : -1; });
   paginas.forEach((p, k) => { p.hidden = k !== i; });
@@ -69,12 +80,13 @@ export function montarCabecalho() {
     const b = el("button", { type: "button", class: "aba", role: "tab", id: `aba-${i}`, "aria-controls": `pagina-${i}` }, T(nome));
     dica(b, T("Duplo clique esconde ou mostra a faixa"));
     b.addEventListener("click", () => mostrarAba(i));
-    b.addEventListener("dblclick", () => recolherFaixa());
+    b.addEventListener("dblclick", () => { if (abaLigada(i)) recolherFaixa(); });
     b.addEventListener("keydown", ev => {
       const passo = { ArrowRight: 1, ArrowLeft: -1 }[ev.key];
       if (!passo) return;
       ev.preventDefault();
-      const j = (i + passo + ABAS.length) % ABAS.length;
+      let j = (i + passo + ABAS.length) % ABAS.length;
+      while (!abaLigada(j)) j = (j + passo + ABAS.length) % ABAS.length;   // pula a aba desligada
       mostrarAba(j);
       botoesAba[j].focus();
     });

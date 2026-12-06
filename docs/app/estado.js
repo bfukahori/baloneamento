@@ -35,8 +35,9 @@ export function darId(d) {
 export const temDesenho = () => estado.folhas.length > 0;
 
 // Começa um desenho novo (folhas vazias = fecha o desenho). Com folhas, o histórico nasce com o desenho aberto.
-export function reiniciar(nome = "", folhas = []) {
-  Object.assign(estado, { nome, folhas, pagina: 0, baloes: [], zonas: [], rotacao: {}, estilo: { ...ESTILO_PADRAO },
+// estilo = estilo inicial do desenho (copiado; o app passa o padrão guardado no navegador).
+export function reiniciar(nome = "", folhas = [], estilo = ESTILO_PADRAO) {
+  Object.assign(estado, { nome, folhas, pagina: 0, baloes: [], zonas: [], rotacao: {}, estilo: { ...estilo },
     proximo: 1, sel: new Set(), pendente: null, alterado: false, salvo: false, zoom: null });
   hist = H.novoHistorico();
   if (folhas.length) H.guardar(hist, foto());

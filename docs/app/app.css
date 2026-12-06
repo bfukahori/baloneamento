@@ -99,6 +99,76 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--destaque); }
 .campo { display: contents; }
 .campo > .rotulo { color: var(--apagado); white-space: nowrap; }
 .titulo-grupo { color: var(--fraco); font-size: 11px; text-align: center; white-space: nowrap; }
+.aba.desligada, .aba.desligada:hover { color: var(--icone_off); cursor: default; }
+
+/* ---------------------------------------------------------------- aba Estilo */
+.sub-estilo, .pagina-sub { display: flex; align-items: stretch; flex: none; }
+.submenu-estilo { padding: 6px 8px; gap: 2px; justify-content: flex-start; }
+.sub {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 10px; background: transparent; border: 0;
+  border-radius: 4px; color: var(--apagado); text-align: left; white-space: nowrap; cursor: pointer;
+}
+.sub:hover { background: var(--botao); color: var(--texto); }
+.sub.marcado { background: var(--ativo); color: var(--ativo_texto); }
+.sub.desligado, .sub.desligado:hover { background: transparent; color: var(--icone_off); cursor: default; }
+.sub:focus-visible { outline: 1px solid var(--destaque); outline-offset: -1px; }
+.caixa-previa { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.previa {
+  width: 112px; height: 70px; display: grid; place-items: center; background: var(--campo); border: 1px solid var(--campo_borda);
+  border-radius: 5px;
+}
+.previa > svg { display: block; }
+.rotulo-previa { color: var(--apagado); max-width: 124px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aba-estilo .campo > :not(.rotulo) { justify-self: start; }
+.linha-campo { display: flex; align-items: center; gap: 8px; }
+/* combo com miniatura (o do programa: ícone 46×26 fechado, 92×50 na lista) */
+.combo-estilo {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 24px; padding: 2px 2px 2px 4px !important;
+  background: var(--campo) !important; border: 1px solid var(--campo_borda) !important; border-radius: 4px !important;
+  cursor: pointer; white-space: nowrap; text-align: left;
+}
+.combo-estilo:hover { border-color: var(--apagado) !important; }
+.combo-estilo:focus-visible, .combo-estilo[aria-expanded="true"] { border-color: var(--destaque) !important; outline: none; }
+.combo-estilo .mini-combo { display: flex; }
+.combo-estilo .texto-combo { flex: 1; min-width: 64px; }
+.combo-estilo .icone { color: var(--apagado); }
+/* número em mm com as setinhas (o spin do programa: 90 px, sufixo " mm") */
+.spin-mm {
+  display: inline-flex; align-items: stretch; width: 90px; height: 24px; background: var(--campo);
+  border: 1px solid var(--campo_borda); border-radius: 4px; overflow: hidden;
+}
+.spin-mm:hover { border-color: var(--apagado); }
+.spin-mm:focus-within { border-color: var(--destaque); }
+.spin-mm > input.num-mm {
+  flex: none; field-sizing: content; min-width: 1.5em; max-width: 52px; min-height: 0; padding: 0 0 0 6px !important; border: 0 !important; border-radius: 0 !important;
+  background: transparent !important; -moz-appearance: textfield; appearance: textfield;
+}
+.spin-mm > input.num-mm::-webkit-inner-spin-button, .spin-mm > input.num-mm::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+@supports not (field-sizing: content) { .spin-mm > input.num-mm { width: 3.4em; } }
+.spin-mm .sufixo { flex: 1; align-self: center; padding: 0 4px 0 3px; }
+.spin-mm .setas { display: flex; flex-direction: column; width: 18px; border-left: 1px solid var(--campo_borda); }
+.spin-mm .setas > button {
+  flex: 1; display: grid; place-items: center; padding: 0 !important; background: transparent !important; border: 0 !important;
+  border-radius: 0 !important; color: var(--apagado); cursor: default;
+}
+.spin-mm .setas > button:hover { background: var(--botao) !important; color: var(--texto); }
+/* botão de cor: o fundo é a cor */
+.cor-estilo {
+  width: 44px; height: 22px; padding: 0 !important; border: 1px solid var(--botao_borda) !important; border-radius: 4px !important;
+  cursor: pointer;
+}
+.cor-estilo:hover, .cor-estilo:focus-visible { border-color: var(--destaque) !important; outline: none; }
+.preencher { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer; }
+.preencher input { margin: 0; }
+.seletor-cor { position: fixed; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+/* lista do combo e menu de cores */
+.lista-estilo { max-height: calc(100dvh - 8px); overflow-y: auto; }
+.lista-combo { min-width: 240px; }
+.item-menu.item-lista { grid-template-columns: auto 1fr; gap: 10px; padding: 4px 10px 4px 6px; }
+.item-menu.item-lista.atual { color: var(--destaque); }
+.item-lista .imagem-lista { display: grid; place-items: center; min-width: 64px; }
+.item-lista .imagem-lista > svg { display: block; }
+.lista-combo .item-lista .imagem-lista { min-width: 92px; }
 
 /* ---------------------------------------------------------------- área e folha */
 .corpo { display: flex; min-height: 0; min-width: 0; }

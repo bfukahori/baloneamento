@@ -1,6 +1,6 @@
-// Numeração e hit-test dos balões, como o programa (rotulo, ordem_balao, renumerar, abrir_espaco, mudar_numero,
-// Visor.achar). Sem DOM (testado no Node).
-import { MM } from "./geometria.js";
+// Numeração, hit-test e estilo dos balões, como o programa (rotulo, ordem_balao, renumerar, abrir_espaco, mudar_numero,
+// Visor.achar, efetivo, aplicar, colar_estilo, restaurar_estilo, igualar_todos). Sem DOM (testado no Node).
+import { MM, ESTILO_PADRAO } from "./geometria.js";
 
 // Configuração das zonas (fase 3 liga às Configurações): identificação "numero" ou "letra" e o separador.
 export const ZONA = { id: "numero", sep: "." };
@@ -100,4 +100,80 @@ export function moverBaloes(alvos, dx, dy) {
     d.y += dy;
     if (d.px != null) { d.px += dx; d.py += dy; }
   }
+}
+
+// ---------------------------------------------------------------- estilo
+// Cada balão pode ter d.estilo = {chave: valor} só com o que difere do estilo do desenho (estado.estilo).
+// Nas funções abaixo, "e" é o estado (ou um objeto com baloes, estilo e sel = Set de ids).
+
+// Estilo com que o balão é desenhado: o do desenho com o próprio do balão por cima (motor.efetivo).
+export const efetivo = (d, estilo) => ({ ...estilo, ...(d.estilo || {}) });
+
+// Estilo padrão completado com o que foi guardado; aceita o formato antigo (motor.estilo_completo). Devolve cópia.
+export function estiloCompleto(salvo = {}) {
+  const s = { ...(salvo && typeof salvo === "object" ? salvo : {}) };
+  if ("fundo" in s) { if (!("preenchido" in s)) s.preenchido = s.fundo; delete s.fundo; }
+  if ("cor" in s && !("cor_numero" in s)) s.cor_numero = s.cor;
+  if ("linha" in s && !("contorno" in s)) s.contorno = s.linha;
+  if ("seta" in s && !("largura_seta" in s)) s.largura_seta = Math.round(s.seta * 0.66 * 10) / 10;
+  const e = { ...ESTILO_PADRAO };
+  for (const k of Object.keys(ESTILO_PADRAO)) if (k in s) e[k] = s[k];
+  return e;
+}
+
+const selecionadosDe = e => e.baloes.filter(d => e.sel.has(d.id));
+
+// O que a aba Estilo mostra: o efetivo do 1º selecionado (na ordem em que foram postos); sem seleção, o do desenho.
+export function estiloMostrado(e) {
+  const sel = selecionadosDe(e);
+  return sel.length ? efetivo(sel[0], e.estilo) : { ...e.estilo };
+}
+
+// Tira de cada balão as chaves iguais ao estilo do desenho (e o d.estilo que ficar vazio).
+export function limparEstilos(e) {
+  for (const d of e.baloes) {
+    if (!d.estilo) continue;
+    for (const k of Object.keys(d.estilo)) if (d.estilo[k] === e.estilo[k]) delete d.estilo[k];
+    if (!Object.keys(d.estilo).length) delete d.estilo;
+  }
+}
+
+// Aba Estilo (aplicar do programa): com seleção, só nos selecionados; sem seleção, no estilo do desenho, tirando a
+// chave de todos os balões (os de estilo próprio também). Depois limpa as chaves iguais ao padrão.
+// Devolve o escopo, "sel" ou "todos" (a marca do histórico é "{escopo}:{chave}").
+export function aplicarEstilo(e, chave, valor) {
+  const sel = selecionadosDe(e);
+  if (sel.length) for (const d of sel) (d.estilo ??= {})[chave] = valor;
+  else {
+    e.estilo[chave] = valor;
+    for (const d of e.baloes) if (d.estilo) delete d.estilo[chave];
+  }
+  limparEstilos(e);
+  return sel.length ? "sel" : "todos";
+}
+
+// Colar estilo: cada selecionado fica só com as chaves do copiado que diferem do estilo do desenho.
+export function colarEstilo(e, copiado) {
+  if (!copiado) return false;
+  for (const d of selecionadosDe(e)) {
+    const proprio = {};
+    for (const [k, v] of Object.entries(copiado)) if (v !== e.estilo[k]) proprio[k] = v;
+    if (Object.keys(proprio).length) d.estilo = proprio;
+    else delete d.estilo;
+  }
+  return true;
+}
+
+// Estilo padrão: os selecionados perdem o estilo próprio.
+export function restaurarEstilo(e) {
+  for (const d of selecionadosDe(e)) delete d.estilo;
+}
+
+// Igualar todos: o efetivo do 1º selecionado vira o estilo do desenho (no mesmo objeto) e ninguém fica com estilo próprio.
+export function igualarTodos(e) {
+  const sel = selecionadosDe(e);
+  if (!sel.length) return false;
+  Object.assign(e.estilo, efetivo(sel[0], e.estilo));
+  for (const d of e.baloes) delete d.estilo;
+  return true;
 }
