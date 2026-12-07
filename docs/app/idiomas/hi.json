@@ -446,5 +446,7 @@
  "Não": "नहीं",
  "Não consegui girar a folha:": "शीट घुमाई नहीं जा सकी:",
  "Os desenhos não saem do seu computador.": "ड्रॉइंग आपके कंप्यूटर से बाहर नहीं जातीं।",
- "Tentar de novo": "फिर से कोशिश करें"
+ "Tentar de novo": "फिर से कोशिश करें",
+ "O original é PDF/imagem: linhas e textos viram entidades de CAD em mm (conversão aproximada). Folha escaneada vai como imagem de fundo, junto com o DXF num .zip.": "मूल फ़ाइल PDF/छवि है: रेखाएँ और टेक्स्ट mm में CAD एंटिटी बन जाते हैं (अनुमानित रूपांतरण)। स्कैन की गई शीट पृष्ठभूमि छवि के रूप में जाती है, DXF के साथ एक .zip फ़ाइल में।",
+ "Com várias folhas, os arquivos vão juntos num .zip.": "कई शीट होने पर सभी फ़ाइलें एक साथ एक .zip फ़ाइल में जाती हैं।"
 }

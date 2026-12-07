@@ -446,5 +446,7 @@
  "Não": "Tidak",
  "Não consegui girar a folha:": "Tidak dapat memutar lembar:",
  "Os desenhos não saem do seu computador.": "Gambar Anda tidak keluar dari komputer Anda.",
- "Tentar de novo": "Coba lagi"
+ "Tentar de novo": "Coba lagi",
+ "O original é PDF/imagem: linhas e textos viram entidades de CAD em mm (conversão aproximada). Folha escaneada vai como imagem de fundo, junto com o DXF num .zip.": "File asli berupa PDF/gambar: garis dan teks menjadi entitas CAD dalam mm (konversi perkiraan). Lembar hasil pindai disertakan sebagai gambar latar, bersama DXF dalam satu file .zip.",
+ "Com várias folhas, os arquivos vão juntos num .zip.": "Jika ada beberapa lembar, file-file disimpan bersama dalam satu file .zip."
 }

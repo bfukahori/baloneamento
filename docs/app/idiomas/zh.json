@@ -446,5 +446,7 @@
  "Não": "否",
  "Não consegui girar a folha:": "无法旋转图纸页：",
  "Os desenhos não saem do seu computador.": "图纸不会离开您的电脑。",
- "Tentar de novo": "重试"
+ "Tentar de novo": "重试",
+ "O original é PDF/imagem: linhas e textos viram entidades de CAD em mm (conversão aproximada). Folha escaneada vai como imagem de fundo, junto com o DXF num .zip.": "原始文件为 PDF/图像：线条和文字转换为以 mm 为单位的 CAD 实体（近似转换）。扫描页作为背景图像，与 DXF 一起保存在 .zip 文件中。",
+ "Com várias folhas, os arquivos vão juntos num .zip.": "有多页时，所有文件一起保存在一个 .zip 文件中。"
 }

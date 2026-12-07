@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { saidas, pedePasta, emZip, nomeLivre, nomeParaFormato, nomeEscolhido, paginasPor, semExtensao, mimeDe, disponivel,
+import { saidas, quantosArquivos, extensaoNaJanela, emZip, nomeParaFormato, nomeEscolhido, paginasPor, semExtensao, mimeDe, disponivel,
   tamanhoImagem, dataCurta, textoErro, FORMATOS } from "../../docs/app/salvar.js";
 
 test("nomes dos arquivos por folha: imagem e SVG de várias folhas saem um por folha, como o motor", () => {
@@ -12,13 +12,27 @@ test("nomes dos arquivos por folha: imagem e SVG de várias folhas saem um por f
   assert.deepEqual(saidas("p - COTAS", "xlsx", [0, 1]), ["p - COTAS.xlsx"]);
 });
 
-test("pasta na janela do sistema: só quando sai mais de um arquivo (e sempre no DXF)", () => {
-  assert.equal(pedePasta("pdf", [0, 1, 2]), false);
-  assert.equal(pedePasta("png", [0]), false);
-  assert.equal(pedePasta("png", [0, 1]), true);
-  assert.equal(pedePasta("svg", [0, 1]), true);
-  assert.equal(pedePasta("dxf", [0]), true);
-  assert.equal(pedePasta("xlsx", [0, 1]), false);
+test("janela do sistema: um arquivo vai como ele mesmo; vários (imagem/SVG de várias folhas, DXF com folha escaneada) num .zip", () => {
+  assert.equal(extensaoNaJanela("pdf", [0, 1, 2]), "pdf");
+  assert.equal(extensaoNaJanela("png", [0]), "png");
+  assert.equal(extensaoNaJanela("png", [0, 1]), "zip");
+  assert.equal(extensaoNaJanela("svg", [0, 1]), "zip");
+  assert.equal(extensaoNaJanela("jpg", [3], [3]), "jpg");          // as escaneadas só contam no DXF
+  assert.equal(extensaoNaJanela("xlsx", [0, 1]), "xlsx");
+  // DXF: só ele quando nenhuma folha que vai nele é escaneada (ou o desenho veio de CAD: [])
+  assert.equal(extensaoNaJanela("dxf", [0, 1]), "dxf");
+  assert.equal(extensaoNaJanela("dxf", [0, 1], []), "dxf");
+  assert.equal(extensaoNaJanela("dxf", [1], [0]), "dxf");           // a escaneada não vai (só a folha 2)
+  assert.equal(extensaoNaJanela("dxf", [0], [0]), "zip");           // DXF + a imagem de fundo
+  assert.equal(extensaoNaJanela("dxf", [0, 1], [1]), "zip");
+});
+
+test("quantos arquivos o motor grava: um por folha nas imagens e no SVG; o DXF e uma imagem por folha escaneada", () => {
+  assert.equal(quantosArquivos("pdf", [0, 1]), 1);
+  assert.equal(quantosArquivos("webp", [0, 1, 2]), 3);
+  assert.equal(quantosArquivos("svg", [2]), 1);
+  assert.equal(quantosArquivos("dxf", [0, 1, 2], [0, 2, 5]), 3);
+  assert.equal(quantosArquivos("dxf", [0, 1, 2]), 1);
 });
 
 test("download: até 3 arquivos um por um, mais que isso vira zip", () => {
@@ -26,17 +40,6 @@ test("download: até 3 arquivos um por um, mais que isso vira zip", () => {
   assert.equal(emZip(n(1)), false);
   assert.equal(emZip(n(3)), false);
   assert.equal(emZip(n(4)), true);
-});
-
-test("salvar com outro nome: o 1º (k) livre de todos os arquivos, sem diferenciar maiúsculas", () => {
-  assert.equal(nomeLivre("p", "pdf", [0], new Set(["p.pdf"])), "p (2)");
-  assert.equal(nomeLivre("p", "pdf", [0], new Set(["p.pdf", "p (2).pdf", "p (3).pdf"])), "p (4)");
-  // várias folhas: basta um arquivo do conjunto existir para o nome não servir
-  const existentes = new Set(["p - folha 1.png", "p (2) - folha 2.png"]);
-  assert.equal(nomeLivre("p", "png", [0, 1], existentes), "p (3)");
-  assert.equal(nomeLivre("P", "pdf", [0], new Set(["p (2).pdf"])), "P (3)");
-  const cheia = new Set(Array.from({ length: 999 }, (_, k) => `p (${k + 1}).pdf`));
-  assert.equal(nomeLivre("p", "pdf", [0], cheia), null);
 });
 
 test("nome ao trocar de formato: BALONEADO e COTAS, como o _formato do programa", () => {

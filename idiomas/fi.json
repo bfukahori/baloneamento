@@ -446,5 +446,7 @@
  "Não": "Ei",
  "Não consegui girar a folha:": "Arkin kiertäminen epäonnistui:",
  "Os desenhos não saem do seu computador.": "Piirustukset eivät lähde tietokoneeltasi.",
- "Tentar de novo": "Yritä uudelleen"
+ "Tentar de novo": "Yritä uudelleen",
+ "O original é PDF/imagem: linhas e textos viram entidades de CAD em mm (conversão aproximada). Folha escaneada vai como imagem de fundo, junto com o DXF num .zip.": "Alkuperäinen on PDF/kuva: viivat ja tekstit muunnetaan CAD-entiteeteiksi yksikössä mm (likimääräinen muunnos). Skannattu arkki tallennetaan taustakuvaksi DXF-tiedoston kanssa samaan .zip-tiedostoon.",
+ "Com várias folhas, os arquivos vão juntos num .zip.": "Jos arkkeja on useita, tiedostot tallennetaan yhdessä .zip-tiedostoon."
 }

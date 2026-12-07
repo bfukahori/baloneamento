@@ -26,6 +26,7 @@ ponte.abrir("/tmp/outra.pdf");
 if (!antigo.doc.is_closed) throw new Error("o desenho anterior ficou aberto");
 if (py.runPython(`import os; os.path.exists(${JSON.stringify(pastaAntiga)})`)) throw new Error("a pasta temporária ficou");
 if (ponte.folha_png(0, 0.5).toJs()[1] !== 0x50) throw new Error("o desenho novo não abriu");
+if (ponte.folhas_escaneadas() !== "[]") throw new Error("folhas_escaneadas do exemplo: " + ponte.folhas_escaneadas());
 antigo.destroy();
 console.log("motor no pyodide ok", png.length, pdf.length);
 
@@ -143,6 +144,8 @@ ponte.abrir("/tmp/escaneado.png");
 const rEsc = ponte.gravar(JSON.stringify({ ...dados, formato: "dxf", paginas: [0], zonas: [], baloes: [dados.baloes[2]].map(b => ({ ...b, pag: 0 })) }));
 const escaneado = rEsc.toJs({ dict_converter: Object.fromEntries }).arquivos;
 rEsc.destroy();
+// o site pergunta antes de abrir a janela de salvar se o DXF leva imagem (vai num .zip)
+if (ponte.folhas_escaneadas() !== "[0]") throw new Error("folhas_escaneadas da imagem: " + ponte.folhas_escaneadas());
 const nomesEsc = escaneado.map(a => a[0]);
 if (JSON.stringify(nomesEsc) !== JSON.stringify(["placa - baloneado.dxf", "placa - baloneado - fundo folha 1.png"]))
   throw new Error("escaneado: " + JSON.stringify(nomesEsc));
@@ -170,6 +173,7 @@ cad.saveas("/tmp/peca.dxf")
 function abrirCad(caminho) {
   const folhas = JSON.parse(ponte.abrir(caminho)).folhas;
   if (folhas.length !== 1) throw new Error(`${caminho}: ${folhas.length} folhas`);
+  if (ponte.folhas_escaneadas() !== "[]") throw new Error(`${caminho}: folhas_escaneadas de CAD ${ponte.folhas_escaneadas()}`);
   // o texto "Ø10" está desenhado na folha: o ezdxf faz o texto virar contorno com a fonte do zip (sem ela, o texto
   // some). Por isso a folha de um CAD não tem texto para o ler-cota, como no programa: a cota vai à mão.
   const r = JSON.parse(py.runPython(`

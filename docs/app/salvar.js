@@ -77,22 +77,20 @@ export function saidas(nome, formato, paginas) {
   return [`${nome}.${formato}`];
 }
 
-// Com a janela do sistema, grava numa pasta (e não num arquivo) o formato que pode sair em vários arquivos: imagem
-// ou SVG de várias folhas, e o DXF (a folha escaneada vai como imagem de fundo ao lado dele).
-export const pedePasta = (formato, paginas) => formato === "dxf" || saidas("", formato, paginas).length > 1;
+// Quantos arquivos o motor grava: os do saidas e, no DXF, mais uma imagem de fundo por folha escaneada que vai nele
+// (escaneadas = as folhas do folhas_escaneadas da ponte; [] no desenho que veio de CAD).
+export function quantosArquivos(formato, paginas, escaneadas = []) {
+  const n = saidas("", formato, paginas).length;
+  return formato === "dxf" ? n + paginas.filter(i => escaneadas.includes(i)).length : n;
+}
+
+// Extensão do arquivo que a janela do sistema grava: a do formato ou, quando saem vários arquivos, "zip" (todos
+// juntos num .zip).
+export const extensaoNaJanela = (formato, paginas, escaneadas = []) =>
+  (quantosArquivos(formato, paginas, escaneadas) > 1 ? "zip" : formato);
 
 // No download: até 3 arquivos, um por um; mais que isso, um .zip.
 export const emZip = arquivos => arquivos.length > 3;
-
-// "Salvar com outro nome": o 1º "{nome} (k)" (k = 2, 3…) sem nenhum arquivo já na pasta (existentes: nomes em
-// minúsculas, o Windows não diferencia). null se não achar.
-export function nomeLivre(nome, formato, paginas, existentes) {
-  for (let k = 2; k < 1000; k++) {
-    const outro = `${nome} (${k})`;
-    if (!saidas(outro, formato, paginas).some(n => existentes.has(n.toLowerCase()))) return outro;
-  }
-  return null;
-}
 
 // Tamanho da imagem da folha [largura, altura] (pontos) no dpi, como o _estimar do programa.
 export function tamanhoImagem([largura, altura], dpi) {
@@ -123,20 +121,46 @@ export const textoErro = msg => String(msg).replace(/^[\w.]*(Error|Exception):\s
 // ---------------------------------------------------------------- ligação com o app
 
 let ctx = {};           // do app: gravar, chamar, configurar, cancelar, emOrdem
-// Onde o último Salvar gravou (some com o desenho): {tipo: "arquivo", alca} | {tipo: "pasta", alca, gravados} |
-// {tipo: "download"}. gravados = nomes (minúsculas) gravados nesta sessão, que o Ctrl+S regrava sem perguntar.
+// Onde o último Salvar gravou (some com o desenho): {tipo: "arquivo", alca, zip} | {tipo: "download"}. zip = os
+// arquivos foram juntos num .zip na alça.
 let destino = null;
+// Promise com as folhas escaneadas do desenho (o folhas_escaneadas da ponte), pedida uma vez (some com o desenho).
+let escaneadas = null;
 
 // Liga o salvar ao motor e ao visor. dep = {gravar, chamar, configurar, cancelar, emOrdem}.
 export function montarSalvar(dep) {
   ctx = dep;
-  ouvir("desenho", () => { destino = null; });
+  ouvir("desenho", () => { destino = null; escaneadas = null; });
 }
 
-// Janela do sistema para escolher arquivo e pasta (File System Access).
-const temJanelaDoSistema = () =>
-  typeof globalThis.showSaveFilePicker === "function" && typeof globalThis.showDirectoryPicker === "function";
+// Janela do sistema para escolher onde e com que nome salvar (File System Access: Chrome e Edge).
+const temJanelaDoSistema = () => typeof globalThis.showSaveFilePicker === "function";
 const ID_JANELA = "mapeamento-salvar";   // o navegador lembra a última pasta por este id
+const ESPERA_ESCANEADAS = 3000;          // ms; o navegador só abre a janela do sistema logo depois do clique
+
+// Pede ao motor as folhas escaneadas (sem esperar): o Salvar como pergunta ao abrir o diálogo, e o clique em Salvar
+// já acha a resposta pronta. Se o motor falhar, vale [] (DXF sem imagem) e a próxima vez pergunta de novo.
+function pedirEscaneadas() {
+  if (!escaneadas) {
+    const p = Promise.resolve().then(() => ctx.chamar("folhas_escaneadas")).then(JSON.parse).catch(e => {
+      console.warn("folhas escaneadas:", e);
+      if (escaneadas === p) escaneadas = null;
+      return [];
+    });
+    escaneadas = p;
+  }
+  return escaneadas;
+}
+
+// As folhas escaneadas, esperando no máximo ESPERA_ESCANEADAS; null se o motor não respondeu a tempo.
+const escaneadasAgora = () =>
+  Promise.race([pedirEscaneadas(), new Promise(r => setTimeout(() => r(null), ESPERA_ESCANEADAS))]);
+
+// Tipo do arquivo na janela do sistema (o filtro "Salvar como tipo").
+function tipoNaJanela(ext) {
+  const descricao = ext === "zip" ? "ZIP" : FORMATOS[ext][0];
+  return { description: descricao, accept: { [mimeDe("." + ext)]: ["." + ext] } };
+}
 
 // Nome que o Salvar vai gravar (a pergunta antes de fechar).
 export function nomeSaida() {
@@ -146,51 +170,54 @@ export function nomeSaida() {
 
 // ---------------------------------------------------------------- Salvar como e Salvar
 
-// Salvar como (Ctrl+Shift+S, Exportar): o diálogo, depois a janela do sistema (arquivo, ou pasta para vários
-// arquivos) e a gravação. Sem a janela do sistema, baixa. Devolve se salvou.
+// Salvar como (Ctrl+Shift+S, Exportar): o diálogo, depois a janela do sistema para salvar o arquivo (vários arquivos
+// vão juntos num .zip) e a gravação. Sem a janela do sistema, baixa. Devolve se salvou.
 export async function salvarComo(formato = null) {
   if (!temDesenho()) return false;
   ctx.cancelar();
+  const janela = temJanelaDoSistema();
+  if (janela) pedirEscaneadas();                    // o DXF leva imagem de fundo? (a resposta chega com o diálogo aberto)
   const s = estado.saida;
   const o = await dialogoSalvar(formato || s?.formato || op("formato_padrao"), s);
   if (!o) return false;
   const paginas = paginasPor(o.folhas, estado);
   let dest = { tipo: "download" };
-  if (temJanelaDoSistema()) {
+  if (janela) {
     // a janela do sistema tem de abrir logo depois do clique em Salvar (o navegador só deixa com o clique recente)
     try {
-      if (pedePasta(o.formato, paginas)) {
-        dest = { tipo: "pasta", alca: await globalThis.showDirectoryPicker({ id: ID_JANELA, mode: "readwrite" }), gravados: new Set() };
-      } else {
-        const alca = await globalThis.showSaveFilePicker({ id: ID_JANELA, suggestedName: `${o.nome}.${o.formato}`,
-          types: [{ description: FORMATOS[o.formato][0], accept: { [mimeDe("." + o.formato)]: ["." + o.formato] } }] });
-        o.nome = semExtensao(alca.name);            // o nome que ficou na janela do sistema
-        // arquivo vazio = a janela acabou de criar: se a gravação falhar, ele é apagado (não fica um arquivo de 0 byte)
-        let novo = false;
-        try { novo = (await alca.getFile()).size === 0; } catch { /* sem ler: fica como está */ }
-        dest = { tipo: "arquivo", alca, novo };
-      }
+      // sem resposta do motor a tempo, conta o DXF sem imagem (se vierem imagens, elas baixam ao lado)
+      const esc = o.formato === "dxf" ? (await escaneadasAgora()) ?? [] : [];
+      const ext = extensaoNaJanela(o.formato, paginas, esc);
+      const alca = await globalThis.showSaveFilePicker({ id: ID_JANELA, suggestedName: `${o.nome}.${ext}`,
+        types: [tipoNaJanela(ext)] });
+      o.nome = semExtensao(alca.name);              // o nome que ficou na janela do sistema
+      // arquivo vazio = a janela acabou de criar: se a gravação falhar, ele é apagado (não fica um arquivo de 0 byte)
+      let novo = false;
+      try { novo = (await alca.getFile()).size === 0; } catch { /* sem ler: fica como está */ }
+      dest = { tipo: "arquivo", alca, novo, zip: ext === "zip" };
     } catch (e) {
       if (e?.name === "AbortError") return false;   // fechou a janela do sistema sem escolher
       console.warn("janela do sistema:", e);        // o navegador não deixou (moldura, política): baixa
       dest = { tipo: "download" };
     }
-    if (dest.tipo === "pasta" && !(await podeGravar(o, paginas, dest, true))) return false;
   }
   return gravarEm(o, paginas, dest, T("Salvar como"));
 }
 
-// Salvar (Ctrl+S): grava de novo no mesmo formato e no mesmo lugar, sem perguntar outra vez o que já foi gravado
-// nesta sessão. Na 1ª vez (ou se o lugar não serve mais), vira Salvar como; no download, baixa de novo direto.
+// Salvar (Ctrl+S): grava de novo no mesmo formato e no mesmo arquivo, sem perguntar. Na 1ª vez (ou se o arquivo não
+// serve mais: era um arquivo só e agora são vários, ou o contrário), vira Salvar como; no download, baixa de novo direto.
 export async function salvar() {
   if (!temDesenho()) return false;
   ctx.cancelar();
   const s = estado.saida;
   if (!s || !disponivel(s.formato)[0] || !destino) return salvarComo(s?.formato || null);
   const o = { ...s }, paginas = paginasPor(o.folhas, estado);
-  if (destino.tipo === "arquivo" && pedePasta(o.formato, paginas)) return salvarComo(o.formato);   // agora são vários
-  if (destino.tipo !== "download" && !(await permitido(destino.alca))) return salvarComo(o.formato);
-  if (destino.tipo === "pasta" && !(await podeGravar(o, paginas, destino, false))) return false;
+  if (destino.tipo === "arquivo") {
+    const esc = o.formato === "dxf" ? await escaneadasAgora() : [];
+    // sem resposta do motor (null), fica o que era
+    if (esc && (extensaoNaJanela(o.formato, paginas, esc) === "zip") !== destino.zip) return salvarComo(o.formato);
+    if (!(await permitido(destino.alca))) return salvarComo(o.formato);
+  }
   return gravarEm(o, paginas, destino, T("Salvar"));
 }
 
@@ -203,40 +230,6 @@ async function permitido(alca) {
   } catch {
     return false;
   }
-}
-
-// Nomes (minúsculas) dos arquivos que já estão na pasta.
-async function nomesNaPasta(pasta) {
-  const nomes = new Set();
-  for await (const nome of pasta.keys()) nomes.add(nome.toLowerCase());
-  return nomes;
-}
-
-/* O pode_gravar do programa, na pasta escolhida: se algum arquivo já existe, pergunta: Substituir, Salvar com outro
-   nome (… (2), muda o.nome) ou Cancelar. sempre=false (Ctrl+S): não pergunta por arquivo já gravado nesta sessão. */
-async function podeGravar(o, paginas, dest, sempre) {
-  let existentes;
-  try {
-    existentes = await nomesNaPasta(dest.alca);
-  } catch (e) {
-    console.warn("pasta:", e);
-    return true;                                    // sem ler a pasta, grava (como antes de existir a pergunta)
-  }
-  const ja = saidas(o.nome, o.formato, paginas)
-    .filter(n => existentes.has(n.toLowerCase()) && (sempre || !dest.gravados.has(n.toLowerCase())));
-  if (!ja.length) return true;
-  const r = await perguntar(T("Substituir arquivo?"), T("Já existe um arquivo com esse nome:") + "\n" + ja.slice(0, 3).join("\n")
-    + (ja.length > 3 ? "\n…" : "") + "\n\n" + T("Deseja substituir?"),
-  [["substituir", T("Substituir")], ["outro", T("Salvar com outro nome")]], 1);
-  if (r === "substituir") return true;
-  if (r === "outro") {
-    const livre = nomeLivre(o.nome, o.formato, paginas, existentes);
-    if (livre) {
-      o.nome = livre;
-      return true;
-    }
-  }
-  return false;
 }
 
 // Espera o giro que estiver andando (os balões e as folhas do motor ficam iguais aos da tela).
@@ -269,22 +262,28 @@ async function gravarEm(o, paginas, dest, titulo) {
   return true;
 }
 
-// Escreve os arquivos [[nome, bytes], ...] no destino. Devolve os nomes gravados (no download com zip, o do zip).
+// Escreve os arquivos [[nome, bytes], ...] no destino. Devolve os nomes gravados (com zip, o do zip).
 async function escrever(dest, o, arquivos) {
   if (dest.tipo === "arquivo") {
+    if (dest.zip) {
+      await escreverAlca(dest.alca, await ctx.chamar("zip_bytes", arquivos));
+      return [dest.alca.name];
+    }
     await escreverAlca(dest.alca, arquivos[0][1]);
-    return [dest.alca.name];
-  }
-  if (dest.tipo === "pasta") {
-    for (const [nome, bytes] of arquivos) await escreverAlca(await dest.alca.getFileHandle(nome, { create: true }), bytes);
-    return arquivos.map(([nome]) => nome);
+    // o DXF trouxe imagem de fundo que a janela não esperava (o motor não respondeu a tempo): ela baixa ao lado
+    await baixarTodos(arquivos.slice(1));
+    return [dest.alca.name, ...arquivos.slice(1).map(([nome]) => nome)];
   }
   if (emZip(arquivos)) arquivos = [[`${o.nome}.zip`, await ctx.chamar("zip_bytes", arquivos)]];
+  await baixarTodos(arquivos);
+  return arquivos.map(([nome]) => nome);
+}
+
+async function baixarTodos(arquivos) {
   for (const [i, [nome, bytes]] of arquivos.entries()) {
     if (i) await new Promise(r => setTimeout(r, 250));   // um de cada vez: o navegador perde downloads seguidos demais
     baixar(nome, bytes);
   }
-  return arquivos.map(([nome]) => nome);
 }
 
 async function escreverAlca(alca, bytes) {
@@ -308,7 +307,6 @@ function baixar(nome, bytes) {
 function salvo(o, nomes, dest) {
   destino = dest;
   dest.novo = false;                                // gravado: um erro no próximo Ctrl+S não apaga o arquivo
-  if (dest.gravados) for (const n of nomes) dest.gravados.add(n.toLowerCase());
   estado.saida = { formato: o.formato, folhas: o.folhas, dpi: o.dpi, qualidade: o.qualidade, nome: o.nome };
   estado.salvo = true;
   estado.alterado = false;
@@ -402,12 +400,17 @@ async function dialogoSalvar(formato, anterior) {
     caixaFolhas.hidden = tipo === "lista";
     linhaQ.hidden = f !== "jpg" && f !== "webp";
     const doCad = /\.(dwg|dxf)$/i.test(estado.nome);
+    // com a janela do sistema, vários arquivos vão juntos num .zip (no download, até 3 baixam um por um)
+    const janela = temJanelaDoSistema(), noZip = janela ? " " + T("Com várias folhas, os arquivos vão juntos num .zip.") : "";
     nota.textContent = {
       cad: doCad ? T("Os balões entram no DWG original, na camada BALOES, nas coordenadas reais do desenho.")
-        : T("O original é PDF/imagem: linhas e textos viram entidades de CAD em mm (conversão aproximada). " +
+        : janela ? T("O original é PDF/imagem: linhas e textos viram entidades de CAD em mm (conversão aproximada). " +
+          "Folha escaneada vai como imagem de fundo, junto com o DXF num .zip.")
+          : T("O original é PDF/imagem: linhas e textos viram entidades de CAD em mm (conversão aproximada). " +
           "Folha escaneada vai como imagem de fundo, salva ao lado do arquivo."),
-      imagem: T("Com várias folhas, sai um arquivo por folha (… - folha 2, folha 3…)."),
-      vetor: T("Os balões saem em vetor: dá para ampliar sem perder nitidez.") + (f === "svg" ? " " + T("Uma página SVG por folha.") : ""),
+      imagem: T("Com várias folhas, sai um arquivo por folha (… - folha 2, folha 3…).") + noZip,
+      vetor: T("Os balões saem em vetor: dá para ampliar sem perder nitidez.") +
+        (f === "svg" ? " " + T("Uma página SVG por folha.") + noZip : ""),
       lista: T("Sai uma linha por balão, com Mín/Máx calculados da tolerância e o resultado OK/NOK automático ao digitar as medições."),
     }[tipo];
     nome.value = nomeParaFormato(nome.value, f, estado.nome);
@@ -495,4 +498,7 @@ async function abrirParaImprimir(url) {
 }
 
 // textos novos: "Disponível no programa instalado", "Nome do arquivo", "Não consegui preparar a impressão:",
-// "O navegador não deixou imprimir direto. Abra o PDF e imprima por ele."
+// "O navegador não deixou imprimir direto. Abra o PDF e imprima por ele.",
+// "Com várias folhas, os arquivos vão juntos num .zip.",
+// "O original é PDF/imagem: linhas e textos viram entidades de CAD em mm (conversão aproximada). Folha escaneada vai
+// como imagem de fundo, junto com o DXF num .zip."

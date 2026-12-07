@@ -446,5 +446,7 @@
  "Não": "Нет",
  "Não consegui girar a folha:": "Не удалось повернуть лист:",
  "Os desenhos não saem do seu computador.": "Чертежи не покидают ваш компьютер.",
- "Tentar de novo": "Попробовать снова"
+ "Tentar de novo": "Попробовать снова",
+ "O original é PDF/imagem: linhas e textos viram entidades de CAD em mm (conversão aproximada). Folha escaneada vai como imagem de fundo, junto com o DXF num .zip.": "Исходный файл — PDF/изображение: линии и тексты становятся объектами CAD в mm (приблизительное преобразование). Отсканированный лист вставляется как фоновое изображение и сохраняется вместе с DXF в одном файле .zip.",
+ "Com várias folhas, os arquivos vão juntos num .zip.": "При нескольких листах файлы сохраняются вместе в одном файле .zip."
 }

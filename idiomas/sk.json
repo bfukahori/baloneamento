@@ -446,5 +446,7 @@
  "Não": "Nie",
  "Não consegui girar a folha:": "Nepodarilo sa otočiť list:",
  "Os desenhos não saem do seu computador.": "Výkresy neopúšťajú váš počítač.",
- "Tentar de novo": "Skúsiť znova"
+ "Tentar de novo": "Skúsiť znova",
+ "O original é PDF/imagem: linhas e textos viram entidades de CAD em mm (conversão aproximada). Folha escaneada vai como imagem de fundo, junto com o DXF num .zip.": "Originál je PDF/obrázok: čiary a texty sa prevedú na entity CAD v mm (približný prevod). Naskenovaný list sa vloží ako obrázok na pozadí, spolu s DXF v jednom súbore .zip.",
+ "Com várias folhas, os arquivos vão juntos num .zip.": "Pri viacerých listoch sa súbory uložia spolu do jedného súboru .zip."
 }

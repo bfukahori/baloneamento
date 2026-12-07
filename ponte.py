@@ -100,6 +100,16 @@ def gravar(dados, avisar=None):
         doc.close()
 
 
+def folhas_escaneadas():
+    """Folhas (índices) que o DXF leva como imagem de fundo, a mesma conta do pdf_para_dxf; [] se veio de CAD (os
+    balões vão no próprio desenho). O site pergunta antes de abrir a janela de salvar: DXF com imagem vai num .zip."""
+    des = ESTADO["desenho"]
+    if des is None or des.cad:
+        return json.dumps([])
+    # get_images antes: é rápido, e a folha sem imagem nenhuma não precisa contar os traços
+    return json.dumps([i for i, pg in enumerate(des.doc) if pg.get_images() and len(pg.get_drawings()) < 5])
+
+
 def zip_bytes(arquivos):
     """[[nome, bytes], ...] vindos da tela → um .zip em bytes."""
     arquivos = arquivos.to_py() if hasattr(arquivos, "to_py") else arquivos

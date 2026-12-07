@@ -446,5 +446,7 @@
  "Não": "Nem",
  "Não consegui girar a folha:": "Nem sikerült elforgatni a lapot:",
  "Os desenhos não saem do seu computador.": "A rajzok nem hagyják el a számítógépét.",
- "Tentar de novo": "Próbálja újra"
+ "Tentar de novo": "Próbálja újra",
+ "O original é PDF/imagem: linhas e textos viram entidades de CAD em mm (conversão aproximada). Folha escaneada vai como imagem de fundo, junto com o DXF num .zip.": "Az eredeti PDF/kép: a vonalak és szövegek mm-es CAD-entitásokká alakulnak (közelítő átalakítás). A szkennelt lap háttérképként kerül át, a DXF-fel együtt egy .zip fájlban.",
+ "Com várias folhas, os arquivos vão juntos num .zip.": "Több lap esetén a fájlok együtt, egy .zip fájlba kerülnek."
 }

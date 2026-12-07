@@ -446,5 +446,7 @@
  "Não": "Hayır",
  "Não consegui girar a folha:": "Sayfa döndürülemedi:",
  "Os desenhos não saem do seu computador.": "Çizimler bilgisayarınızdan çıkmaz.",
- "Tentar de novo": "Yeniden dene"
+ "Tentar de novo": "Yeniden dene",
+ "O original é PDF/imagem: linhas e textos viram entidades de CAD em mm (conversão aproximada). Folha escaneada vai como imagem de fundo, junto com o DXF num .zip.": "Orijinal PDF/görüntü: çizgiler ve metinler mm cinsinden CAD nesnelerine dönüşür (yaklaşık dönüşüm). Taranmış sayfa, DXF ile birlikte bir .zip dosyasında arka plan görüntüsü olarak eklenir.",
+ "Com várias folhas, os arquivos vão juntos num .zip.": "Birden fazla sayfa varsa dosyalar tek bir .zip dosyasında birlikte kaydedilir."
 }

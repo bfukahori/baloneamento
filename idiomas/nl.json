@@ -446,5 +446,7 @@
  "Não": "Nee",
  "Não consegui girar a folha:": "Kan het blad niet draaien:",
  "Os desenhos não saem do seu computador.": "De tekeningen verlaten uw computer niet.",
- "Tentar de novo": "Opnieuw proberen"
+ "Tentar de novo": "Opnieuw proberen",
+ "O original é PDF/imagem: linhas e textos viram entidades de CAD em mm (conversão aproximada). Folha escaneada vai como imagem de fundo, junto com o DXF num .zip.": "Het origineel is PDF/afbeelding: lijnen en teksten worden CAD-entiteiten in mm (benaderende conversie). Een gescand blad wordt een achtergrondafbeelding, samen met de DXF in een .zip-bestand.",
+ "Com várias folhas, os arquivos vão juntos num .zip.": "Bij meerdere bladen gaan de bestanden samen in een .zip-bestand."
 }

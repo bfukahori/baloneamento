@@ -446,5 +446,7 @@
  "Não": "Non",
  "Não consegui girar a folha:": "Impossible de pivoter la feuille :",
  "Os desenhos não saem do seu computador.": "Les plans ne quittent pas votre ordinateur.",
- "Tentar de novo": "Réessayer"
+ "Tentar de novo": "Réessayer",
+ "O original é PDF/imagem: linhas e textos viram entidades de CAD em mm (conversão aproximada). Folha escaneada vai como imagem de fundo, junto com o DXF num .zip.": "L'original est un PDF/une image : les lignes et les textes deviennent des entités CAO en mm (conversion approximative). Une feuille numérisée devient une image de fond, avec le DXF dans un fichier .zip.",
+ "Com várias folhas, os arquivos vão juntos num .zip.": "Avec plusieurs feuilles, les fichiers sont réunis dans un fichier .zip."
 }

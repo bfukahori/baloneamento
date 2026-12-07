@@ -446,5 +446,7 @@
  "Não": "いいえ",
  "Não consegui girar a folha:": "シートを回転できませんでした:",
  "Os desenhos não saem do seu computador.": "図面がお使いのコンピューターの外に出ることはありません。",
- "Tentar de novo": "再試行"
+ "Tentar de novo": "再試行",
+ "O original é PDF/imagem: linhas e textos viram entidades de CAD em mm (conversão aproximada). Folha escaneada vai como imagem de fundo, junto com o DXF num .zip.": "元のファイルが PDF/画像の場合: 線と文字は mm 単位の CAD エンティティに変換されます（近似変換）。スキャンしたシートは背景画像になり、DXF と一緒に .zip ファイルにまとめられます。",
+ "Com várias folhas, os arquivos vão juntos num .zip.": "複数のシートがある場合、ファイルは .zip ファイルにまとめられます。"
 }

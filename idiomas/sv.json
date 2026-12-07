@@ -446,5 +446,7 @@
  "Não": "Nej",
  "Não consegui girar a folha:": "Kunde inte rotera bladet:",
  "Os desenhos não saem do seu computador.": "Ritningarna lämnar aldrig din dator.",
- "Tentar de novo": "Försök igen"
+ "Tentar de novo": "Försök igen",
+ "O original é PDF/imagem: linhas e textos viram entidades de CAD em mm (conversão aproximada). Folha escaneada vai como imagem de fundo, junto com o DXF num .zip.": "Originalet är PDF/bild: linjer och texter blir CAD-entiteter i mm (ungefärlig konvertering). Ett skannat blad läggs in som bakgrundsbild, tillsammans med DXF-filen i en .zip-fil.",
+ "Com várias folhas, os arquivos vão juntos num .zip.": "Med flera blad hamnar filerna tillsammans i en .zip-fil."
 }

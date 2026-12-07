@@ -446,5 +446,7 @@
  "Não": "Όχι",
  "Não consegui girar a folha:": "Δεν ήταν δυνατή η περιστροφή του φύλλου:",
  "Os desenhos não saem do seu computador.": "Τα σχέδια δεν φεύγουν από τον υπολογιστή σας.",
- "Tentar de novo": "Δοκιμάστε ξανά"
+ "Tentar de novo": "Δοκιμάστε ξανά",
+ "O original é PDF/imagem: linhas e textos viram entidades de CAD em mm (conversão aproximada). Folha escaneada vai como imagem de fundo, junto com o DXF num .zip.": "Το πρωτότυπο είναι PDF/εικόνα: οι γραμμές και τα κείμενα γίνονται οντότητες CAD σε mm (κατά προσέγγιση μετατροπή). Το σαρωμένο φύλλο μπαίνει ως εικόνα φόντου, μαζί με το DXF σε ένα αρχείο .zip.",
+ "Com várias folhas, os arquivos vão juntos num .zip.": "Με πολλά φύλλα, τα αρχεία αποθηκεύονται μαζί σε ένα αρχείο .zip."
 }

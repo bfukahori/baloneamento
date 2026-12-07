@@ -446,5 +446,7 @@
  "Não": "Nie",
  "Não consegui girar a folha:": "Nie udało się obrócić arkusza:",
  "Os desenhos não saem do seu computador.": "Rysunki nie opuszczają Twojego komputera.",
- "Tentar de novo": "Spróbuj ponownie"
+ "Tentar de novo": "Spróbuj ponownie",
+ "O original é PDF/imagem: linhas e textos viram entidades de CAD em mm (conversão aproximada). Folha escaneada vai como imagem de fundo, junto com o DXF num .zip.": "Oryginał to PDF/obraz: linie i teksty stają się obiektami CAD w mm (konwersja przybliżona). Zeskanowany arkusz trafia jako obraz tła, razem z plikiem DXF w jednym pliku .zip.",
+ "Com várias folhas, os arquivos vão juntos num .zip.": "Przy wielu arkuszach pliki trafiają razem do jednego pliku .zip."
 }

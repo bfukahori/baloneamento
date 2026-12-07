@@ -446,5 +446,7 @@
  "Não": "Nu",
  "Não consegui girar a folha:": "Nu am putut roti foaia:",
  "Os desenhos não saem do seu computador.": "Desenele nu părăsesc computerul dumneavoastră.",
- "Tentar de novo": "Încearcă din nou"
+ "Tentar de novo": "Încearcă din nou",
+ "O original é PDF/imagem: linhas e textos viram entidades de CAD em mm (conversão aproximada). Folha escaneada vai como imagem de fundo, junto com o DXF num .zip.": "Originalul este PDF/imagine: liniile și textele devin entități CAD în mm (conversie aproximativă). Foaia scanată este inclusă ca imagine de fundal, împreună cu DXF-ul într-un fișier .zip.",
+ "Com várias folhas, os arquivos vão juntos num .zip.": "La mai multe foi, fișierele sunt puse împreună într-un fișier .zip."
 }

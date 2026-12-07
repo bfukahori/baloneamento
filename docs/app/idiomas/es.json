@@ -446,5 +446,7 @@
  "Não": "No",
  "Não consegui girar a folha:": "No se pudo girar la hoja:",
  "Os desenhos não saem do seu computador.": "Los planos no salen de su computadora.",
- "Tentar de novo": "Intentar de nuevo"
+ "Tentar de novo": "Intentar de nuevo",
+ "O original é PDF/imagem: linhas e textos viram entidades de CAD em mm (conversão aproximada). Folha escaneada vai como imagem de fundo, junto com o DXF num .zip.": "El original es PDF/imagen: las líneas y los textos se convierten en entidades CAD en mm (conversión aproximada). Una hoja escaneada va como imagen de fondo, junto con el DXF en un .zip.",
+ "Com várias folhas, os arquivos vão juntos num .zip.": "Con varias hojas, los archivos van juntos en un .zip."
 }

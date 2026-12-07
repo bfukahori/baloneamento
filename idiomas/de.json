@@ -446,5 +446,7 @@
  "Não": "Nein",
  "Não consegui girar a folha:": "Blatt kann nicht gedreht werden:",
  "Os desenhos não saem do seu computador.": "Die Zeichnungen verlassen Ihren Computer nicht.",
- "Tentar de novo": "Erneut versuchen"
+ "Tentar de novo": "Erneut versuchen",
+ "O original é PDF/imagem: linhas e textos viram entidades de CAD em mm (conversão aproximada). Folha escaneada vai como imagem de fundo, junto com o DXF num .zip.": "Das Original ist PDF/Bild: Linien und Texte werden zu CAD-Elementen in mm (ungefähre Umwandlung). Ein gescanntes Blatt wird als Hintergrundbild zusammen mit der DXF in einer .zip-Datei gespeichert.",
+ "Com várias folhas, os arquivos vão juntos num .zip.": "Bei mehreren Blättern werden die Dateien zusammen in einer .zip-Datei gespeichert."
 }
