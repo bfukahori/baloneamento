@@ -109,6 +109,14 @@ export function dataCurta(idioma, data = new Date()) {
   }
 }
 
+// O último Salvar guardado no projeto serve? {formato do FORMATOS, folhas todas/atual/baloes, nome, dpi e qualidade
+// numéricos quando vierem}. Senão o projeto reabre sem ele (o Ctrl+S pergunta de novo).
+export function saidaValida(s) {
+  const num = x => x == null || (typeof x === "number" && Number.isFinite(x));
+  return s != null && typeof s === "object" && !Array.isArray(s) && Object.hasOwn(FORMATOS, s.formato) &&
+    ["todas", "atual", "baloes"].includes(s.folhas) && typeof s.nome === "string" && s.nome !== "" && num(s.dpi) && num(s.qualidade);
+}
+
 // Erro do motor sem o tipo do Python na frente ("RuntimeError: A folha 1…" → "A folha 1…").
 export const textoErro = msg => String(msg).replace(/^[\w.]*(Error|Exception):\s*/, "");
 
@@ -371,7 +379,8 @@ async function dialogoSalvar(formato, anterior) {
   caixaFolhas.addEventListener("change", estimar);
 
   // valores de antes (a última saída) ou os padrões das Configurações
-  painel.querySelector(`input[value=${anterior?.folhas || "todas"}]`).checked = true;
+  const radios = [...painel.querySelectorAll("input[name=folhas-salvar]")];
+  (radios.find(r => r.value === anterior?.folhas) ?? radios.find(r => r.value === "todas")).checked = true;
   const d = base.dpi ?? 300;
   dpi.value = DPIS.some(([, v]) => v === d) ? d : 0;
   dpiLivre.value = d;

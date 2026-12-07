@@ -6,7 +6,7 @@ import { estado, reiniciar, avisar, avisarDepois, ouvir, temDesenho, selecionar,
 import { rotulo, renumerar, inserirNumero, acharConflito, trocarNumero, estiloCompleto } from "./baloes.js";
 import { A, acoes, ligar, executar, estaAtiva, atalhoDe, atualizarAcoes, ligarTeclado } from "./acoes.js";
 import { iniciarUi, aguarde, aguardeDica, pronto, aguardeFalhou, mensagem, menuContexto, pedirNumero, pedirTexto, confirmar,
-  perguntar, el, dica, direitaParaEsquerda } from "./ui.js";
+  perguntar, el, dica, direitaParaEsquerda, ocupado } from "./ui.js";
 import { icone } from "./icones.js";
 import { montarCabecalho, montarFaixa, mostrarAba, definirTema } from "./faixa.js";
 import { ligarSituacao, mostrarMensagem } from "./situacao.js";
@@ -19,9 +19,9 @@ import { montarConfig, estiloInicial } from "./config.js";
 import { montarPaineis, fecharEdicao } from "./paineis.js";
 import { T, idiomaAtual, textosAtuais } from "./textos.js";
 import { op, ouvirOp } from "./opcoes.js";
-import { montarSalvar, salvar, salvarComo, imprimir, nomeSaida } from "./salvar.js";
+import { montarSalvar, salvar, salvarComo, imprimir, nomeSaida, saidaValida } from "./salvar.js";
 import { impressaoDigital, lerProjeto, ligarProjetos, acompanhar, acompanhando, guardarAgora, guardaNoNavegador, abrirBanco,
-  listarRecentes, lembrarRecente, limparRecentes, MAX_RECENTE } from "./projetos.js";
+  listarRecentes, lembrarRecente, limparRecentes, MAX_RECENTE, recarregandoSemPergunta } from "./projetos.js";
 
 const $ = id => document.getElementById(id);
 let motorPronto = false;
@@ -30,8 +30,10 @@ const EXTENSOES = "*.pdf *.dwg *.dxf *.png *.jpg *.jpeg *.tif *.tiff *.bmp *.web
 
 // ---------------------------------------------------------------- abrir e salvar
 
+// Abre o desenho. Com diálogo, menu ou Aguarde na frente (Salvar como, Configurações...), não faz nada: soltar um
+// arquivo ali abriria outro desenho por baixo do que está sendo feito.
 async function abrirArquivo(arquivo) {
-  if (!arquivo || !motorPronto) return;
+  if (!arquivo || !motorPronto || ocupado()) return;
   if (!EXTENSOES.split(" ").includes("*." + arquivo.name.split(".").pop().toLowerCase()))   // antes de fechar o atual
     return mensagem(T("Mapeamento"), T("Não consegui abrir {nome}:", { nome: arquivo.name }) + "\n" +
       `${T("Desenhos")} (${EXTENSOES})`);
@@ -105,7 +107,9 @@ async function continuar(p) {
       return 0;
     }
   }
-  return restaurarProjeto({ ...p, rotacao: rot, estilo: estiloCompleto(p.estilo ?? {}) });
+  // o último Salvar estragado (formato, folhas ou nome que não servem) só se perde ele: o Ctrl+S pergunta de novo
+  return restaurarProjeto({ ...p, rotacao: rot, estilo: estiloCompleto(p.estilo ?? {}),
+    saida: saidaValida(p.saida) ? p.saida : null });
 }
 
 // Fechar pergunta só com mudança depois de um Salvar em arquivo, como o pode_fechar do programa (os balões ficam
@@ -396,7 +400,7 @@ function ligarEventos() {
   addEventListener("beforeunload", ev => {
     fecharEdicao(true);
     guardarAgora();
-    if (!perguntaAoFechar()) return;
+    if (!perguntaAoFechar() || recarregandoSemPergunta()) return;   // o recarregar do app com o trabalho já guardado
     ev.preventDefault();
     ev.returnValue = "";              // navegadores mais antigos só perguntam com o returnValue
   });

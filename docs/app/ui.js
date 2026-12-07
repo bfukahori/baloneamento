@@ -364,11 +364,14 @@ export function traduzir(raiz = document.body) {
   document.documentElement.dataset.textos = "";   // agora os textos aparecem (o app.css os esconde antes, sem piscar o pt)
 }
 
+// Há diálogo, menu ou Aguarde na frente? (O teclado das ações fica quieto e nada abre outro desenho por baixo.)
+export const ocupado = () => menus.length > 0 || !!document.querySelector("dialog[open]") || aguardando();
+
 // Liga dicas e menus, e deixa o teclado das ações quieto enquanto há diálogo, menu ou Aguarde na frente.
 export function iniciarUi() {
   ligarDicas();
   ligarMenus();
-  definirBloqueio(() => menus.length > 0 || !!document.querySelector("dialog[open]") || aguardando());
+  definirBloqueio(ocupado);
   traduzir();
 }
 

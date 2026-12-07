@@ -11,6 +11,7 @@ import { FORMATOS, DPIS, disponivel } from "./salvar.js";
 import { A } from "./acoes.js";
 import { el, dica, dialogo, botaoDlg, cancelarDlg, confirmar, temaAtual } from "./ui.js";
 import { icone } from "./icones.js";
+import { recarregar } from "./projetos.js";
 import { T, IDIOMAS, idiomaDoNavegador, idiomaEscolhido } from "./textos.js";
 
 // ---------------------------------------------------------------- funções puras
@@ -275,7 +276,7 @@ async function aplicar(v, est) {
   if (temDesenho() && !mexeu) avisarDepois("mudou");
   if (v.idioma !== idiomaEscolhido()) {
     gravarOp("idioma", v.idioma);
-    if (await confirmar(T("Mapeamento"), T("O idioma muda quando o programa reinicia. Reiniciar agora?"))) location.reload();
+    if (await confirmar(T("Mapeamento"), T("O idioma muda quando o programa reinicia. Reiniciar agora?"))) recarregar();
   }
 }
 

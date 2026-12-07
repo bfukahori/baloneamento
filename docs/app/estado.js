@@ -122,7 +122,8 @@ export function dadosDoProjeto() {
 }
 
 // O projeto guardado dá para reabrir? Estragado ou de outro formato (balão sem folha ou sem posição, passo do histórico
-// que não é JSON...) = false, e o app abre o desenho limpo: a 1ª mudança grava por cima. Sem mexer em nada.
+// que não é JSON...) = false, e o app abre o desenho limpo: a 1ª mudança grava por cima. Sem mexer em nada. A saída (o
+// último Salvar) não recusa o projeto: o app a confere à parte (saidaValida do salvar.js) e, estragada, fica sem ela.
 export function projetoValido(p) {
   const objeto = x => x != null && typeof x === "object" && !Array.isArray(x);
   const num = x => typeof x === "number" && Number.isFinite(x);
@@ -134,7 +135,6 @@ export function projetoValido(p) {
     if (p.rotacao != null && !(objeto(p.rotacao) && Object.values(p.rotacao).every(num))) return false;
     if (p.estilo != null && !objeto(p.estilo)) return false;
     if (p.proximo != null && !num(p.proximo)) return false;
-    if (p.saida != null && !objeto(p.saida)) return false;
     const h = p.historico;
     if (h == null) return true;
     if (!objeto(h) || !Array.isArray(h.pilha) || !Number.isInteger(h.i) || h.i < 0 || h.i >= h.pilha.length) return false;

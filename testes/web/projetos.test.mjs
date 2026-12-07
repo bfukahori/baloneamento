@@ -5,6 +5,7 @@ import { impressaoDigital, usarBanco, abrirBanco, guardaNoNavegador, lerProjeto,
 import { estado, reiniciar, mudou, voltar, dadosDoProjeto, restaurarProjeto, projetoValido, PASSOS_GUARDADOS }
   from "../../docs/app/estado.js";
 import { novoHistorico, guardar, recorte } from "../../docs/app/historico.js";
+import { saidaValida } from "../../docs/app/salvar.js";
 
 /* IndexedDB falso em memória, só o que o projetos.js usa: open (com upgrade), transaction, objectStore com get, getAll,
    put, delete e clear. Cada transação trabalha numa cópia e só grava no fim; passando da cota (bytes do JSON, Blob pelo
@@ -31,6 +32,7 @@ function idbFalso(limite = {}) {   // limite.cota (bytes) é lida a cada gravaç
           return {
             get: k => pedido(copiar(s.dados.get(k))),
             getAll: () => pedido([...s.dados.values()].map(copiar)),
+            getAllKeys: () => pedido([...s.dados.keys()]),
             put: (v, k) => { escrever(); s.dados.set(s.keyPath ? v[s.keyPath] : k, copiar(v)); return pedido(k); },
             delete: k => { escrever(); s.dados.delete(k); return pedido(undefined); },
             clear: () => { escrever(); s.dados.clear(); return pedido(undefined); },
@@ -289,12 +291,40 @@ test("projeto guardado estragado ou de outro formato não é reaberto (o desenho
   assert.equal(projetoValido({ baloes: [] }), true);       // mínimo: sem histórico
   const ruins = [null, "texto", [], {}, { baloes: "x" }, { ...bom, baloes: [{ n: 1, pag: "0", x: 1, y: 1 }] },
     { ...bom, baloes: [{ n: 1, pag: 0, x: null, y: 1 }] }, { ...bom, zonas: [{ n: 1, pag: 0, rect: [0, 0, 1] }] },
-    { ...bom, rotacao: { 0: "90" } }, { ...bom, estilo: [] }, { ...bom, proximo: "3" }, { ...bom, saida: "x" },
+    { ...bom, rotacao: { 0: "90" } }, { ...bom, estilo: [] }, { ...bom, proximo: "3" },
     { ...bom, historico: { pilha: ["{nao é json"], i: 0 } }, { ...bom, historico: { pilha: bom.historico.pilha, i: 9 } },
     { ...bom, historico: { pilha: [JSON.stringify({ b: [{ n: 1 }] })], i: 0 } }, { ...bom, historico: [] }];
   for (const p of ruins) assert.equal(projetoValido(p), false, JSON.stringify(p)?.slice(0, 80));
+  assert.equal(projetoValido({ ...bom, saida: "x" }), true);   // saída estragada não recusa o projeto (o app tira só ela)
   const antes = JSON.stringify(estado.baloes);
   for (const p of ruins) projetoValido(p);                 // conferir não mexe no estado
   assert.equal(JSON.stringify(estado.baloes), antes);
   reiniciar();
+});
+
+test("último Salvar guardado: só serve com formato conhecido, folhas e nome", () => {
+  const boa = { formato: "pdf", folhas: "todas", dpi: 300, qualidade: 92, nome: "a - BALONEADO" };
+  assert.equal(saidaValida(boa), true);
+  assert.equal(saidaValida({ formato: "xlsx", folhas: "baloes", nome: "a - COTAS" }), true);
+  for (const ruim of [null, "pdf", [], { ...boa, formato: "doc" }, { ...boa, formato: "constructor" }, { ...boa, folhas: "duas" },
+    { ...boa, folhas: undefined }, { ...boa, nome: "" }, { ...boa, nome: 3 }, { ...boa, dpi: "300" }, { ...boa, qualidade: NaN }])
+    assert.equal(saidaValida(ruim), false, JSON.stringify(ruim));
+});
+
+test("cota cheia por causa dos projetos: depois dos recentes, saem os projetos mais velhos (nunca o aberto)", async t => {
+  const limite = {};
+  usarBanco(idbFalso(limite));
+  t.after(() => acompanhar(null));
+  for (const [k, q] of [["velho", 1], ["medio", 2], ["aberto", 3], ["novo", 4]]) await gravarProjeto(k, { quando: q, texto: "y".repeat(900) });
+  await lembrarRecente(recente("r", 100), 10);
+  acompanhar("aberto");
+  limite.cota = 4200;
+  assert.equal(await gravarProjeto("aberto", { quando: 5, texto: "y".repeat(1700) }), true);
+  assert.deepEqual(await listarRecentes(), []);                              // 1º saem os recentes
+  assert.equal(await lerProjeto("velho"), null);                             // depois a metade mais velha dos outros
+  assert.equal(await lerProjeto("medio"), null);                             // (2 de 3)
+  assert.ok(await lerProjeto("novo"));
+  assert.equal((await lerProjeto("aberto")).quando, 5);
+  assert.equal(await gravarProjeto("aberto", { quando: 6, texto: "y".repeat(9000) }), false);   // nem assim cabe
+  assert.equal((await lerProjeto("aberto")).quando, 5);                     // o aberto nunca é apagado
 });

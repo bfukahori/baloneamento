@@ -95,18 +95,34 @@ function transacao(db, nomes, modo, f) {
   });
 }
 
-// Grava; cota cheia: apaga os recentes mais velhos (a metade, pelo menos um) e tenta de novo uma vez. Devolve se gravou.
-async function comEspaco(db, gravar) {
+const cotaCheia = e => e?.name === "QuotaExceededError";
+const metadeVelha = lista => lista.slice(lista.length - Math.max(1, Math.ceil(lista.length / 2)));   // lista do mais novo
+
+/* Grava; cota cheia: apaga os recentes mais velhos (a metade, pelo menos um) e tenta de novo uma vez. Ainda cheia (são
+   os projetos que ocupam): apaga a metade mais velha dos projetos (pelo quando), nunca o do desenho aberto nem o que
+   está sendo gravado (manter), e tenta de novo uma vez. Devolve se gravou. */
+async function comEspaco(db, gravar, manter = null) {
   try {
     await gravar();
     return true;
   } catch (e) {
-    if (e?.name !== "QuotaExceededError") return false;
+    if (!cotaCheia(e)) return false;
   }
   try {
-    const lista = await listar(db);
-    const velhos = lista.slice(lista.length - Math.max(1, Math.ceil(lista.length / 2)));
+    const velhos = metadeVelha(await listar(db));
     if (velhos.length) await transacao(db, "recentes", "readwrite", s => { for (const r of velhos) s.delete(r.chave); });
+    await gravar();
+    return true;
+  } catch (e) {
+    if (!cotaCheia(e)) return false;
+  }
+  try {
+    const [chaves, projetos] = await Promise.all([transacao(db, "projetos", "readonly", s => s.getAllKeys()),
+      transacao(db, "projetos", "readonly", s => s.getAll())]);
+    const lista = chaves.map((k, i) => ({ k, quando: projetos[i]?.quando ?? 0 })).filter(x => x.k !== atual && x.k !== manter)
+      .sort((a, b) => b.quando - a.quando);
+    const velhos = lista.length ? metadeVelha(lista) : [];
+    if (velhos.length) await transacao(db, "projetos", "readwrite", s => { for (const x of velhos) s.delete(x.k); });
     await gravar();
     return true;
   } catch {
@@ -131,7 +147,7 @@ export async function lerProjeto(chave) {
 export async function gravarProjeto(chave, dados) {
   const db = await abrirBanco();
   if (!db) return false;
-  return comEspaco(db, () => transacao(db, "projetos", "readwrite", s => { s.put(dados, chave); }));
+  return comEspaco(db, () => transacao(db, "projetos", "readwrite", s => { s.put(dados, chave); }), chave);
 }
 
 // ---------------------------------------------------------------- recentes
@@ -197,6 +213,16 @@ export function acompanhar(chave) {
   atual = chave;
   avisou = false;
 }
+
+// Recarregar pedido pelo app (idioma novo): grava o que falta e espera; com o trabalho guardado no navegador, o
+// beforeunload não pergunta "Sair do site?" nesse recarregar (o desenho volta pelo projeto ao abrir de novo).
+let semPergunta = false;
+export async function recarregar() {
+  await guardarAgora();
+  semPergunta = guardaNoNavegador() && acompanhando();
+  globalThis.location?.reload();
+}
+export const recarregandoSemPergunta = () => semPergunta;
 
 // Há desenho aberto com projeto guardado no navegador?
 export const acompanhando = () => atual != null;
