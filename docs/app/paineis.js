@@ -5,7 +5,7 @@ import { estado, ouvir, selecionar, selecionados, mudou, temDesenho } from "./es
 import { rotulo, compararOrdem, repetidos, efetivo } from "./baloes.js";
 import { limites, numeroBr, TIPOS, ESPECIAIS } from "./cotas.js";
 import { A, agendarAcoes, executar } from "./acoes.js";
-import { el, menuContexto, dica } from "./ui.js";
+import { el, menuContexto, dica, direitaParaEsquerda } from "./ui.js";
 import { icone } from "./icones.js";
 import { op, separadorDecimal } from "./opcoes.js";
 import { amostra } from "./estilo.js";
@@ -390,8 +390,9 @@ function ligarLarguras(cabecalho) {
     if (!alca || ev.button !== 0) return;
     ev.preventDefault();
     const i = Number(alca.dataset.col), x0 = ev.clientX, w0 = colunas[i].getBoundingClientRect().width;
+    const lado = direitaParaEsquerda() ? -1 : 1;   // da direita para a esquerda, a borda que se arrasta é a esquerda
     arrastar(e => {
-      LARGURAS[i] = Math.max(LARGURA_MIN, Math.round(w0 + e.clientX - x0));
+      LARGURAS[i] = Math.max(LARGURA_MIN, Math.round(w0 + lado * (e.clientX - x0)));
       esticarUltima();
     });
   });

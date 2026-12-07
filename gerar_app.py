@@ -2,7 +2,7 @@
 junta o ezdxf, com a fonte do texto do DXF (py-cad.zip), e o openpyxl (py-excel.zip) do Python instalado, só os .py
 (o site carrega sob demanda).
 
-Uso: python gerar_app.py   (rodar depois de mexer no motor.py ou no ponte.py)
+Uso: python gerar_app.py   (rodar depois de mexer no motor.py, no ponte.py ou nos idiomas/xx.json)
 """
 import hashlib
 import re
@@ -68,6 +68,13 @@ def juntar(destino, pacotes):
 (APP / "py").mkdir(parents=True, exist_ok=True)
 for nome in ("motor.py", "ponte.py"):
     shutil.copy2(RAIZ / nome, APP / "py" / nome)
+# idiomas: os mesmos xx.json do programa (a tela carrega o do idioma escolhido antes de montar)
+(APP / "idiomas").mkdir(exist_ok=True)
+for velho in (APP / "idiomas").glob("*.json"):
+    velho.unlink()
+for arq in sorted((RAIZ / "idiomas").glob("[a-z][a-z].json")):
+    shutil.copy2(arq, APP / "idiomas" / arq.name)
+print("idiomas:", len(list((APP / "idiomas").glob("*.json"))))
 vendor = APP / "vendor"
 vendor.mkdir(exist_ok=True)
 if not (vendor / RODA).exists():

@@ -6,7 +6,7 @@ import { estado, reiniciar, avisar, avisarDepois, ouvir, temDesenho, selecionar,
 import { rotulo, renumerar, inserirNumero, acharConflito, trocarNumero, estiloCompleto } from "./baloes.js";
 import { A, acoes, ligar, executar, estaAtiva, atalhoDe, atualizarAcoes, ligarTeclado } from "./acoes.js";
 import { iniciarUi, aguarde, aguardeDica, pronto, aguardeFalhou, mensagem, menuContexto, pedirNumero, pedirTexto, confirmar,
-  perguntar, el, dica } from "./ui.js";
+  perguntar, el, dica, direitaParaEsquerda } from "./ui.js";
 import { icone } from "./icones.js";
 import { montarCabecalho, montarFaixa, mostrarAba, definirTema } from "./faixa.js";
 import { ligarSituacao, mostrarMensagem } from "./situacao.js";
@@ -17,7 +17,7 @@ import { montarNavegador } from "./navegador.js";
 import { montarEstilo, controlesEstilo, controlesZonas, numeroMm, amostra, amostraZona } from "./estilo.js";
 import { montarConfig, estiloInicial } from "./config.js";
 import { montarPaineis, fecharEdicao } from "./paineis.js";
-import { T } from "./textos.js";
+import { T, idiomaAtual, textosAtuais } from "./textos.js";
 import { op, ouvirOp } from "./opcoes.js";
 import { montarSalvar, salvar, salvarComo, imprimir, nomeSaida } from "./salvar.js";
 import { impressaoDigital, lerProjeto, ligarProjetos, acompanhar, acompanhando, guardarAgora, guardaNoNavegador, abrirBanco,
@@ -157,7 +157,7 @@ async function menuRecentes() {
   const r = document.querySelector('#faixa .bt[data-acao="recentes"]')?.getBoundingClientRect();
   const itens = lista.length ? lista.map(x => ({ texto: x.nome, icone: "file-outline", faz: () => abrirRecente(x) }))
     : [{ texto: T("Nenhum arquivo recente"), ativo: false }];
-  menuContexto(r?.width ? r.left : innerWidth / 2, r?.width ? r.bottom : innerHeight / 3, [...itens, "-",
+  menuContexto(r?.width ? (direitaParaEsquerda() ? r.right : r.left) : innerWidth / 2, r?.width ? r.bottom : innerHeight / 3, [...itens, "-",
     { texto: T("Limpar a lista"), icone: "delete-outline", ativo: lista.length > 0,
       faz: () => limparRecentes().then(mostrarRecentes) }]);
 }
@@ -441,6 +441,7 @@ abrirBanco().then(db => { if (!db) dica($("rotulo-arquivo"), ""); });
 mostrarRecentes();
 aguarde(T("Preparando o Mapeamento…"), T("A primeira vez pode levar um minuto."));
 chamar("pronto")
+  .then(() => configurar({ idioma: idiomaAtual(), textos: textosAtuais() }))   // Excel, "Zona 1", "folha" no idioma
   .then(() => chamar("larguras_hebo"))
   .then(l => { definirLarguras(JSON.parse(l)); motorPronto = true; atualizarAcoes(); pronto(); })
   .catch(e => {

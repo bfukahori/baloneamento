@@ -143,7 +143,8 @@ function itemMenu(item, nivel) {
       fecharDesde(nivel + 1);
       const r = b.getBoundingClientRect();
       b.classList.add("aberto");
-      abrirMenu(r.right - 2, r.top - 5, item.sub, nivel + 1, r.left);
+      if (direitaParaEsquerda()) abrirMenu(r.left + 2, r.top - 5, item.sub, nivel + 1, r.right);
+      else abrirMenu(r.right - 2, r.top - 5, item.sub, nivel + 1, r.left);
     };
     b.addEventListener("pointerenter", abrir);
     b.addEventListener("click", abrir);
@@ -165,14 +166,19 @@ function fecharDesde(nivel) {
   menus[nivel - 1]?.querySelectorAll(".aberto").forEach(b => b.classList.remove("aberto"));
 }
 
-function abrirMenu(x, y, itens, nivel, xEsquerda = null) {
+/* Menu com o canto de cima em (x, y): à direita de x; da direita para a esquerda (árabe), à esquerda de x. Sem espaço,
+   o submenu abre do outro lado do menu-pai (xVolta) e o menu do botão direito encosta na borda. */
+function abrirMenu(x, y, itens, nivel, xVolta = null) {
   const m = el("div", { class: "menu", role: "menu", tabindex: "-1" }, itens.map(i => itemMenu(i, nivel)));
   m.addEventListener("contextmenu", ev => ev.preventDefault());
   m.addEventListener("keydown", ev => teclaMenu(ev, m, nivel));
   (document.getElementById("camada-menus") || document.body).append(m);
   menus[nivel] = m;
   const r = m.getBoundingClientRect();
-  if (x + r.width > innerWidth - 4) x = xEsquerda != null ? xEsquerda - r.width + 2 : innerWidth - r.width - 4;
+  if (direitaParaEsquerda()) {
+    x -= r.width;
+    if (x < 4) x = xVolta != null ? xVolta - 2 : 4;
+  } else if (x + r.width > innerWidth - 4) x = xVolta != null ? xVolta - r.width + 2 : innerWidth - r.width - 4;
   if (y + r.height > innerHeight - 4) y = innerHeight - r.height - 4;
   m.style.left = `${Math.max(4, x)}px`;
   m.style.top = `${Math.max(4, y)}px`;
@@ -183,10 +189,11 @@ function abrirMenu(x, y, itens, nivel, xEsquerda = null) {
 function teclaMenu(ev, m, nivel) {
   const itens = [...m.querySelectorAll(":scope > .item-menu:not(.desligado)")];
   const i = itens.indexOf(document.activeElement);
-  const k = ev.key;
+  const k = ev.key, rtl = direitaParaEsquerda();   // o submenu abre para o lado da seta
+  const entra = rtl ? "ArrowLeft" : "ArrowRight", sai = rtl ? "ArrowRight" : "ArrowLeft";
   if (k === "ArrowDown" || k === "ArrowUp") itens[(i + (k === "ArrowDown" ? 1 : -1) + itens.length) % itens.length]?.focus();
-  else if (k === "ArrowRight" && document.activeElement?.abrirSub) document.activeElement.abrirSub();
-  else if (k === "ArrowLeft" && nivel > 0) { fecharDesde(nivel); menus[nivel - 1]?.querySelector(".aberto, .item-menu")?.focus(); }
+  else if (k === entra && document.activeElement?.abrirSub) document.activeElement.abrirSub();
+  else if (k === sai && nivel > 0) { fecharDesde(nivel); menus[nivel - 1]?.querySelector(".aberto, .item-menu")?.focus(); }
   else if (k === "Escape") fecharMenu();
   else if (k === "Tab") fecharMenu();
   else return;
@@ -327,6 +334,9 @@ export function aguardeFalhou(texto, dicaTexto, tentar) {
 
 export const aguardando = () => !$("aguarde").hidden;
 
+// Tela da direita para a esquerda (árabe): o <html dir="rtl"> que o textos.js põe.
+export const direitaParaEsquerda = () => globalThis.document?.documentElement.dir === "rtl";
+
 // ---------------------------------------------------------------- tema
 
 export const TEMAS = ["escuro", "claro"];
@@ -351,6 +361,7 @@ export function traduzir(raiz = document.body) {
     if (!e.dataset.t) e.dataset.t = e.textContent.trim();
     e.textContent = T(e.dataset.t);
   }
+  document.documentElement.dataset.textos = "";   // agora os textos aparecem (o app.css os esconde antes, sem piscar o pt)
 }
 
 // Liga dicas e menus, e deixa o teclado das ações quieto enquanto há diálogo, menu ou Aguarde na frente.

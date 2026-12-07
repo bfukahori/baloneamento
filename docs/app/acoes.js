@@ -1,21 +1,17 @@
 // Registro de ações: o mesmo comando serve para a faixa, o cabeçalho, o menu do botão direito e o teclado.
 // Sem DOM: os botões se ligam por ligar(chave, aplicar), e o teclado recebe o evento em tratarTecla(ev).
-import { T } from "./textos.js";
-
 export const acoes = {};
 
-/* A(chave, {texto, curto?, icone, atalho?, dica?, faz, ativo?, marcado?, repete?, futuro?})
+/* A(chave, {texto, curto?, icone, atalho?, dica?, faz, ativo?, marcado?, repete?})
    - texto: nome completo (menus e dica); curto: nome no botão da faixa (como o setIconText do programa);
    - icone: nome do ICONES (icones.js) ou "balao";
    - atalho: "Ctrl+Shift+S", "F2", "Delete", "PageUp" (ou "PgUp"), "Z"... ou uma lista, e o 1º é o que aparece;
    - faz(...args): o comando; ativo() → bool (habilitada); marcado() → bool (só nas checáveis);
-   - repete: a tecla segurada repete o comando (setas); sem isso, a repetição do teclado é ignorada;
-   - futuro: ainda não existe no site → sempre desabilitada, com a dica "Chega na próxima etapa do site".
+   - repete: a tecla segurada repete o comando (setas); sem isso, a repetição do teclado é ignorada.
    Chamar A de novo com a mesma chave completa a ação já registrada (os botões ligados continuam ligados). */
 export function A(chave, def) {
   const a = acoes[chave] ?? (acoes[chave] = { chave, ligados: new Set() });
   Object.assign(a, def);
-  if (a.futuro) a.ativo = () => false;
   a.teclas = [a.atalho ?? []].flat().map(lerAtalho);
   for (const f of a.ligados) f(a);
   return a;
@@ -29,7 +25,6 @@ export const atalhoDe = a => [a.atalho ?? []].flat()[0] ?? "";
 
 // Dica como no programa: "{dica ou texto}  ({atalho})".
 export function dicaDe(a) {
-  if (a.futuro) return T("Chega na próxima etapa do site");
   const base = a.dica || a.texto, at = atalhoDe(a);
   return at ? `${base}  (${at})` : base;
 }
@@ -155,4 +150,4 @@ export function ligarTeclado(alvo = globalThis.document) {
   alvo.addEventListener("keydown", tratarTecla);
 }
 
-// textos novos: "Chega na próxima etapa do site"
+// textos novos: nenhum

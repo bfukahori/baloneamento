@@ -10,7 +10,7 @@ import { ZONA, POSICOES_ZONA, ETIQUETAS_ZONA, idZona } from "./zonas.js";
 import { gravarOp } from "./opcoes.js";
 import { efetivo, estiloMostrado, aplicarEstilo, colarEstilo, restaurarEstilo, igualarTodos } from "./baloes.js";
 import { A } from "./acoes.js";
-import { el, grupo, campo, botao, dica, fecharMenu } from "./ui.js";
+import { el, grupo, campo, botao, dica, fecharMenu, direitaParaEsquerda } from "./ui.js";
 import { icone } from "./icones.js";
 import { svgEl as svg, desenharBalao, desenharZona } from "./desenho.js";
 import { mostrarMensagem } from "./situacao.js";
@@ -180,7 +180,7 @@ function abrirLista(ancora, itens, { aoPassar, aoEscolher, aoFechar, classe = ""
   lista = { caixa, ancora, aoFechar };
   ancora.setAttribute("aria-expanded", "true");
   const r = ancora.getBoundingClientRect(), m = caixa.getBoundingClientRect();
-  let x = r.left, y = r.bottom + 2;
+  let x = direitaParaEsquerda() ? r.right - m.width : r.left, y = r.bottom + 2;   // alinhada pelo começo do botão
   if (x + m.width > innerWidth - 4) x = innerWidth - m.width - 4;
   if (y + m.height > innerHeight - 4) y = Math.max(4, r.top - m.height - 2);
   caixa.style.left = `${Math.max(4, x)}px`;

@@ -25,8 +25,8 @@ trabalhador.onmessage = ({ data }) => {
   if (data.erro !== undefined) p.rejeitar(Object.assign(new Error(data.erro), data.codigo ? { codigo: data.codigo } : {}));
   else p.resolver(data.valor);
 };
-trabalhador.onerror = (e) => { if (e && e.preventDefault) e.preventDefault(); falhar("O motor não iniciou neste navegador."); };
-trabalhador.onmessageerror = () => falhar("O motor não conseguiu receber os dados.");
+trabalhador.onerror = (e) => { if (e && e.preventDefault) e.preventDefault(); falhar(T("O motor não iniciou neste navegador.")); };
+trabalhador.onmessageerror = () => falhar(T("O motor não conseguiu receber os dados."));
 
 export function chamar(func, ...args) {
   return chamarComProgresso(func, null, ...args);
@@ -57,4 +57,4 @@ export async function girar(rotacao) {
   return JSON.parse(await chamar("girar", JSON.stringify(rotacao))).folhas;
 }
 
-// textos novos: "Preparando…"
+// textos novos: "Preparando…", "O motor não iniciou neste navegador.", "O motor não conseguiu receber os dados."

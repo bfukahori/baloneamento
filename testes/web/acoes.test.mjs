@@ -57,8 +57,8 @@ test("a dica sai com o atalho, como no programa", () => {
   assert.equal(dicaDe(acoes.t_renum), "Renumerar");
   A("t_desf", { texto: "Desfazer", icone: "undo", atalho: "Ctrl+Z", faz() {} });
   assert.equal(dicaDe(acoes.t_desf), "Desfazer  (Ctrl+Z)");
-  A("t_cfg", { texto: "Configurações", icone: "cog-outline", atalho: "Ctrl+,", futuro: true, faz() {} });
-  assert.equal(dicaDe(acoes.t_cfg), "Chega na próxima etapa do site");
+  A("t_cfg", { texto: "Configurações", icone: "cog-outline", atalho: "Ctrl+,", ativo: () => false, faz() {} });
+  assert.equal(dicaDe(acoes.t_cfg), "Configurações  (Ctrl+,)");
   assert.equal(tratarTecla(tecla(",", { ctrlKey: true })), null);
 });
 

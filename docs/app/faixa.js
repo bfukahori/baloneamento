@@ -2,7 +2,7 @@
 // montada da tabela FAIXA, como o _faixa do programa. Aqui ficam também o modo compacto, o recolher e os atalhos (F1).
 // A aba Estilo é montada pelo estilo.js (submenu, prévia e controles).
 import { A, atualizarAcoes, agendarAcoes } from "./acoes.js";
-import { el, botao, grupo, campo, dica, mostrarAtalhos, aplicarTema, temaAtual } from "./ui.js";
+import { el, botao, grupo, campo, dica, mostrarAtalhos, aplicarTema, temaAtual, direitaParaEsquerda } from "./ui.js";
 import { ouvir } from "./estado.js";
 import { comboFolha, campoProximo } from "./visor.js";
 import { T } from "./textos.js";
@@ -16,7 +16,6 @@ const CELULAR = 700;   // abaixo disto: faixa só com ícones, a página da aba 
    - {coluna: [...]}: itens empilhados; "chave" na coluna vira botão pequeno (ícone 16 px ao lado do nome);
    - {campo: "rótulo", controle: () => elemento}: rótulo + controle (os rótulos de uma coluna se alinham pelo maior);
    - {controle: () => elemento}: o controle sozinho.
-   Ação da fase 3 (futuro: true) aparece desabilitada com a dica "Chega na próxima etapa do site".
    null = página montada por outro módulo (Estilo). */
 export const FAIXA = [
   // Arquivo: abrir e entregar
@@ -96,12 +95,17 @@ export function recolherFaixa() {
 
 let compacto = false;
 
-// Largura que a página pede: até a borda direita do último grupo, mais o respiro da direita.
+// Largura que a página pede: do começo até o fim do último grupo, mais o respiro do fim (da direita para a esquerda,
+// o começo é a borda direita).
 function larguraPedida(p) {
-  const esq = p.getBoundingClientRect().left - p.scrollLeft;
-  let dir = 0;
-  for (const c of p.children) dir = Math.max(dir, c.getBoundingClientRect().right - esq);
-  return Math.ceil(dir + parseFloat(getComputedStyle(p).paddingRight || 0));
+  const r = p.getBoundingClientRect(), rtl = direitaParaEsquerda();
+  const comeco = (rtl ? r.right : r.left) - p.scrollLeft;
+  let fim = 0;
+  for (const c of p.children) {
+    const g = c.getBoundingClientRect();
+    fim = Math.max(fim, rtl ? comeco - g.left : g.right - comeco);
+  }
+  return Math.ceil(fim + parseFloat(getComputedStyle(p).paddingInlineEnd || 0));
 }
 
 /* Como o ajustar_compacto do programa: se a página da aba não cabe com os nomes nos botões, os botões ficam só com o
@@ -127,7 +131,7 @@ function rodaNaFaixa(ev) {
   if (ev.defaultPrevented || !faixa.classList.contains("apertada") || ev.ctrlKey) return;
   if (Math.abs(ev.deltaY) <= Math.abs(ev.deltaX)) return;   // a roda de lado (touchpad) o navegador já faz
   ev.preventDefault();
-  p.scrollLeft += ev.deltaY;
+  p.scrollLeft += direitaParaEsquerda() ? -ev.deltaY : ev.deltaY;   // para baixo = rumo ao fim da página
 }
 
 // ---------------------------------------------------------------- montagem
