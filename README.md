@@ -55,6 +55,8 @@ Fazer isso à mão no PDF ou no CAD é lento e fácil de errar. **O Mapeamento f
 
 ## Como instalar
 
+Usar no navegador: https://bfukahori.github.io/baloneamento/app/ (os desenhos não saem do seu computador; salvar em DWG só no programa instalado)
+
 ### Windows
 
 1. Baixe o **`Ballooning-Setup.exe`** na [página de versões](../../releases/latest).

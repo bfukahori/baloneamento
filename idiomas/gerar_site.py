@@ -129,7 +129,8 @@ def pagina(codigo, todos):
     js.update({"Copiar": "Copiar", "Copiado": "Copiado", "__sep": separador(codigo)})
     campos = {"lang": LANG.get(codigo, codigo), "dir": ' dir="rtl"' if codigo in DIREITA_ESQUERDA else "", "alternativas": alternativas,
               "seletor": seletor, "doacao": doacao, "fecho_doar": fecho, "textos_js": json.dumps(js, ensure_ascii=False),
-              "base": base, "aviso_idioma": aviso}
+              "base": base, "aviso_idioma": aviso,
+              "app": f"{base}app/?lang={codigo}"}  # o app abre no idioma da página (se a pessoa ainda não escolheu outro)
     if not doacao:  # sem forma de doar: tira a caixa vazia
         s = re.sub(r'\s*<div class="pix">\s*\{\{doacao\}\}\s*</div>', "", s)
     s = re.sub(r"\{\{(\w+)\}\}", lambda m: campos[m.group(1)], s)

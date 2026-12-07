@@ -18,8 +18,17 @@ export function idiomaDoNavegador(lingua = globalThis.navigator?.language) {
   return codigo in IDIOMAS ? codigo : "pt";
 }
 
-// Idioma escolhido nas Configurações (op "idioma"); sem escolha, o do navegador.
-export const idiomaEscolhido = () => (op("idioma") in IDIOMAS ? op("idioma") : idiomaDoNavegador());
+// Idioma pedido no endereço (app/?lang=en, o botão do site em outro idioma), se for um dos IDIOMAS; senão null.
+export function idiomaDoEndereco(busca = globalThis.location?.search) {
+  let codigo = null;
+  try { codigo = new URLSearchParams(busca || "").get("lang"); } catch { /* endereço estranho: sem pedido */ }
+  codigo = String(codigo || "").toLowerCase();
+  return Object.hasOwn(IDIOMAS, codigo) ? codigo : null;
+}
+
+// Idioma escolhido nas Configurações (op "idioma"); sem escolha, o pedido no endereço (?lang=, que não é gravado) e,
+// sem ele, o do navegador.
+export const idiomaEscolhido = () => (op("idioma") in IDIOMAS ? op("idioma") : idiomaDoEndereco() ?? idiomaDoNavegador());
 
 // Textos do idioma em uso: {"texto em português": "tradução"} (vazio = português).
 const TXT = {};
