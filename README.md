@@ -132,6 +132,7 @@ O filme do site é renderizado no Blender (Cycles, versão 2.93 a 5.x): `exemplo
 para rodar em qualquer computador e `exemplo/instalar_quadros.py` põe os quadros prontos em `docs/img/filme/`.
 
 O instalador é gerado por `construir.ps1` (PyInstaller + Inno Setup 7). Veja os comentários no script.
+A atualização automática só instala versões assinadas com a chave do autor: veja [ASSINAR-VERSOES.md](ASSINAR-VERSOES.md).
 
 Componentes de terceiros: [AVISOS-DE-TERCEIROS.md](AVISOS-DE-TERCEIROS.md).
 

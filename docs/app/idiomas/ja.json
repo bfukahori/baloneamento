@@ -448,5 +448,7 @@
  "Os desenhos não saem do seu computador.": "図面がお使いのコンピューターの外に出ることはありません。",
  "Tentar de novo": "再試行",
  "O original é PDF/imagem: linhas e textos viram entidades de CAD em mm (conversão aproximada). Folha escaneada vai como imagem de fundo, junto com o DXF num .zip.": "元のファイルが PDF/画像の場合: 線と文字は mm 単位の CAD エンティティに変換されます（近似変換）。スキャンしたシートは背景画像になり、DXF と一緒に .zip ファイルにまとめられます。",
- "Com várias folhas, os arquivos vão juntos num .zip.": "複数のシートがある場合、ファイルは .zip ファイルにまとめられます。"
+ "Com várias folhas, os arquivos vão juntos num .zip.": "複数のシートがある場合、ファイルは .zip ファイルにまとめられます。",
+ "A versão {v} não tem a assinatura do autor, então não foi instalada. Por segurança, o programa só instala versões assinadas.": "バージョン {v} には作者の署名がないため、インストールしませんでした。安全のため、署名されたバージョンだけをインストールします。",
+ "A assinatura da versão {v} não confere, então ela não foi instalada. Por segurança, o programa só instala versões assinadas.": "バージョン {v} の署名が一致しないため、インストールしませんでした。安全のため、署名されたバージョンだけをインストールします。"
 }

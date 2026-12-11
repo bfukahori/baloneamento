@@ -18,3 +18,8 @@ exemplo/teste/
 exemplo/quadros/
 Instalador/idiomas.iss
 testes/web/node_modules/
+
+# chave privada das versões: NUNCA no repositório (fica em %USERPROFILE%\.mapeamento-chave; veja ASSINAR-VERSOES.md)
+chave-privada*
+*.chave
+.mapeamento-chave/

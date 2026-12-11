@@ -448,5 +448,7 @@
  "Os desenhos não saem do seu computador.": "แบบงานไม่ออกจากคอมพิวเตอร์ของคุณ",
  "Tentar de novo": "ลองอีกครั้ง",
  "O original é PDF/imagem: linhas e textos viram entidades de CAD em mm (conversão aproximada). Folha escaneada vai como imagem de fundo, junto com o DXF num .zip.": "ต้นฉบับเป็น PDF/ภาพ: เส้นและข้อความจะถูกแปลงเป็นเอนทิตี CAD หน่วย mm (แปลงโดยประมาณ) แผ่นที่สแกนจะเป็นภาพพื้นหลัง รวมไว้กับไฟล์ DXF ในไฟล์ .zip",
- "Com várias folhas, os arquivos vão juntos num .zip.": "หากมีหลายแผ่น ไฟล์ทั้งหมดจะรวมอยู่ในไฟล์ .zip เดียว"
+ "Com várias folhas, os arquivos vão juntos num .zip.": "หากมีหลายแผ่น ไฟล์ทั้งหมดจะรวมอยู่ในไฟล์ .zip เดียว",
+ "A versão {v} não tem a assinatura do autor, então não foi instalada. Por segurança, o programa só instala versões assinadas.": "เวอร์ชัน {v} ไม่มีลายเซ็นของผู้พัฒนา จึงไม่ได้ติดตั้ง เพื่อความปลอดภัย โปรแกรมจะติดตั้งเฉพาะเวอร์ชันที่ลงนามแล้วเท่านั้น",
+ "A assinatura da versão {v} não confere, então ela não foi instalada. Por segurança, o programa só instala versões assinadas.": "ลายเซ็นของเวอร์ชัน {v} ไม่ตรงกัน จึงไม่ได้ติดตั้ง เพื่อความปลอดภัย โปรแกรมจะติดตั้งเฉพาะเวอร์ชันที่ลงนามแล้วเท่านั้น"
 }

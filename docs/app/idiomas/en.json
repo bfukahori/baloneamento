@@ -448,5 +448,7 @@
  "Os desenhos não saem do seu computador.": "Your drawings never leave your computer.",
  "Tentar de novo": "Try again",
  "O original é PDF/imagem: linhas e textos viram entidades de CAD em mm (conversão aproximada). Folha escaneada vai como imagem de fundo, junto com o DXF num .zip.": "The original is a PDF/image: lines and text become CAD entities in mm (approximate conversion). A scanned sheet goes in as a background image, together with the DXF in a .zip file.",
- "Com várias folhas, os arquivos vão juntos num .zip.": "With multiple sheets, the files go together in a .zip file."
+ "Com várias folhas, os arquivos vão juntos num .zip.": "With multiple sheets, the files go together in a .zip file.",
+ "A versão {v} não tem a assinatura do autor, então não foi instalada. Por segurança, o programa só instala versões assinadas.": "Version {v} isn't signed by the author, so it wasn't installed. For safety, the program only installs signed versions.",
+ "A assinatura da versão {v} não confere, então ela não foi instalada. Por segurança, o programa só instala versões assinadas.": "The signature of version {v} doesn't match, so it wasn't installed. For safety, the program only installs signed versions."
 }

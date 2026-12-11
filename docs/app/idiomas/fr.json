@@ -448,5 +448,7 @@
  "Os desenhos não saem do seu computador.": "Les plans ne quittent pas votre ordinateur.",
  "Tentar de novo": "Réessayer",
  "O original é PDF/imagem: linhas e textos viram entidades de CAD em mm (conversão aproximada). Folha escaneada vai como imagem de fundo, junto com o DXF num .zip.": "L'original est un PDF/une image : les lignes et les textes deviennent des entités CAO en mm (conversion approximative). Une feuille numérisée devient une image de fond, avec le DXF dans un fichier .zip.",
- "Com várias folhas, os arquivos vão juntos num .zip.": "Avec plusieurs feuilles, les fichiers sont réunis dans un fichier .zip."
+ "Com várias folhas, os arquivos vão juntos num .zip.": "Avec plusieurs feuilles, les fichiers sont réunis dans un fichier .zip.",
+ "A versão {v} não tem a assinatura do autor, então não foi instalada. Por segurança, o programa só instala versões assinadas.": "La version {v} n'est pas signée par l'auteur, elle n'a donc pas été installée. Par sécurité, le programme n'installe que les versions signées.",
+ "A assinatura da versão {v} não confere, então ela não foi instalada. Por segurança, o programa só instala versões assinadas.": "La signature de la version {v} ne correspond pas, elle n'a donc pas été installée. Par sécurité, le programme n'installe que les versions signées."
 }
