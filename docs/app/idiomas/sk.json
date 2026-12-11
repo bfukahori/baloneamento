@@ -448,5 +448,7 @@
  "Os desenhos não saem do seu computador.": "Výkresy neopúšťajú váš počítač.",
  "Tentar de novo": "Skúsiť znova",
  "O original é PDF/imagem: linhas e textos viram entidades de CAD em mm (conversão aproximada). Folha escaneada vai como imagem de fundo, junto com o DXF num .zip.": "Originál je PDF/obrázok: čiary a texty sa prevedú na entity CAD v mm (približný prevod). Naskenovaný list sa vloží ako obrázok na pozadí, spolu s DXF v jednom súbore .zip.",
- "Com várias folhas, os arquivos vão juntos num .zip.": "Pri viacerých listoch sa súbory uložia spolu do jedného súboru .zip."
+ "Com várias folhas, os arquivos vão juntos num .zip.": "Pri viacerých listoch sa súbory uložia spolu do jedného súboru .zip.",
+ "A versão {v} não tem a assinatura do autor, então não foi instalada. Por segurança, o programa só instala versões assinadas.": "Verzia {v} nie je podpísaná autorom, preto nebola nainštalovaná. Z bezpečnostných dôvodov program inštaluje len podpísané verzie.",
+ "A assinatura da versão {v} não confere, então ela não foi instalada. Por segurança, o programa só instala versões assinadas.": "Podpis verzie {v} nesedí, preto nebola nainštalovaná. Z bezpečnostných dôvodov program inštaluje len podpísané verzie."
 }

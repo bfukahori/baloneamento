@@ -43,6 +43,9 @@ jobs:
       - name: Teste do programa (sem janela)
         run: python testes/fumaca.py
 
+      - name: Teste da assinatura das versões
+        run: python testes/assinatura_casos.py
+
       - name: Separar os arquivos que vão junto
         shell: bash
         run: |

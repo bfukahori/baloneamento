@@ -448,5 +448,7 @@
  "Os desenhos não saem do seu computador.": "Çizimler bilgisayarınızdan çıkmaz.",
  "Tentar de novo": "Yeniden dene",
  "O original é PDF/imagem: linhas e textos viram entidades de CAD em mm (conversão aproximada). Folha escaneada vai como imagem de fundo, junto com o DXF num .zip.": "Orijinal PDF/görüntü: çizgiler ve metinler mm cinsinden CAD nesnelerine dönüşür (yaklaşık dönüşüm). Taranmış sayfa, DXF ile birlikte bir .zip dosyasında arka plan görüntüsü olarak eklenir.",
- "Com várias folhas, os arquivos vão juntos num .zip.": "Birden fazla sayfa varsa dosyalar tek bir .zip dosyasında birlikte kaydedilir."
+ "Com várias folhas, os arquivos vão juntos num .zip.": "Birden fazla sayfa varsa dosyalar tek bir .zip dosyasında birlikte kaydedilir.",
+ "A versão {v} não tem a assinatura do autor, então não foi instalada. Por segurança, o programa só instala versões assinadas.": "{v} sürümü yazar tarafından imzalanmamış, bu yüzden yüklenmedi. Güvenlik için program yalnızca imzalı sürümleri yükler.",
+ "A assinatura da versão {v} não confere, então ela não foi instalada. Por segurança, o programa só instala versões assinadas.": "{v} sürümünün imzası eşleşmiyor, bu yüzden yüklenmedi. Güvenlik için program yalnızca imzalı sürümleri yükler."
 }

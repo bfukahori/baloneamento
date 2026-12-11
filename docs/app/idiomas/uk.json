@@ -448,5 +448,7 @@
  "Os desenhos não saem do seu computador.": "Креслення не залишають ваш комп'ютер.",
  "Tentar de novo": "Спробувати ще раз",
  "O original é PDF/imagem: linhas e textos viram entidades de CAD em mm (conversão aproximada). Folha escaneada vai como imagem de fundo, junto com o DXF num .zip.": "Вихідний файл — PDF/зображення: лінії та тексти стають об’єктами CAD у mm (наближене перетворення). Сканований аркуш вставляється як фонове зображення і зберігається разом із DXF в одному файлі .zip.",
- "Com várias folhas, os arquivos vão juntos num .zip.": "Якщо аркушів кілька, файли зберігаються разом в одному файлі .zip."
+ "Com várias folhas, os arquivos vão juntos num .zip.": "Якщо аркушів кілька, файли зберігаються разом в одному файлі .zip.",
+ "A versão {v} não tem a assinatura do autor, então não foi instalada. Por segurança, o programa só instala versões assinadas.": "Версія {v} не підписана автором, тому її не встановлено. З міркувань безпеки програма встановлює лише підписані версії.",
+ "A assinatura da versão {v} não confere, então ela não foi instalada. Por segurança, o programa só instala versões assinadas.": "Підпис версії {v} не збігається, тому її не встановлено. З міркувань безпеки програма встановлює лише підписані версії."
 }

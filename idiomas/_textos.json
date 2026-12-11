@@ -349,6 +349,8 @@
  "Estilo do balão {n} copiado. Selecione outros e use Colar estilo.",
  "O idioma muda quando o programa reinicia. Reiniciar agora?",
  "Baixando a versão {v}…",
+ "A versão {v} não tem a assinatura do autor, então não foi instalada. Por segurança, o programa só instala versões assinadas.",
+ "A assinatura da versão {v} não confere, então ela não foi instalada. Por segurança, o programa só instala versões assinadas.",
  "Não consegui baixar a atualização:",
  "{n} selecionado(s)",
  "{n} balões",

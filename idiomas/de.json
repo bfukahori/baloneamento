@@ -448,5 +448,7 @@
  "Os desenhos não saem do seu computador.": "Die Zeichnungen verlassen Ihren Computer nicht.",
  "Tentar de novo": "Erneut versuchen",
  "O original é PDF/imagem: linhas e textos viram entidades de CAD em mm (conversão aproximada). Folha escaneada vai como imagem de fundo, junto com o DXF num .zip.": "Das Original ist PDF/Bild: Linien und Texte werden zu CAD-Elementen in mm (ungefähre Umwandlung). Ein gescanntes Blatt wird als Hintergrundbild zusammen mit der DXF in einer .zip-Datei gespeichert.",
- "Com várias folhas, os arquivos vão juntos num .zip.": "Bei mehreren Blättern werden die Dateien zusammen in einer .zip-Datei gespeichert."
+ "Com várias folhas, os arquivos vão juntos num .zip.": "Bei mehreren Blättern werden die Dateien zusammen in einer .zip-Datei gespeichert.",
+ "A versão {v} não tem a assinatura do autor, então não foi instalada. Por segurança, o programa só instala versões assinadas.": "Version {v} ist nicht vom Autor signiert und wurde daher nicht installiert. Aus Sicherheitsgründen installiert das Programm nur signierte Versionen.",
+ "A assinatura da versão {v} não confere, então ela não foi instalada. Por segurança, o programa só instala versões assinadas.": "Die Signatur von Version {v} stimmt nicht, daher wurde sie nicht installiert. Aus Sicherheitsgründen installiert das Programm nur signierte Versionen."
 }

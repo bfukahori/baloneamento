@@ -448,5 +448,7 @@
  "Os desenhos não saem do seu computador.": "Τα σχέδια δεν φεύγουν από τον υπολογιστή σας.",
  "Tentar de novo": "Δοκιμάστε ξανά",
  "O original é PDF/imagem: linhas e textos viram entidades de CAD em mm (conversão aproximada). Folha escaneada vai como imagem de fundo, junto com o DXF num .zip.": "Το πρωτότυπο είναι PDF/εικόνα: οι γραμμές και τα κείμενα γίνονται οντότητες CAD σε mm (κατά προσέγγιση μετατροπή). Το σαρωμένο φύλλο μπαίνει ως εικόνα φόντου, μαζί με το DXF σε ένα αρχείο .zip.",
- "Com várias folhas, os arquivos vão juntos num .zip.": "Με πολλά φύλλα, τα αρχεία αποθηκεύονται μαζί σε ένα αρχείο .zip."
+ "Com várias folhas, os arquivos vão juntos num .zip.": "Με πολλά φύλλα, τα αρχεία αποθηκεύονται μαζί σε ένα αρχείο .zip.",
+ "A versão {v} não tem a assinatura do autor, então não foi instalada. Por segurança, o programa só instala versões assinadas.": "Η έκδοση {v} δεν έχει την υπογραφή του δημιουργού, οπότε δεν εγκαταστάθηκε. Για λόγους ασφαλείας, το πρόγραμμα εγκαθιστά μόνο υπογεγραμμένες εκδόσεις.",
+ "A assinatura da versão {v} não confere, então ela não foi instalada. Por segurança, o programa só instala versões assinadas.": "Η υπογραφή της έκδοσης {v} δεν ταιριάζει, οπότε δεν εγκαταστάθηκε. Για λόγους ασφαλείας, το πρόγραμμα εγκαθιστά μόνο υπογεγραμμένες εκδόσεις."
 }

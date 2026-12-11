@@ -448,5 +448,7 @@
  "Os desenhos não saem do seu computador.": "لا تغادر الرسومات حاسوبك.",
  "Tentar de novo": "إعادة المحاولة",
  "O original é PDF/imagem: linhas e textos viram entidades de CAD em mm (conversão aproximada). Folha escaneada vai como imagem de fundo, junto com o DXF num .zip.": "الأصل PDF/صورة: تتحول الخطوط والنصوص إلى كيانات CAD بوحدة mm (تحويل تقريبي). الورقة الممسوحة ضوئيًا تُدرج كصورة خلفية، مع ملف DXF في ملف .zip واحد.",
- "Com várias folhas, os arquivos vão juntos num .zip.": "مع عدة أوراق، تُجمع الملفات معًا في ملف .zip واحد."
+ "Com várias folhas, os arquivos vão juntos num .zip.": "مع عدة أوراق، تُجمع الملفات معًا في ملف .zip واحد.",
+ "A versão {v} não tem a assinatura do autor, então não foi instalada. Por segurança, o programa só instala versões assinadas.": "الإصدار {v} غير موقّع من المؤلف، لذلك لم يُثبَّت. حفاظًا على الأمان، لا يثبّت البرنامج إلا الإصدارات الموقّعة.",
+ "A assinatura da versão {v} não confere, então ela não foi instalada. Por segurança, o programa só instala versões assinadas.": "توقيع الإصدار {v} غير مطابق، لذلك لم يُثبَّت. حفاظًا على الأمان، لا يثبّت البرنامج إلا الإصدارات الموقّعة."
 }

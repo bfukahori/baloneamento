@@ -20,12 +20,12 @@ $sobra = @("scipy", "pandas", "lxml", "matplotlib", "tkinter", "IPython",
 $excluir = $sobra | ForEach-Object { "--exclude-module"; $_ }
 $icone = (Resolve-Path "Ícone\baloneamento.ico").Path
 
-Write-Host "1/4  Gerando o Baloneamento.exe…"
+Write-Host "1/5  Gerando o Baloneamento.exe…"
 python -m PyInstaller --noconfirm --windowed --name Baloneamento --icon $icone `
     --distpath dist --workpath build --specpath build @excluir baloneamento.py
 if ($LASTEXITCODE) { throw "PyInstaller falhou" }
 
-Write-Host "2/4  Tirando o que o programa não usa e juntando LibreDWG, logo e idiomas…"
+Write-Host "2/5  Tirando o que o programa não usa e juntando LibreDWG, logo e idiomas…"
 $qt = "dist\Baloneamento\_internal\PySide6"
 Remove-Item "$qt\Qt6Quick.dll", "$qt\Qt6Qml*.dll", "$qt\Qt6Pdf.dll", "$qt\Qt6Network.dll", "$qt\opengl32sw.dll",
             "$qt\plugins\imageformats\qpdf.dll" -ErrorAction SilentlyContinue
@@ -40,15 +40,25 @@ Copy-Item "AVISOS-DE-TERCEIROS.md", "Instalador\LEIA-ME.txt" "dist\Baloneamento\
 New-Item -ItemType Directory -Force "dist\Baloneamento\Exemplo" | Out-Null
 Copy-Item "exemplo\placa-exemplo.pdf" "dist\Baloneamento\Exemplo\"
 
-Write-Host "3/4  Montando o .zip portátil…"
+Write-Host "3/5  Montando o .zip portátil…"
 New-Item -ItemType Directory -Force "Instalador\Saida" | Out-Null
 $zip = "Instalador\Saida\Ballooning-Portable.zip"
 Remove-Item $zip -ErrorAction SilentlyContinue
 Compress-Archive -Path "dist\Baloneamento" -DestinationPath $zip -CompressionLevel Optimal
 
-Write-Host "4/4  Gerando o instalador…"
+Write-Host "4/5  Gerando o instalador…"
 python idiomas\gerar_instalador.py
 if ($LASTEXITCODE) { throw "Faltam os textos do instalador" }
 & $Iscc /Q "/DVersao=$Versao" "/DFonte=$((Resolve-Path 'dist\Baloneamento').Path)" "Instalador\baloneamento.iss"
 if ($LASTEXITCODE) { throw "Inno Setup falhou" }
+
+# A atualização automática só instala versão assinada com a chave do autor (veja ASSINAR-VERSOES.md).
+# Com a chave privada neste computador, assina já; sem ela, avisa (a versão ainda sai, mas ninguém atualiza sozinho para ela).
+Write-Host "5/5  Assinando o instalador…"
+python assinar_versao.py --versao $Versao "Instalador\Saida\Ballooning-Setup.exe"
+if ($LASTEXITCODE) {
+    Write-Warning "O instalador NÃO foi assinado. Antes de publicar, rode: python assinar_versao.py Instalador\Saida\Ballooning-Setup.exe"
+} else {
+    Write-Host "Publique juntos: Instalador\Saida\Ballooning-Setup.exe e Ballooning-Setup.exe.assinatura"
+}
 Write-Host "Pronto: Instalador\Saida\Ballooning-Setup.exe e $zip"

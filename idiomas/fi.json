@@ -448,5 +448,7 @@
  "Os desenhos não saem do seu computador.": "Piirustukset eivät lähde tietokoneeltasi.",
  "Tentar de novo": "Yritä uudelleen",
  "O original é PDF/imagem: linhas e textos viram entidades de CAD em mm (conversão aproximada). Folha escaneada vai como imagem de fundo, junto com o DXF num .zip.": "Alkuperäinen on PDF/kuva: viivat ja tekstit muunnetaan CAD-entiteeteiksi yksikössä mm (likimääräinen muunnos). Skannattu arkki tallennetaan taustakuvaksi DXF-tiedoston kanssa samaan .zip-tiedostoon.",
- "Com várias folhas, os arquivos vão juntos num .zip.": "Jos arkkeja on useita, tiedostot tallennetaan yhdessä .zip-tiedostoon."
+ "Com várias folhas, os arquivos vão juntos num .zip.": "Jos arkkeja on useita, tiedostot tallennetaan yhdessä .zip-tiedostoon.",
+ "A versão {v} não tem a assinatura do autor, então não foi instalada. Por segurança, o programa só instala versões assinadas.": "Versiota {v} ei ole allekirjoittanut tekijä, joten sitä ei asennettu. Turvallisuussyistä ohjelma asentaa vain allekirjoitettuja versioita.",
+ "A assinatura da versão {v} não confere, então ela não foi instalada. Por segurança, o programa só instala versões assinadas.": "Version {v} allekirjoitus ei täsmää, joten sitä ei asennettu. Turvallisuussyistä ohjelma asentaa vain allekirjoitettuja versioita."
 }

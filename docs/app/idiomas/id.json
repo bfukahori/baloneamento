@@ -448,5 +448,7 @@
  "Os desenhos não saem do seu computador.": "Gambar Anda tidak keluar dari komputer Anda.",
  "Tentar de novo": "Coba lagi",
  "O original é PDF/imagem: linhas e textos viram entidades de CAD em mm (conversão aproximada). Folha escaneada vai como imagem de fundo, junto com o DXF num .zip.": "File asli berupa PDF/gambar: garis dan teks menjadi entitas CAD dalam mm (konversi perkiraan). Lembar hasil pindai disertakan sebagai gambar latar, bersama DXF dalam satu file .zip.",
- "Com várias folhas, os arquivos vão juntos num .zip.": "Jika ada beberapa lembar, file-file disimpan bersama dalam satu file .zip."
+ "Com várias folhas, os arquivos vão juntos num .zip.": "Jika ada beberapa lembar, file-file disimpan bersama dalam satu file .zip.",
+ "A versão {v} não tem a assinatura do autor, então não foi instalada. Por segurança, o programa só instala versões assinadas.": "Versi {v} tidak ditandatangani oleh pembuatnya, jadi tidak dipasang. Demi keamanan, program hanya memasang versi yang ditandatangani.",
+ "A assinatura da versão {v} não confere, então ela não foi instalada. Por segurança, o programa só instala versões assinadas.": "Tanda tangan versi {v} tidak cocok, jadi tidak dipasang. Demi keamanan, program hanya memasang versi yang ditandatangani."
 }

@@ -448,5 +448,7 @@
  "Os desenhos não saem do seu computador.": "Bản vẽ không rời khỏi máy tính của bạn.",
  "Tentar de novo": "Thử lại",
  "O original é PDF/imagem: linhas e textos viram entidades de CAD em mm (conversão aproximada). Folha escaneada vai como imagem de fundo, junto com o DXF num .zip.": "Bản gốc là PDF/ảnh: đường nét và chữ thành đối tượng CAD theo mm (chuyển đổi gần đúng). Tờ được quét sẽ thành ảnh nền, lưu cùng tệp DXF trong một tệp .zip.",
- "Com várias folhas, os arquivos vão juntos num .zip.": "Nếu có nhiều tờ, các tệp được gộp chung vào một tệp .zip."
+ "Com várias folhas, os arquivos vão juntos num .zip.": "Nếu có nhiều tờ, các tệp được gộp chung vào một tệp .zip.",
+ "A versão {v} não tem a assinatura do autor, então não foi instalada. Por segurança, o programa só instala versões assinadas.": "Phiên bản {v} không có chữ ký của tác giả nên chưa được cài đặt. Để an toàn, chương trình chỉ cài các phiên bản đã ký.",
+ "A assinatura da versão {v} não confere, então ela não foi instalada. Por segurança, o programa só instala versões assinadas.": "Chữ ký của phiên bản {v} không khớp nên chưa được cài đặt. Để an toàn, chương trình chỉ cài các phiên bản đã ký."
 }

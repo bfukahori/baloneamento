@@ -39,6 +39,7 @@ from PySide6.QtWidgets import (
     QTextBrowser, QToolButton, QVBoxLayout, QWidget,
 )
 
+import assinatura
 import motor
 from motor import *  # noqa: F403 — o motor sem janela é a base do programa
 
@@ -2290,6 +2291,8 @@ class DialogoConfig(QDialog):
 # ---------------------------------------------------------------- atualizações
 # A versão nova é a última publicada na página de versões do GitHub (releases/latest).
 # A cópia instalada no Windows baixa o instalador e se atualiza; a portátil, a do Mac e a do Linux abrem a página para baixar.
+# O instalador só roda se vier com o arquivo .assinatura, assinado com a chave do autor (assinatura.py, ASSINAR-VERSOES.md):
+# sem ele, ou se não conferir, o programa avisa e não instala.
 
 def numero_versao(texto):
     """'v1.10.2' → (1, 10, 2), para comparar versões como números."""
@@ -2319,8 +2322,10 @@ def ultima_versao():
     anexo = next((a for a in dados.get("assets", []) if a.get("name") == nome), {})
     return {"versao": dados.get("tag_name", "").lstrip("vV"), "notas": dados.get("body") or "",
             "pagina": dados.get("html_url") or f"https://github.com/{REPOSITORIO}/releases/latest",
-            "arquivo": anexo.get("browser_download_url"), "tamanho": anexo.get("size", 0),
-            "sha256": (anexo.get("digest") or "").removeprefix("sha256:")}
+            "nome": nome, "arquivo": anexo.get("browser_download_url"), "tamanho": anexo.get("size", 0),
+            "sha256": (anexo.get("digest") or "").removeprefix("sha256:"),
+            "assinatura": next((a.get("browser_download_url") for a in dados.get("assets", [])
+                                if a.get("name") == nome + assinatura.EXTENSAO), None)}
 
 
 def notas_no_idioma(texto):
@@ -2338,6 +2343,27 @@ def tem_versao_nova(info):
 def instalado_pelo_instalador():
     """Cópia do Windows instalada pelo instalador (tem o desinstalador ao lado do .exe)."""
     return sys.platform == "win32" and getattr(sys, "frozen", False) and any(PASTA.glob("unins*.exe"))
+
+
+def instala_sozinho(info):
+    """Atualiza sem abrir o navegador: só a cópia do instalador, e só se ela tiver a chave do autor para conferir."""
+    return bool(instalado_pelo_instalador() and info.get("arquivo") and assinatura.CHAVE_PUBLICA)
+
+
+def baixar_conferido(info, destino, passo):
+    """Baixa o .assinatura, confere com a chave do autor e só então baixa o instalador, que tem de bater com o assinado.
+    Levanta assinatura.SemAssinatura / AssinaturaInvalida em vez de deixar passar (nunca instala sem conferir)."""
+    def texto(url):
+        with abrir_url(url, 30) as r:
+            return r.read(4096).decode("utf-8", "replace")  # o .assinatura tem ~300 bytes
+
+    def instalador():
+        soma = baixar(info["arquivo"], destino, info["tamanho"], passo)
+        if info["sha256"] and soma != info["sha256"]:
+            raise RuntimeError(tr("O arquivo baixado não confere com o publicado. Tente de novo."))
+        return soma
+
+    return assinatura.conferir_atualizacao(info, assinatura.CHAVE_PUBLICA, texto, instalador)
 
 
 def baixar(url, destino, tamanho, passo):
@@ -2376,7 +2402,7 @@ class DialogoAtualizacao(QDialog):
         notas.setOpenExternalLinks(True)
         notas.setMarkdown(f"### {tr('Novidades')}\n\n{notas_no_idioma(info['notas'])}" if info["notas"] else tr("Novidades"))
         v.addWidget(notas, 1)
-        instala = instalado_pelo_instalador() and info.get("arquivo")
+        instala = instala_sozinho(info)
         dica = QLabel(tr("O programa fecha, instala a versão nova e abre de novo.") if instala
                       else tr("A página de download abre no navegador."))
         dica.setObjectName("dica")
@@ -4154,19 +4180,29 @@ class Janela(QMainWindow):
         return dlg.escolha
 
     def atualizar_programa(self, info):
-        """Instalado no Windows: baixa o instalador, confere, fecha e instala (ele abre o programa de novo).
-        Portátil, Mac e Linux: abre a página da versão no navegador."""
-        if not (instalado_pelo_instalador() and info.get("arquivo")):
+        """Instalado no Windows: baixa o instalador, confere a assinatura do autor, fecha e instala (ele abre o programa de novo).
+        Portátil, Mac e Linux (ou cópia sem a chave do autor): abre a página da versão no navegador."""
+        if not instala_sozinho(info):
             QDesktopServices.openUrl(QUrl(info["pagina"]))
             return
         if not self.pode_fechar():
             return
         destino = Path(tempfile.gettempdir()) / f"Mapeamento-{info['versao']}-Setup.exe"
         try:
-            soma = self.em_segundo_plano(tr("Baixando a versão {v}…", v=info["versao"]),
-                                         lambda: baixar(info["arquivo"], destino, info["tamanho"], self.passo), imediato=True)
-            if info["sha256"] and soma != info["sha256"]:
-                raise RuntimeError(tr("O arquivo baixado não confere com o publicado. Tente de novo."))
+            self.em_segundo_plano(tr("Baixando a versão {v}…", v=info["versao"]),
+                                  lambda: baixar_conferido(info, destino, self.passo), imediato=True)
+        except assinatura.SemAssinatura:
+            destino.unlink(missing_ok=True)
+            QMessageBox.warning(self, tr("Atualizações"), tr(
+                "A versão {v} não tem a assinatura do autor, então não foi instalada. "
+                "Por segurança, o programa só instala versões assinadas.", v=info["versao"]))
+            return
+        except assinatura.AssinaturaInvalida:
+            destino.unlink(missing_ok=True)
+            QMessageBox.warning(self, tr("Atualizações"), tr(
+                "A assinatura da versão {v} não confere, então ela não foi instalada. "
+                "Por segurança, o programa só instala versões assinadas.", v=info["versao"]))
+            return
         except Exception as erro:
             destino.unlink(missing_ok=True)
             QMessageBox.warning(self, tr("Atualizações"), tr("Não consegui baixar a atualização:") + f"\n{erro}")

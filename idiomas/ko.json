@@ -448,5 +448,7 @@
  "Os desenhos não saem do seu computador.": "도면은 컴퓨터 밖으로 나가지 않습니다.",
  "Tentar de novo": "다시 시도",
  "O original é PDF/imagem: linhas e textos viram entidades de CAD em mm (conversão aproximada). Folha escaneada vai como imagem de fundo, junto com o DXF num .zip.": "원본이 PDF/이미지인 경우: 선과 문자가 mm 단위의 CAD 개체로 변환됩니다(근사 변환). 스캔한 시트는 배경 이미지로 들어가며 DXF와 함께 .zip 파일로 저장됩니다.",
- "Com várias folhas, os arquivos vão juntos num .zip.": "시트가 여러 장이면 파일들이 하나의 .zip 파일로 묶여 저장됩니다."
+ "Com várias folhas, os arquivos vão juntos num .zip.": "시트가 여러 장이면 파일들이 하나의 .zip 파일로 묶여 저장됩니다.",
+ "A versão {v} não tem a assinatura do autor, então não foi instalada. Por segurança, o programa só instala versões assinadas.": "버전 {v}에 작성자 서명이 없어 설치하지 않았습니다. 안전을 위해 프로그램은 서명된 버전만 설치합니다.",
+ "A assinatura da versão {v} não confere, então ela não foi instalada. Por segurança, o programa só instala versões assinadas.": "버전 {v}의 서명이 일치하지 않아 설치하지 않았습니다. 안전을 위해 프로그램은 서명된 버전만 설치합니다."
 }
